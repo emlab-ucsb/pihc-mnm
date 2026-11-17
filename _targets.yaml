@@ -1,0 +1,5 @@
+01_data_pull:
+  script: _targets_01_data_pull.R
+  store: /home/emlab/projects/current-projects/pihc-mnm/data/_targets/01_data_pull
+main:
+  inherits: 01_data_pull

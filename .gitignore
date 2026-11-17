@@ -1,0 +1,28 @@
+# R
+.Rhistory
+.Rapp.history
+.RData
+.RDataTmp
+.Ruserdata
+.Rproj.user/
+.Renviron
+.httr-oauth
+
+# targets local store (real stores live in Nextcloud, see _targets.yaml)
+_targets/
+
+# Quarto / knitr
+*_cache/
+*_files/
+.quarto/
+*.utf8.md
+*.knit.md
+
+# OS
+.DS_Store
+
+# Personal Claude Code notes
+CLAUDE.local.md
+
+# Large data: keep raw/large files in Nextcloud, never commit files > 49 MB
+data/**/*.rds
