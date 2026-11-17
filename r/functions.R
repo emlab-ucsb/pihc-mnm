@@ -147,20 +147,27 @@ download_bq_table_to_csv <- function(table_meta, bq_project, bq_dataset, path) {
   data
 }
 
-# ---- Analysis zones -----------------------------------------------------------
+# ---- Analysis areas ---------------------------------------------------------------
 
-# Builds the exclusive analysis zones (no overlaps, no gaps) covering the WCPFC Convention Area.
-# Priority, highest first:
-#   1. monument_core      new monument unit ∩ old layout (PIHMNM 2009 / PMNM 2006 / RAMNM)
-#      monument_expansion new unit − old layout (PIHMNM 2014 50-200 nm band / PMNM 2016 expansion)
-#   2. buffer rings outside each new monument unit (e.g. 0-10, 10-25, 25-50 km), smallest first
-#   3. eez_rest / as_sector_rest  rest of each US Pacific EEZ (American Samoa by sector)
-#   4. high_seas          Marine Regions high seas inside WCPFC
-#   5. other_eez          everything else inside WCPFC (mostly other countries' EEZs; also some land)
-# Island holes are filled (land is ~27 km2 in total, and filling avoids near-shore positions falling
-# into gaps). Expansion pieces smaller than `sliver_km2` (source boundary mismatches) are merged into
-# the core. Geometry operations are planar in lon/lat (layers are split at +/-180 consistently);
-# buffers are geodesic (local azimuthal equidistant projection per unit); areas are on the sphere.
+# Builds the analysis areas: one row per area we report on, grouped in layers.
+# Areas never overlap WITHIN a layer, but do ACROSS layers (a point in the Rose Atoll 10 km ring is
+# also in American Samoa sector C, the American Samoa EEZ and the "US EEZs" region). So:
+#   - totals per area: join each fishing record to every area it falls in, then group by area_id;
+#   - shares (e.g. % of effort): only add up areas of the SAME layer.
+#
+# Layers:
+#   monument   each new monument unit split into core (old layout: PIHMNM 2009 / PMNM 2006 / RAMNM)
+#              and expansion (new - old: PIHMNM 2014 50-200 nm band / PMNM 2016)
+#   buffer     rings outside each unit's current outer boundary (e.g. 0-10, 10-25, 25-50 km); rings of
+#              neighbouring units don't overlap (smaller rings first) and never overlap a monument
+#   eez        whole US Pacific EEZs (monuments and rings inside them included)
+#   as_sector  whole American Samoa EEZ sectors (N, C, SE)
+#   region     the study's US EEZs / high seas / other EEZs, together covering the WCPFC area
+#
+# Island holes are filled (land is ~27 km2 in total; avoids near-shore positions falling into gaps).
+# Expansion pieces smaller than `sliver_km2` (boundary mismatches between sources) join the core.
+# Geometry operations are planar in lon/lat (all layers split at +/-180 consistently); buffers are
+# geodesic (local azimuthal equidistant projection per unit); areas use an equal-area projection.
 build_zones <- function(mnm_old, mnm_new, eez, high_seas, wcpfc,
                         rings_km = c(10, 25, 50), sliver_km2 = 100) {
   pl <- function(x) suppressWarnings(suppressMessages(x))
@@ -174,6 +181,8 @@ build_zones <- function(mnm_old, mnm_new, eez, high_seas, wcpfc,
   geom <- function(x) pl(sf::st_make_valid(fill_holes(sf::st_cast(sf::st_geometry(x), "MULTIPOLYGON"))))
   polys <- function(g) pl(sf::st_collection_extract(sf::st_make_valid(g), "POLYGON"))
   as_mp <- function(g) sf::st_cast(pl(sf::st_union(polys(g))), "MULTIPOLYGON")
+  union_all <- function(gs) pl(sf::st_union(do.call(c, gs)))
+  empty <- function(g) length(g) == 0 || all(sf::st_is_empty(g))
   area_km2 <- function(g) {
     cea <- "+proj=cea +lon_0=180 +datum=WGS84 +units=m"
     pl(as.numeric(sf::st_area(sf::st_make_valid(sf::st_transform(sf::st_shift_longitude(g), cea))))) / 1e6
@@ -186,8 +195,9 @@ build_zones <- function(mnm_old, mnm_new, eez, high_seas, wcpfc,
     pl(sf::st_make_valid(sf::st_wrap_dateline(sf::st_transform(b, 4326),
                                               options = c("WRAPDATELINE=YES", "DATELINEOFFSET=180"))))
   }
-  zone <- function(zone_id, zone_type, g, ...) {
-    sf::st_sf(zone_id = zone_id, zone_type = zone_type, ..., geometry = as_mp(g))
+  area_row <- function(area_id, layer, area_type, name, g, ...) {
+    sf::st_sf(area_id = area_id, layer = layer, area_type = area_type, name = name, ...,
+              geometry = as_mp(g))
   }
 
   site_codes <- c(
@@ -197,9 +207,7 @@ build_zones <- function(mnm_old, mnm_new, eez, high_seas, wcpfc,
   mnm_new$site_code <- unname(site_codes[mnm_new$site])
   stopifnot(!anyNA(mnm_new$site_code))
 
-  empty <- function(g) length(g) == 0 || all(sf::st_is_empty(g))
-
-  # 1. Monument core / expansion
+  # Layer: monument (core / expansion) -----------------------------------------
   mon <- list()
   for (i in seq_len(nrow(mnm_new))) {
     u <- mnm_new[i, ]
@@ -213,75 +221,86 @@ build_zones <- function(mnm_old, mnm_new, eez, high_seas, wcpfc,
       if (any(small)) core <- polys(pl(sf::st_union(c(core, expn[small]))))
       expn <- expn[!small]
     }
-    attrs <- list(monument = u$monument, site = u$site, site_code = u$site_code)
-    mon[[length(mon) + 1]] <- do.call(zone, c(list(
-      zone_id = paste(u$monument, u$site_code, "core", sep = "-"), zone_type = "monument_core", g = core,
-      in_old_layout = TRUE, in_new_layout = TRUE, established = min(o$estab_year)), attrs))
+    attrs <- list(monument = u$monument, site_code = u$site_code)
+    mon[[length(mon) + 1]] <- do.call(area_row, c(list(
+      area_id = paste(u$monument, u$site_code, "core", sep = "-"), layer = "monument", area_type = "core",
+      name = paste(u$site, "core"), g = core, in_old_layout = TRUE, established = min(o$estab_year)), attrs))
     if (!empty(expn)) {
-      mon[[length(mon) + 1]] <- do.call(zone, c(list(
-        zone_id = paste(u$monument, u$site_code, "exp", sep = "-"), zone_type = "monument_expansion", g = expn,
-        in_old_layout = FALSE, in_new_layout = TRUE, established = u$estab_year), attrs))
+      mon[[length(mon) + 1]] <- do.call(area_row, c(list(
+        area_id = paste(u$monument, u$site_code, "expansion", sep = "-"), layer = "monument",
+        area_type = "expansion", name = paste(u$site, "expansion"), g = expn,
+        in_old_layout = FALSE, established = u$estab_year), attrs))
     }
   }
-  taken <- pl(sf::st_union(do.call(c, lapply(mon, sf::st_geometry))))
+  monuments_all <- union_all(lapply(mon, sf::st_geometry))
 
-  # 2. Buffer rings, smallest first, each unit in turn
+  # Layer: buffer (rings outside each unit, smallest rings first) ----------------
   ring <- list()
+  taken <- monuments_all
   bounds <- c(0, rings_km)
   for (k in seq_along(rings_km)) {
     for (i in seq_len(nrow(mnm_new))) {
       u <- mnm_new[i, ]
       r <- polys(pl(sf::st_difference(buffer_km(geom(u), rings_km[k]), taken)))
       if (empty(r) || sum(area_km2(r)) < 1) next
-      ring[[length(ring) + 1]] <- zone(
-        zone_id = sprintf("%s-%s-buf%02d", u$monument, u$site_code, rings_km[k]),
-        zone_type = sprintf("buffer_%02d_%02dkm", bounds[k], bounds[k + 1]), g = r,
-        monument = u$monument, site = u$site, site_code = u$site_code
+      ring[[length(ring) + 1]] <- area_row(
+        area_id = sprintf("%s-%s-buf%02d", u$monument, u$site_code, rings_km[k]),
+        layer = "buffer", area_type = sprintf("buffer_%02d_%02dkm", bounds[k], bounds[k + 1]),
+        name = sprintf("%s %d-%d km", u$site, bounds[k], bounds[k + 1]), g = r,
+        monument = u$monument, site_code = u$site_code
       )
       taken <- pl(sf::st_union(c(taken, as_mp(r))))
     }
   }
 
-  # 3. Rest of the US Pacific EEZs (American Samoa replaced by its sectors)
-  e <- eez[(eez$type == "eez" & eez$eez_id != "AS") | eez$type == "as_sector", ]
-  rest <- list()
-  for (i in seq_len(nrow(e))) {
-    g <- polys(pl(sf::st_difference(geom(e[i, ]), taken)))
-    if (empty(g)) next
-    g <- g[area_km2(g) >= 1] # drop numerical crumbs only
-    if (empty(g)) next
-    is_sector <- e$type[i] == "as_sector"
-    rest[[length(rest) + 1]] <- zone(
-      zone_id = paste0("EEZ-", e$eez_id[i], if (is_sector) paste0("-", e$sector_id[i]) else ""),
-      zone_type = if (is_sector) "as_sector_rest" else "eez_rest", g = g,
-      site = if (is_sector) paste("American Samoa", e$sector[i]) else e$territory[i],
-      eez_id = e$eez_id[i], sector_id = if (is_sector) e$sector_id[i] else NA_character_
-    )
-  }
-  for (r in rest) taken <- pl(sf::st_union(c(taken, sf::st_geometry(r))))
+  # Layer: eez (whole US Pacific EEZs) -------------------------------------------
+  e <- eez[eez$type == "eez", ]
+  eez_rows <- lapply(seq_len(nrow(e)), function(i) area_row(
+    area_id = paste0("EEZ-", e$eez_id[i]), layer = "eez", area_type = "eez",
+    name = paste(e$territory[i], "EEZ"), g = geom(e[i, ]), eez_id = e$eez_id[i]
+  ))
 
-  # 4. High seas inside WCPFC, 5. everything else inside WCPFC
-  hs <- polys(pl(sf::st_difference(geom(high_seas), taken)))
-  taken <- pl(sf::st_union(c(taken, as_mp(hs))))
-  other <- polys(pl(sf::st_difference(geom(wcpfc), taken)))
-  tail_zones <- list(
-    zone(zone_id = "HS", zone_type = "high_seas", g = hs, site = "High seas (WCPFC)"),
-    zone(zone_id = "OTHER", zone_type = "other_eez", g = other, site = "Other EEZs and land (WCPFC)")
+  # Layer: as_sector (whole American Samoa sectors) -------------------------------
+  s <- eez[eez$type == "as_sector", ]
+  sector_rows <- lapply(seq_len(nrow(s)), function(i) area_row(
+    area_id = paste0("AS-", s$sector_id[i]), layer = "as_sector", area_type = "sector",
+    name = paste("American Samoa", s$sector[i]), g = geom(s[i, ]), eez_id = "AS", sector_id = s$sector_id[i]
+  ))
+
+  # Layer: region (US EEZs / high seas / other EEZs, covering WCPFC) --------------
+  us <- union_all(lapply(eez_rows, sf::st_geometry))
+  hs <- polys(pl(sf::st_difference(geom(high_seas), us)))
+  other <- polys(pl(sf::st_difference(geom(wcpfc), pl(sf::st_union(c(us, as_mp(hs)))))))
+  region_rows <- list(
+    area_row(area_id = "REGION-US", layer = "region", area_type = "us_eez",
+             name = "US Pacific EEZs (study)", g = us),
+    area_row(area_id = "REGION-HS", layer = "region", area_type = "high_seas",
+             name = "High seas (WCPFC)", g = hs),
+    area_row(area_id = "REGION-OTHER", layer = "region", area_type = "other_eez",
+             name = "Other EEZs (WCPFC; incl. other US EEZs e.g. Guam, CNMI, and land)", g = other)
   )
 
-  zones <- dplyr::bind_rows(c(mon, ring, rest, tail_zones))
-  zones <- sf::st_sf(zones, sf_column_name = "geometry")
-  zones$area_km2 <- round(area_km2(sf::st_geometry(zones)), 1)
-  zones <- dplyr::relocate(zones, area_km2, .before = geometry)
+  areas <- dplyr::bind_rows(c(mon, ring, eez_rows, sector_rows, region_rows))
+  areas <- sf::st_sf(areas, sf_column_name = "geometry")
+  areas$area_km2 <- round(area_km2(sf::st_geometry(areas)), 1)
+  # gfwr test pulls: fine-grained layers at 0.01 deg, broad regions at 0.1 deg
+  areas$gfwr_resolution <- ifelse(areas$area_type %in% c("high_seas", "other_eez"), "LOW", "HIGH")
+  areas <- dplyr::relocate(areas, area_km2, gfwr_resolution, .before = geometry)
 
-  # Checks: unique ids, no overlaps (sum of areas == area of union), tiles the WCPFC area
-  stopifnot(!anyDuplicated(zones$zone_id))
-  total <- sum(zones$area_km2)
-  union_area <- area_km2(pl(sf::st_union(sf::st_geometry(zones))))
-  stopifnot(abs(total - union_area) / union_area < 1e-4)
-  stopifnot(abs(union_area - area_km2(geom(wcpfc))) / union_area < 1e-3)
+  # Checks: unique ids; no overlaps within a layer; buffers never overlap monuments;
+  # the region layer covers the WCPFC area
+  stopifnot(!anyDuplicated(areas$area_id))
+  for (ly in unique(areas$layer)) {
+    a <- areas[areas$layer == ly, ]
+    u_area <- area_km2(pl(sf::st_union(sf::st_geometry(a))))
+    if (abs(sum(a$area_km2) - u_area) / u_area > 1e-4) stop("areas overlap within layer ", ly)
+  }
+  mb <- areas[areas$layer %in% c("monument", "buffer"), ]
+  stopifnot(abs(sum(mb$area_km2) - area_km2(pl(sf::st_union(sf::st_geometry(mb))))) / sum(mb$area_km2) < 1e-4)
+  reg <- sum(areas$area_km2[areas$layer == "region"])
+  stopifnot(abs(reg - area_km2(geom(wcpfc))) / reg < 1e-3)
 
-  zones
+  areas
 }
 
 # Writes an sf object to a GeoPackage and returns the path (for format = "file" targets)

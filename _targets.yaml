@@ -1,3 +1,6 @@
+00_gfwr_test:
+  script: _targets_00_gfwr_test.R
+  store: /home/emlab/projects/current-projects/pihc-mnm/data/_targets/00_gfwr_test
 01_data_pull:
   script: _targets_01_data_pull.R
   store: /home/emlab/projects/current-projects/pihc-mnm/data/_targets/01_data_pull
