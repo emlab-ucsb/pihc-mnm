@@ -26,9 +26,9 @@ US drifting longliners (11 at Johnston, 1 at Jarvis). No purse seiners. NOAA cou
 In the band after the Aug 8, 2025 court order, through Sept 2026.
 :::
 ::: stat
-[0.9%]{.num}
+[2.6%]{.num}
 
-Of all US drifting longline hours in the Q1 study area in 2025 (about 8% in May 2025).
+Of all US fishing hours in the WCPFC Convention Area during the reopening were inside the band (5.4% in May 2025).
 :::
 :::
 
@@ -54,7 +54,7 @@ Unique US vessels, all drifting longliners. Peak in May 2025: 706 h from 10 vess
 ::: stat
 [≤ 92 h]{.num}
 
-A year in the band while it was closed, from 1-3 vessels.
+A year in the band while it was closed, from 1-4 vessels.
 :::
 ::: stat
 [0 h]{.num}
@@ -81,14 +81,14 @@ US vessels in the band, all drifting longliners.
 At Johnston (NOAA counted 7) and Jarvis. **Wake: none.**
 :::
 ::: stat
-[3.7%]{.num}
+[2.6%]{.num}
 
-Of all US hours during the reopening (Apr 25 - Aug 8) were inside the monuments; under 0.4% in every month outside it.
+Of all US fishing hours in the WCPFC area during the reopening (Apr 25 - Aug 8) were inside the monuments; under 0.3% in every month outside it.
 :::
 ::: stat
-[0.9%]{.num}
+[5.4%]{.num}
 
-Of 2025 US longline hours were inside.
+In May 2025, the peak month.
 :::
 :::
 ::::
@@ -143,9 +143,9 @@ US drifting longliners (NOAA counted 7). No purse seiners.
 A year in the band before 2025.
 :::
 ::: stat
-[Same intensity]{.num}
+[0.027]{.num}
 
-In 2025 the fleet fished the south-east of the band about as intensely as it fished just outside before (the 2025 panel covers one season only).
+Hours per day per 1,000 km² across the band in 2025, vs 0.040 just outside it (25-50 km ring, Apr-Aug 2017-2024). Densest in the south-east.
 :::
 :::
 ::::
@@ -163,14 +163,14 @@ In 2025 the fleet fished the south-east of the band about as intensely as it fis
 One drifting longliner (Gutsy Lady 4), July 28-29, 2025.
 :::
 ::: stat
-[≤ 15 h]{.num}
+[≤ 16 h]{.num}
 
-A month before 2025: one tuna purse seiner, a few hours in most years.
+A year in the band before 2025: one tuna purse seiner each year with any fishing (6 different vessels in 2015-2024).
 :::
 ::: stat
-[Scattered]{.num}
+[5]{.num}
 
-Light US effort around Jarvis; the shrinking purse seine fleet explains the empty 2025 panel.
+US tuna purse seiners fishing in the WCPFC area in 2025, down from 33 in 2018.
 :::
 :::
 ::::
@@ -252,7 +252,7 @@ Inside the 2016 expansion in Jan 2015 - Aug 2016, before the Aug 26 proclamation
 ::: stat
 [739 h]{.num}
 
-Inside the expansion from Sep 2016 to Sep 2026, mostly 2021-2024; to be checked (edge cells, transits, AIS noise).
+Apparent fishing hours inside the expansion from Sep 2016 to Sep 2026, mostly 2021-2024; not yet verified.
 :::
 ::: stat
 [8 h]{.num}
@@ -271,22 +271,22 @@ In the 2006 monument (2017), its only hours. All effort here is drifting longlin
 ::: stat
 [33 → 2]{.num}
 
-US tuna purse seiners, 2018 to 2026; they fish along the equator, mostly in other countries' EEZs.
+US tuna purse seiners, 2018 to 2026 (Jan-Sep); they fish along the equator, mostly in other countries' EEZs.
 :::
 ::: stat
-[115-171]{.num}
+[141-175]{.num}
 
-US drifting longliners a year since 2016; mostly on the high seas north of the equator and in the American Samoa EEZ.
+US drifting longliners a year in 2017-2025; 62% of their hours on the high seas, 38% in US EEZs (mostly Hawaiʻi and American Samoa).
 :::
 ::: stat
 [≈ 0]{.num}
 
-Effort inside the monuments throughout, so the closures don't line up with the purse seine decline.
+Effort inside the monuments stayed near zero while the purse seine fleet shrank, apart from the 2025 reopening.
 :::
 :::
 ::::
 
-## Caveats and next steps {.textslide}
+## Caveats and next steps {.textslide .caveats}
 
 :::: columns
 ::: column
@@ -294,7 +294,8 @@ Effort inside the monuments throughout, so the closures don't line up with the p
 
 - AIS undercounts: not every vessel carries it, it can be switched off, reception varies.
 - Fishing effort is modelled: **no catch, revenue or species claims**.
-- 2015 incomplete; trends from 2016. Draft numbers from GFW's free API, to be re-run in BigQuery.
+- 2015-2016 incomplete for US longliners: AIS required on US fishing vessels ≥ 65 ft only from March 2016. We see 12 of 155 active longliners in 2015, 116 in 2016, 141-175 a year from 2017.
+- Shares and fleet counts cover the whole WCPFC area, including the Hawaiʻi EEZ. Draft numbers from GFW's free API.
 :::
 ::: column
 **Still to do for Q1 and beyond**
@@ -304,6 +305,10 @@ Effort inside the monuments throughout, so the closures don't line up with the p
 - Q4: Hawaiʻi longline fleet vs. Papahānaumokuākea.
 :::
 ::::
+
+::: refs
+Sources: US Coast Guard (2015), *Vessel Requirements for Notices of Arrival and Departure, and Automatic Identification System*, final rule, Federal Register 80 FR 5282 (AIS on commercial fishing vessels ≥ 65 ft from March 1, 2016). NOAA PIFSC (2016), *2016 Annual Report to the WCPFC, United States of America, Part 1* (155 US longline vessels active in the WCPO in 2015), repository.library.noaa.gov/view/noaa/12237.
+:::
 
 ## Annex: vessels fishing in the band, Apr 25 - Aug 8, 2025 {.textslide}
 

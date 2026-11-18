@@ -8,7 +8,9 @@
 # tuna purse seine fishing (filtered server-side by GFW; set longlines are excluded, since in this area
 # they are the Alaska groundfish fleet), in the Q1 areas: PIHMNM and RAMNM (core, expansion, 10/25/50 km
 # rings), the US EEZs except Hawaii, the American Samoa sectors, and the high seas / other EEZs of the
-# WCPFC area. Papahanaumokuakea and the Hawaii EEZ (Q4) are left out.
+# WCPFC area. Papahanaumokuakea (Q4) is left out of the area summaries. The Hawaii EEZ is entirely inside the
+# WCPFC area: it is part of the denominators (all US effort in the WCPFC area) through its vessel lists (pull B)
+# and its hours (read from the cached cells, target hours_hi_pmnm), but not of the area summaries.
 #
 # Everything at the highest resolution (0.01 deg). Periods: each calendar year 2015-2026 pulled monthly
 # (yearly totals = sum of months), plus the exact 2025 reopening window (Apr 25 - Aug 8) as one block.
@@ -69,12 +71,14 @@ list(
   tar_target(name = zones_file, "data/boundaries/zones.gpkg", format = "file"),
   tar_target(name = areas_all, sf::st_read(zones_file, quiet = TRUE)),
   tar_target(name = areas, select_q1_areas(areas_all)),
+  # vessel lists also for the Hawaii EEZ, so fleet counts cover the whole WCPFC area (like the shares)
+  tar_target(name = areas_vessels, rbind(areas[areas$layer %in% vessel_layers, ], areas_all[areas_all$area_id == "EEZ-HI", ])),
 
   # Requests ----
   tar_target(name = periods, make_periods(years, data_end, window_md[["start"]], window_md[["end"]], window_years)),
   tar_target(name = tiles, make_tiles(areas, tile_size)),
   tar_target(name = requests, make_requests(tiles, periods)),
-  tar_target(name = requests_vessels, make_vessel_requests(areas[areas$layer %in% vessel_layers, ], periods)),
+  tar_target(name = requests_vessels, make_vessel_requests(areas_vessels, periods)),
 
   # A. Gridded hours: pull (one branch per request) and join to areas ----
   tar_target(
@@ -94,7 +98,7 @@ list(
   # B. Vessel reports per area x period ----
   tar_target(
     name = pull_vessels,
-    pull_vessel_report(requests_vessels, areas, gfwr_cache_dir, fleet_filter),
+    pull_vessel_report(requests_vessels, areas_vessels, gfwr_cache_dir, fleet_filter),
     pattern = map(requests_vessels),
     format = "file",
     cue = tar_cue(mode = "never") # never re-pull from the GFW API once built (also cached on disk)
@@ -140,16 +144,19 @@ list(
   tar_target(name = high_seas_sf, sf::st_read(high_seas_file, quiet = TRUE)),
   tar_target(name = wcpfc_sf, sf::st_read(wcpfc_file, quiet = TRUE)),
   tar_target(name = land, load_land()),
-  tar_target(name = q1_data, build_q1_data(hours_by_area, vessels, areas_all)),
+  # Hawaii EEZ and Papahanaumokuakea hours (pipeline 00 only summarised the Q1 areas, so their cells are
+  # re-assigned here from the cache)
+  tar_target(name = hours_hi_pmnm, build_pmnm_hours(pull_grid, requests, areas_all)),
+  # Q1 areas + the Hawaii EEZ: the whole WCPFC area for the denominators (shares, where the fleets fish)
+  tar_target(name = hours_wcpfc, dplyr::bind_rows(hours_by_area, dplyr::filter(hours_hi_pmnm, area_id == "EEZ-HI"))),
+  tar_target(name = q1_data, build_q1_data(hours_wcpfc, vessels, areas_all)),
   tar_target(name = grid_bins, build_grid_bins(pull_grid, gfwr_cache_dir)),
   tar_target(name = red_cells, build_red_cells(pull_grid, gfwr_cache_dir, areas_all)),
   tar_target(name = gear_bins, build_gear_bins(pull_grid)),
-  # Papahanaumokuakea hours (pipeline 00 only summarised the Q1 areas, so its cells are re-assigned here)
-  tar_target(name = pmnm_hours, build_pmnm_hours(pull_grid, requests, areas_all)),
 
   # Slides: figures (ggplot2 PNGs in images/; each target is the file path) ----
   tar_target(slide01_band_month, fig_gg_band_month(q1_data, file.path(images_dir, "slide01_band_month.png")), format = "file"),
-  tar_target(slide02_share_where, fig_gg_share_where(q1_data, reopening_check, hours_by_area, file.path(images_dir, "slide02_share_where.png")), format = "file"),
+  tar_target(slide02_share_where, fig_gg_share_where(q1_data, reopening_check, hours_wcpfc, file.path(images_dir, "slide02_share_where.png")), format = "file"),
   tar_target(slide03_where_map, fig_gg_where_map(grid_bins, red_cells, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "slide03_where_map.png")), format = "file"),
   tar_target(slide04_johnston, fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JO",
@@ -164,7 +171,7 @@ list(
   tar_target(slide07b_hb_pk_bars, fig_gg_hb_pk_bars(q1_data, file.path(images_dir, "slide07b_howland_kingman_bars.png")), format = "file"),
   tar_target(slide08a_pmnm_map, fig_gg_pmnm_map(grid_bins, pull_grid, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "slide08a_papahanaumokuakea_map.png")), format = "file"),
-  tar_target(slide08b_pmnm_bars, fig_gg_pmnm_bars(pmnm_hours, file.path(images_dir, "slide08b_papahanaumokuakea_bars.png")), format = "file"),
+  tar_target(slide08b_pmnm_bars, fig_gg_pmnm_bars(hours_hi_pmnm, file.path(images_dir, "slide08b_papahanaumokuakea_bars.png")), format = "file"),
   tar_target(slide09_fleet, fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "slide09_fleet.png")), format = "file"),
 

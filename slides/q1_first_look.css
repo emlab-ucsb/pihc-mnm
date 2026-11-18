@@ -90,3 +90,7 @@
 .reveal table td { border-bottom: 1px solid var(--rule); }
 .reveal table td, .reveal table th { padding: 5px 22px; }
 .reveal .small { font-size: 26px; text-align: center; color: var(--ink2); }
+.reveal .refs { font-size: 19px; line-height: 1.35; color: var(--ink2); }
+.reveal .refs p { margin: 0; }
+.reveal section.textslide.caveats li { font-size: 30px; }
+.reveal section.textslide.caveats .columns > .column { flex: 1 1 0; min-width: 0; }

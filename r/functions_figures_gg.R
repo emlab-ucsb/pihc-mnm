@@ -53,6 +53,9 @@ gg_save <- function(p, path, w, h, dpi = 160) {
   ggplot2::ggsave(path, p, width = w, height = h, dpi = dpi, bg = "white")
   path
 }
+# yearly axes: the data end in September 2026
+gg_year_labels <- function(x) ifelse(x == "2026", "2026\n(Jan-Sep)", x)
+gg_year_axis <- function() ggplot2::scale_x_discrete(labels = gg_year_labels)
 gg_num <- function(x) ifelse(x == 0, "0", ifelse(x < 10, formatC(x, format = "f", digits = 1), scales::comma(x, 1)))
 
 # ---- projection helpers ----
@@ -182,7 +185,7 @@ fig_gg_share_where <- function(d, reopening, hours_w2025, path) {
                       size = 3.3, colour = gg_col$mon, fill = "white", label.size = 0, lineheight = 1.05) +
     ggplot2::scale_y_continuous(labels = function(x) paste0(x, "%"), expand = ggplot2::expansion(c(0, 0.08))) +
     ggplot2::labs(title = "Share of US fishing hours inside the monuments, per month",
-                  subtitle = "Hours inside PIHMNM and Rose Atoll / all US hours in the Q1 study area (both gears). Shaded: the 2025 reopening", x = NULL, y = NULL) +
+                  subtitle = "Hours inside PIHMNM and Rose Atoll / all US hours in the WCPFC Convention Area (both gears). Shaded: the 2025 reopening", x = NULL, y = NULL) +
     gg_theme(11) + gg_bars_theme() + gg_month_axis()
   units <- c(`PIHMNM-JO-expansion` = "Johnston", `PIHMNM-JV-expansion` = "Jarvis", `PIHMNM-WK-expansion` = "Wake")
   w <- data.frame(area_id = names(units), unit = factor(units, levels = units))
@@ -206,7 +209,7 @@ fig_gg_share_where <- function(d, reopening, hours_w2025, path) {
     ggplot2::scale_fill_manual(values = gg_area, breaks = k, name = NULL, guide = ggplot2::guide_legend(nrow = 1)) +
     ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0, 0.05))) +
     ggplot2::labs(title = "US fishing hours per month, by where they happened",
-                  subtitle = "Q1 study area split into areas that don't overlap (both gears). Shaded: the 2025 reopening", x = NULL, y = "Fishing hours") +
+                  subtitle = "WCPFC Convention Area split into areas that don't overlap (both gears). Shaded: the 2025 reopening", x = NULL, y = "Fishing hours") +
     gg_theme(11) + gg_bars_theme() + gg_month_axis()
   p <- (patchwork::wrap_plots(p1, p2, widths = c(1.45, 1)) / p3) + patchwork::plot_layout(heights = c(1, 1))
   gg_save(p, path, 14, 8.4)
@@ -381,7 +384,7 @@ gg_unit_bars <- function(y, title, subtitle) {
   cols <- c(stats::setNames(gg_col$mon, levels(y$zone)[1]), gg_rings, `Rest of EEZ` = gg_col$eez)[levels(y$zone)]
   y$lab <- ifelse(y$inside, gg_num(y$hours), NA)
   top <- max(y$hours)
-  p <- ggplot2::ggplot(y, ggplot2::aes(factor(year), hours, fill = zone, group = zone)) +
+  p <- ggplot2::ggplot(y, ggplot2::aes(factor(year), hours, fill = zone, group = zone)) + gg_year_axis() +
     ggplot2::geom_col(position = ggplot2::position_dodge(0.85), width = 0.8, show.legend = TRUE) +
     ggplot2::geom_text(ggplot2::aes(label = lab, y = hours + 0.02 * top), position = ggplot2::position_dodge(0.85),
                        vjust = 0, size = 3, colour = gg_col$mon, fontface = "bold", na.rm = TRUE) +
@@ -409,7 +412,7 @@ fig_gg_rose_plots <- function(d, path) {
     dplyr::summarise(hours = sum(fishing_hours), .groups = "drop") |>
     dplyr::mutate(sector = factor(c(`AS-N` = "North", `AS-C` = "Central", `AS-SE` = "South-east (incl. Rose Atoll)")[area_id],
                                   levels = c("North", "Central", "South-east (incl. Rose Atoll)")))
-  sec <- ggplot2::ggplot(s, ggplot2::aes(factor(year), hours, colour = sector, group = sector)) +
+  sec <- ggplot2::ggplot(s, ggplot2::aes(factor(year), hours, colour = sector, group = sector)) + gg_year_axis() +
     ggplot2::geom_line(linewidth = 0.9) + ggplot2::geom_point(size = 1.8) +
     ggplot2::scale_colour_manual(values = c("#e8c35a", "#d4a106", "#8a6800"), name = NULL) +
     ggplot2::scale_y_continuous(labels = scales::label_comma(), limits = c(0, NA), expand = ggplot2::expansion(c(0, 0.08))) +
@@ -441,7 +444,8 @@ fig_gg_hb_pk_bars <- function(d, path) {
 # 2016 expansion before it (Jan 2015 - Aug 2016); both in hours per day per 1,000 km2 with the same classes.
 # Monthly cells come from the cached pulls (`pulls`, so targets tracks them); no API calls.
 fig_gg_pmnm_map <- function(bins, pulls, areas_all, wcpfc, high_seas, land, path) {
-  tiles <- c("W180_N20", "E160_N20", "W160_N20")
+  # all tiles touching the map extent (17.8-33N): the expansion reaches south to 19.2N
+  tiles <- c("W180_N20", "E160_N20", "W160_N20", "W180_N00", "E160_N00", "W160_N00")
   rd <- function(year) dplyr::bind_rows(lapply(pulls[grepl(sprintf("/Y%d/(%s)\\.rds$", year, paste(tiles, collapse = "|")), pulls)], readRDS))
   bin01 <- function(d) d |> dplyr::mutate(lon = floor(round(lon * 10, 6)) / 10, lat = floor(round(lat * 10, 6)) / 10) |>
     dplyr::group_by(lon, lat) |> dplyr::summarise(h = sum(apparent_fishing_hours), .groups = "drop")
@@ -542,13 +546,13 @@ fig_gg_fleet <- function(d, gear_bins, areas_all, wcpfc, high_seas, land, path) 
   f <- dplyr::filter(d$fleet_year, gear %in% names(gg_gear), year >= 2016) |> dplyr::mutate(gear = factor(gg_gear[gear], levels = gg_gear))
   yrs <- sort(unique(f$year))
   lab <- dplyr::filter(f, gear == gg_gear[["purse_seine"]], year %in% c(2017, 2018, 2025, 2026))
-  p1 <- ggplot2::ggplot(f, ggplot2::aes(factor(year), vessels, fill = gear)) +
+  p1 <- ggplot2::ggplot(f, ggplot2::aes(factor(year), vessels, fill = gear)) + gg_year_axis() +
     ggplot2::geom_col(position = ggplot2::position_dodge(0.8), width = 0.75) +
     ggplot2::geom_text(data = lab, ggplot2::aes(x = as.numeric(factor(year, levels = yrs)) + 0.2, label = vessels),
                        vjust = -0.4, size = 3.2, colour = gg_col$ps, fontface = "bold") +
     ggplot2::scale_fill_manual(values = gg_gear_col, name = NULL) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.08))) +
-    ggplot2::labs(title = "US vessels fishing in the Q1 study area, per year", subtitle = "Distinct vessels with any apparent fishing",
+    ggplot2::labs(title = "US vessels fishing in the WCPFC Convention Area, per year", subtitle = "Distinct vessels with any apparent fishing",
                   x = NULL, y = "Vessels") +
     gg_theme(11) + gg_bars_theme() + ggplot2::theme(legend.position = "inside", legend.position.inside = c(0.99, 0.98),
                                                     legend.justification = c(1, 1), legend.background = ggplot2::element_blank())
@@ -556,7 +560,7 @@ fig_gg_fleet <- function(d, gear_bins, areas_all, wcpfc, high_seas, land, path) 
     w <- dplyr::filter(d$where_year, gear == g, year >= 2016) |> dplyr::group_by(year, k) |> dplyr::summarise(hours = sum(hours), .groups = "drop") |>
       dplyr::mutate(k = factor(c(`US EEZs` = "US EEZs (incl. monuments)", `Other EEZs` = "Other EEZs", `High seas` = "High seas")[k],
                                levels = c("US EEZs (incl. monuments)", "Other EEZs", "High seas")))
-    ggplot2::ggplot(w, ggplot2::aes(factor(year), hours, colour = k, group = k)) +
+    ggplot2::ggplot(w, ggplot2::aes(factor(year), hours, colour = k, group = k)) + gg_year_axis() +
       ggplot2::geom_line(linewidth = 0.9) + ggplot2::geom_point(size = 1.8) +
       ggplot2::scale_colour_manual(values = c(`US EEZs (incl. monuments)` = gg_col$eez, `Other EEZs` = gg_col$other, `High seas` = gg_col$hs), name = NULL) +
       ggplot2::scale_y_continuous(labels = scales::label_comma(), limits = c(0, NA), expand = ggplot2::expansion(c(0, 0.08))) +
