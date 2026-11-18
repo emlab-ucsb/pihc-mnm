@@ -1,0 +1,92 @@
+/* PIHC Q1 slides: styles on top of the reveal.js white theme (pandoc -t revealjs, 1600 x 900 slides).
+   Layout blocks used in q1_first_look.md:
+     {.full}                       a figure across the slide
+     :::: {.columns}               a figure (.column.map) + a column of stat cards (.column.side.stacked)
+     :::: {.columns .pair}         two figures side by side
+     :::: {.columns .tight}        two figures + a column of stat cards
+     ::: {.stats .below}           a row of stat cards under a figure
+     ## Title {.textslide}         slides with text only (key messages, caveats, annex) */
+
+:root { --ink: #12202a; --ink2: #4b5a64; --ocean: #0e5a7a; --red: #c0392b; --rule: #d9e1e5; }
+
+/* ---- Base type ---- */
+.reveal { font-family: "Helvetica Neue", Arial, sans-serif; color: var(--ink); font-size: 30px; }
+.reveal h1, .reveal h2, .reveal h3 { font-family: "Helvetica Neue", Arial, sans-serif; color: var(--ink); text-transform: none; letter-spacing: -0.01em; }
+.reveal .slides section h2 { font-size: 44px; line-height: 1.15; white-space: nowrap; }
+.reveal p, .reveal li { line-height: 1.35; }
+.reveal ul { margin-left: 1em; }
+.reveal li + li { margin-top: 0.35em; }
+.reveal strong { color: var(--ocean); }
+.reveal img { margin: 0; border: 0; box-shadow: none; }
+
+/* ---- Slide frame: emLab colour bar on top, logo and slide number bottom right ---- */
+.reveal .slides section { text-align: left; }
+.reveal .slides > section { height: 900px; box-sizing: border-box; padding-top: 14px; padding-bottom: 56px; }
+.reveal .slides > section > h2 { margin-bottom: 10px; }
+.reveal::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 10px; z-index: 30;
+  background: linear-gradient(90deg, #0b4a8b 0 25%, #1a8fd0 25% 50%, #5b9a3c 50% 75%, #f39226 75% 100%); }
+.reveal::after { content: ""; position: fixed; right: 22px; bottom: 14px; width: 104px; height: 44px; z-index: 30;
+  background: url("../images/emlab-logo.png") no-repeat right bottom / contain; }
+.reveal .slide-number { font-size: 20px; background: transparent; color: var(--ink2); right: 140px; bottom: 22px; }
+
+/* ---- Title slide ---- */
+.reveal .slides > section#title-slide { padding-top: 260px; text-align: center; }
+.reveal #title-slide h1, .reveal #title-slide .subtitle, .reveal #title-slide .author { text-align: center; }
+.reveal #title-slide .title { white-space: nowrap; font-size: 64px !important; line-height: 1.15; }
+.reveal #title-slide .subtitle { font-size: 32px; color: var(--ink2); margin-top: 20px; }
+.reveal #title-slide .author { font-size: 24px; color: var(--ink2); }
+
+/* ---- Figures ---- */
+.reveal .full img, .reveal img.full { display: block; margin: 0 auto; max-width: 1540px; max-height: 770px; }
+.reveal .columns { display: flex; gap: 32px; align-items: flex-start; }
+.reveal .column img { width: 100%; max-height: 640px; object-fit: contain; }
+/* figure + stat column: the figure takes only the width it needs and the pair is centred */
+.reveal .columns:has(> .column.side) { justify-content: center; align-items: center; gap: 36px; }
+.reveal .columns:has(> .column.side) > .column.map { width: auto !important; flex: 0 1 auto; }
+.reveal .columns:has(> .column.side) > .column.map img { width: auto; max-width: 1150px; max-height: 770px; }
+.reveal .columns:has(> .column.side) > .column.side { width: 400px !important; flex: 0 0 400px; }
+.reveal .columns > .column.side { align-self: center; }
+/* two figures side by side */
+.reveal .columns.pair { align-items: center; gap: 20px; }
+.reveal .columns.pair img { max-height: 770px; }
+/* two figures + stat column: the second figure gets twice the width of the first */
+.reveal .columns.tight { align-items: center; }
+.reveal .columns.tight img { max-height: 770px; }
+.reveal .columns.tight .side { padding-left: 16px; }
+.reveal .columns.tight:has(> .column.side) { padding-right: 40px; }
+.reveal .columns.tight:has(> .column.side) > .column:not(.side) { flex: 1 1 0; min-width: 0; }
+.reveal .columns.tight:has(> .column.side) > .column:nth-child(1) { flex: 0.5 1 0; }
+.reveal .columns.tight:has(> .column.side) > .column:not(.side) img { width: 100%; height: auto; }
+/* shorter figures when a row of stat cards sits below them */
+.reveal section:has(.stats.below) .full img, .reveal section:has(.stats.below) img.full,
+.reveal section:has(.stats.below) .columns.pair img { max-height: 610px; }
+
+/* ---- Stat cards (big number + short text) ---- */
+.reveal .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 24px; }
+.reveal .stat { border-top: 6px solid var(--ocean); padding-top: 14px; }
+.reveal .stat .num { font-size: 84px; font-weight: 700; line-height: 1; margin: 0 0 12px; }
+.reveal .stat p { font-size: 28px; margin: 0; color: var(--ink2); }
+.reveal .stat.red { border-top-color: var(--red); }
+.reveal .stat.red .num { color: var(--red); }
+/* a column of cards next to a figure */
+.reveal .columns > .column.side.stacked { display: flex; flex-direction: column; align-items: center; }
+.reveal .columns > .column.side.stacked .stat { width: 100%; padding-top: 8px; margin-bottom: 14px; border-top-width: 4px; }
+.reveal .column.side.stacked .stat .num { font-size: 46px; margin-bottom: 4px; }
+.reveal .column.side.stacked .stat p { font-size: 22px; }
+/* a row of cards below a figure */
+.reveal .stats.below { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 22px; margin: 10px auto 0; width: 1400px; max-width: 100%; }
+.reveal .stats.below .stat { padding-top: 8px; border-top-width: 4px; }
+.reveal .stats.below .stat .num { font-size: 40px; margin-bottom: 4px; }
+.reveal .stats.below .stat p { font-size: 20px; line-height: 1.3; }
+
+/* ---- Text-only slides: larger type, content centred vertically below the title ---- */
+.reveal .slides > section.textslide { display: flex !important; flex-direction: column; justify-content: center; gap: 36px; padding-top: 110px !important; }
+.reveal .slides > section.textslide > h2 { position: absolute; top: 24px; left: 0; }
+.reveal section.textslide li { font-size: 36px; }
+.reveal section.textslide .columns strong { font-size: 40px; }
+.reveal .take { margin-top: 18px; padding: 22px 30px; border-left: 6px solid var(--ocean); background: #eef5f8; font-size: 34px; }
+.reveal table { font-size: 25px; margin: 0 auto; }
+.reveal table th { border-bottom: 2px solid var(--ink); }
+.reveal table td { border-bottom: 1px solid var(--rule); }
+.reveal table td, .reveal table th { padding: 5px 22px; }
+.reveal .small { font-size: 26px; text-align: center; color: var(--ink2); }
