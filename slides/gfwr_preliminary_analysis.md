@@ -50,7 +50,7 @@ Where the fleet fished relative to the 2016 expansion.
 ::: {.stat .red}
 [1,168 h]{.num}
 
-US longline fishing inside the reopened 50-200 nm band, Apr 25 - Aug 8, 2025. Before 2025: at most 92 h a year.
+US longline fishing inside the reopened 50-200 nm band, Apr 25 - Aug 8, 2025.
 :::
 ::: stat
 [12]{.num}
