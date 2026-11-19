@@ -55,7 +55,7 @@ US longline fishing inside the reopened 50-200 nm band, Apr 25 - Aug 8, 2025. Be
 ::: stat
 [12]{.num}
 
-US drifting longliners (11 at Johnston, 1 at Jarvis) on 20 trips from Hawaiʻi (19 and 1). No purse seiners. NOAA: 7 vessels and 20 trips at Johnston.^[1](https://repository.library.noaa.gov/view/noaa/71566){target="_blank" rel="noopener"}^
+US drifting longliners (11 at Johnston, 1 at Jarvis) on 20 trips from Hawaiʻi (19 and 1). No purse seiners.
 :::
 ::: stat
 [0 h]{.num}
@@ -316,7 +316,8 @@ Purse seiners fell from 33 vessels (2018) to 5 (2025), and their fishing hours b
 
 - **Preliminary analysis using GFW's public API** (gfwr). Fishing hours come on a 0.01° grid by flag and gear, with no vessel identities. Vessels come from separate per-area reports (who fished in each area, per month or day), and trips from matching those days to GFW port visits. Limits: we cannot see where each vessel fished inside an area, transits without fishing are missed, and activity is only located to the nearest grid cell, not its exact position. This first pass gives a quick, no-cost look that tests our areas and definitions, shows where to focus, and provides a benchmark for the final analysis.
 - **Final analysis: GFW BigQuery data at AIS position (ping) level**, where every position is tied to a vessel. Exact positions against the boundaries, full tracks (transits, speed, distance), port visits and voyages linked to the fishing before each arrival, and encounters. Final numbers might shift.
-- AIS undercounts: not every vessel carries it, it can be switched off, reception varies. 2015-2016 is incomplete for US longliners (AIS required from March 2016 on vessels ≥ 65 ft).^[2](https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system){target="_blank" rel="noopener"}^
+- AIS undercounts: not every vessel carries it, it can be switched off, reception varies. 2015-2016 is incomplete for US longliners (AIS required from March 2016 on vessels ≥ 65 ft).^[1](https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system){target="_blank" rel="noopener"}^
+- NOAA counted 7 vessels and 20 trips at Johnston during the reopening, against 11 vessels and 19 trips in our AIS data. We will look into this difference in the final analysis.^[2](https://repository.library.noaa.gov/view/noaa/71566){target="_blank" rel="noopener"}^
 :::
 ::: column
 **Next steps**
@@ -331,5 +332,5 @@ Purse seiners fell from 33 vessels (2018) to 5 (2025), and their fishing hours b
 
 ## References {.textslide .refslide}
 
-1. NOAA Pacific Islands Fisheries Science Center (2025). *Catch and effort of U.S. longline and purse-seine vessels inside the Pacific Islands Heritage Marine National Monument (PIHMNM) EEZs of Johnston Atoll, Jarvis Island, and Wake Island*. July 2, 2025. [repository.library.noaa.gov/view/noaa/71566](https://repository.library.noaa.gov/view/noaa/71566){target="_blank" rel="noopener"}
-2. US Coast Guard (2015). *Vessel Requirements for Notices of Arrival and Departure, and Automatic Identification System*. Final rule, Federal Register 80 FR 5282, January 30, 2015 (AIS on commercial fishing vessels ≥ 65 ft from March 1, 2016). [federalregister.gov/d/2015-01331](https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system){target="_blank" rel="noopener"}
+1. US Coast Guard (2015). *Vessel Requirements for Notices of Arrival and Departure, and Automatic Identification System*. Final rule, Federal Register 80 FR 5282, January 30, 2015 (AIS on commercial fishing vessels ≥ 65 ft from March 1, 2016). [federalregister.gov/d/2015-01331](https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system){target="_blank" rel="noopener"}
+2. NOAA Pacific Islands Fisheries Science Center (2025). *Catch and effort of U.S. longline and purse-seine vessels inside the Pacific Islands Heritage Marine National Monument (PIHMNM) EEZs of Johnston Atoll, Jarvis Island, and Wake Island*. July 2, 2025. [repository.library.noaa.gov/view/noaa/71566](https://repository.library.noaa.gov/view/noaa/71566){target="_blank" rel="noopener"}
