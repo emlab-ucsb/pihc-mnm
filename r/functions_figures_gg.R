@@ -7,11 +7,13 @@
 #   rings: purples (10/25/50 km outside a monument)
 # Map legends only list what can be seen in that map.
 
-gg_col <- list(ll = "#2a78d6", ps = "#eb6834", ink = "#12202a", ink2 = "#4b5a64", ocean = "#f3f6f8",
+# gear: teal longline, gold purse seine (blues = fishing effort on maps, red = inside the monuments)
+gg_col <- list(ll = "#00897b", ps = "#e0a800", ink = "#12202a", ink2 = "#4b5a64", ocean = "#f3f6f8",
                land = "#d8d4cb", land_line = "#b9b3a6", ring = "#9aa7b0", shade = "#e3eff4", connector = "#8a96a0",
-               mon = "#c0392b", eez = "#d4a106", other = "#4e3d33", hs = "#1f8a5c", hs_area = "#8fcfbd", wcpfc = "#4b5a64", total = "#3d4650")
-gg_area <- c(PIHMNM = gg_col$mon, `Rest of US EEZs` = gg_col$eez, `Other EEZs` = gg_col$other, `High seas` = gg_col$hs_area)
-gg_rings <- c(`0-10 km` = "#4b3aa8", `10-25 km` = "#8b7fd9", `25-50 km` = "#c9c1f0")
+               mon = "#c0392b", eez = "#a68a63", eez_fill = "#d8c3a5", other = "#e07b39", hs = "#8e5aa8", hs_area = "#8e5aa8", wcpfc = "#4b5a64", total = "#3d4650") # US EEZs browns, other EEZs orange, high seas purple
+gg_area <- c(PIHMNM = gg_col$mon, `Rest of US EEZs` = gg_col$eez_fill, `Other EEZs` = gg_col$other, `High seas` = gg_col$hs_area)
+# buffer areas in greys, darkest closest to the monument (bars and map outlines)
+gg_rings <- c(`0-10 km` = "#4f5862", `10-25 km` = "#8d959d", `25-50 km` = "#c5cacf")
 gg_blues <- c("#dbe9fb", "#b3d1f6", "#7fb1ee", "#4a90e2", "#2a6fc4", "#1a5199", "#0d366b")
 gg_reds <- c("#f7c4be", "#ec8f86", "#de5a4f", "#c0392b", "#7f1d14")
 gg_gear <- c(longline = "Drifting longline", purse_seine = "Tuna purse seine")
@@ -147,12 +149,23 @@ gg_lines <- function(L, e, lw = 1, rings = NULL, sectors = FALSE, wcpfc = TRUE, 
     m <- unique(sets$Monuments$d$monument); m <- gg_mon_names[intersect(names(gg_mon_names), m)]
     labs["Monuments"] <- sprintf("Monument%s (%s)", if (length(m) > 1) "s" else "", paste(m, collapse = ", "))
   }
+  ring_k <- "10/25/50 km buffer areas"
+  ring_layers <- if (ring_k %in% names(sets)) {
+    r <- sets[[ring_k]]$d; ring_col <- c(buf10 = gg_rings[[1]], buf25 = gg_rings[[2]], buf50 = gg_rings[[3]])
+    lapply(names(ring_col), function(b) {
+      d <- r[grepl(paste0("-", b, "$"), r$area_id), ]
+      if (nrow(d)) ggplot2::geom_sf(data = d, colour = ring_col[[b]], fill = NA, linewidth = 0.35 * lw)
+    })
+  }
+  if (ring_k %in% names(sets)) sets[[ring_k]]$col <- gg_rings[[2]]
   c(lapply(names(sets), function(k) ggplot2::geom_sf(data = sets[[k]]$d, ggplot2::aes(colour = !!k), fill = NA,
-                                                      linewidth = sets[[k]]$w * lw, linetype = sets[[k]]$lt)),
+                                                      linewidth = sets[[k]]$w * lw, linetype = sets[[k]]$lt,
+                                                      alpha = if (k == ring_k) 0 else 1)),
+    ring_layers,
     list(ggplot2::geom_sf(data = L$land, fill = gg_col$land, colour = gg_col$land_line, linewidth = 0.1),
          ggplot2::scale_colour_manual(values = vapply(sets, `[[`, "", "col"), breaks = names(sets), labels = labs, name = NULL,
                                       guide = ggplot2::guide_legend(nrow = nrow, order = 9,
-                                                                    override.aes = list(linewidth = 0.8, linetype = vapply(sets, `[[`, "", "lt"))))))
+                                                                    override.aes = list(linewidth = 0.8, alpha = 1, linetype = vapply(sets, `[[`, "", "lt"))))))
 }
 
 # ---- Slide: monthly hours and vessels in the band ----
@@ -194,9 +207,9 @@ fig_gg_share_where <- function(d, reopening, hours_w2025, trips, path, part = c(
   win_lab <- paste0(sprintf("Exact reopening window, Apr 25 - Aug 8: %.1f%%\n", 100 * wmon / wtot), "Calendar months: ",
                     paste(sprintf("%s %.1f%%", month.abb[as.integer(format(win$date, "%m"))], win$pct), collapse = " · "))
   p1 <- ggplot2::ggplot(sh, ggplot2::aes(date + 14, pct)) +
-    ggplot2::geom_col(fill = gg_col$mon, width = 26) + gg_window_front() +
+    ggplot2::geom_col(fill = gg_col$total, width = 26) + gg_window_front() +
     ggplot2::annotate("label", x = as.Date("2025-01-01"), y = max(sh$pct) * 0.97, label = win_lab, hjust = 1, vjust = 1,
-                      size = 4.3, colour = gg_col$mon, fill = "white", label.size = 0, lineheight = 1.05) +
+                      size = 4.3, colour = gg_col$ink, fill = "white", label.size = 0, lineheight = 1.05) +
     ggplot2::scale_y_continuous(labels = function(x) paste0(x, "%"), expand = ggplot2::expansion(c(0, 0.08))) +
     ggplot2::labs(title = "Share of US fishing hours inside PIHMNM, per month",
                   subtitle = "Hours inside PIHMNM / all US hours in the WCPFC Convention Area\n(both gears). Shaded: the 2025 reopening", x = NULL, y = NULL) +
@@ -357,7 +370,11 @@ gg_unit_map_all <- function(bins, L, code, crs, ...) {
 }
 
 # Johnston / Jarvis: monthly hours in the band (top) + intensity maps, band closed vs reopening (bottom)
-fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, path) {
+# by_period = TRUE (single-gear sites like Johnston): bars blue while closed, red in the reopening months, and the
+# reopening map panel shows the cells inside the band in red over the blue effort (as on the overview map)
+# red_map = TRUE: red reopening cells on the map (also for mixed-gear sites, whose bars keep the gear colours)
+fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, path, red = NULL, by_period = FALSE,
+                             red_map = by_period) {
   crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
   n_closed <- as.numeric(as.Date("2025-04-01") - as.Date("2015-01-01")); n_win <- as.numeric(diff(gg_window))
   cl <- c("Jan 2015 - Mar 2025 (closed)", "Apr 25 - Aug 8, 2025 (reopening)")
@@ -369,22 +386,53 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
     ggplot2::theme(legend.key.spacing.x = grid::unit(2, "pt"), legend.spacing.x = grid::unit(10, "pt"), legend.location = "plot",
                    legend.key.size = grid::unit(13, "pt"), legend.text = ggplot2::element_text(size = 12.5, margin = ggplot2::margin(l = 3, r = 1)),
                    legend.title = ggplot2::element_text(size = 15))
+  if (red_map && !is.null(red)) {
+    reds7 <- c("#fbd5d0", "#f5aaa1", "#ec8073", "#de5a4f", "#c0392b", "#952418", "#5e140c")
+    rc <- gg_per_day_cells(list(R = red), "R", n_win, code, crs)
+    rc$period <- factor(cl[2], levels = cl)
+    cs <- gg_cell_size(0.1, crs)
+    map <- map + ggnewscale::new_scale_fill() +
+      ggplot2::geom_tile(data = rc, ggplot2::aes(x, y, fill = k), width = cs[1], height = cs[2]) +
+      ggplot2::scale_fill_manual(values = stats::setNames(reds7, gg_int_labs), drop = TRUE,
+                                 name = "Inside the band during the reopened period, ×10⁻³",
+                                 guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 2)) +
+      # both gradients side by side on one line, the boundary lines in a short block next to them
+      ggplot2::guides(colour = ggplot2::guide_legend(nrow = 4, order = 9, override.aes = list(linewidth = 0.8))) +
+      ggplot2::theme(legend.box = "horizontal", legend.box.just = "bottom", legend.spacing.x = grid::unit(12, "pt"),
+                     legend.text = ggplot2::element_text(size = 11, margin = ggplot2::margin(l = 2, r = 1)),
+                     legend.title = ggplot2::element_text(size = 13), legend.key.size = grid::unit(11, "pt"),
+                     legend.key.spacing.y = grid::unit(1, "pt"))
+  }
   x <- dplyr::filter(d$band_month_site, site == code, gear %in% names(gg_gear)) |>
     dplyr::mutate(date = as.Date(paste0(month, "-01")), gear = factor(gg_gear[gear], levels = gg_gear))
-  bars <- ggplot2::ggplot(x, ggplot2::aes(date + 14, hours, fill = gear)) +
-    ggplot2::geom_col(width = 26) + gg_window_front() +
-    ggplot2::scale_fill_manual(values = gg_gear_col, name = NULL) +
+  x$gear_raw <- names(gg_gear)[match(as.character(x$gear), gg_gear)]
+  if (by_period) {
+    x$gear <- factor(ifelse(x$date >= as.Date("2025-04-01") & x$date <= as.Date("2025-08-01"), "Reopening", "Band closed"),
+                     levels = c("Band closed", "Reopening"))
+    fill_vals <- c(`Band closed` = gg_blues[4], Reopening = gg_col$mon)
+  } else fill_vals <- gg_gear_col
+  # by_period: shading behind the bars, so the red is the same red as the daily chart
+  shade <- if (by_period) list(ggplot2::annotate("rect", xmin = as.Date("2025-04-01"), xmax = as.Date("2025-09-01"),
+                                                 ymin = -Inf, ymax = Inf, fill = gg_col$shade)) else list()
+  bars <- ggplot2::ggplot(x, ggplot2::aes(date + 14, hours, fill = gear)) + shade +
+    ggplot2::geom_col(width = 26) + (if (by_period) list() else gg_window_front()) +
+    ggplot2::scale_fill_manual(values = fill_vals, name = NULL) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.1)), labels = scales::label_comma()) +
     ggplot2::labs(title = sprintf("%s: US fishing hours per month inside the 50-200 nm band", gg_unit_name[[code]]),
-                  subtitle = "Shaded: reopening months, Apr 25 - Aug 8, 2025 (April and August partial)", x = NULL, y = "Fishing hours") + gg_theme(15) + gg_bars_theme() +
+                  subtitle = paste0(if (by_period && all(x$gear_raw == "longline")) "Only drifting longliners fished in this band (no purse seiners). " else "",
+                                    "Shaded: reopening months, Apr 25 - Aug 8, 2025 (April and August partial)"),
+                  x = NULL, y = "Fishing hours") + gg_theme(15) + gg_bars_theme() +
     gg_month_axis() +
     ggplot2::theme(legend.position = "inside", legend.position.inside = c(0.01, 0.97), legend.justification = c(0, 1),
-                   legend.background = ggplot2::element_blank(), legend.direction = "horizontal")
+                   legend.background = ggplot2::element_blank(), legend.direction = "horizontal") +
+    # 2015 note right under the monthly chart (its axis has the 2015* label)
+    ggplot2::labs(caption = gg_2015_note) +
+    ggplot2::theme(plot.caption = ggplot2::element_text(size = 10, colour = gg_col$ink2, hjust = 0), plot.caption.position = "plot")
   # size the figure so the two map panels span the same width as the monthly chart
   e <- gg_ext(gg_unit_ext[[code]]$x, gg_unit_ext[[code]]$y, crs)
   W <- 12; panel_w <- (W - 0.9) / 2; map_h <- panel_w / (diff(e$x) / diff(e$y)); bars_h <- 1.9
   p <- patchwork::wrap_plots(bars, map, ncol = 1, heights = c(bars_h, map_h))
-  gg_save(p, path, W, bars_h + map_h + 2.9, note = TRUE)
+  gg_save(p, path, W, bars_h + map_h + 2.9)
 }
 
 # hours per year inside a monument, its rings and (optionally) the rest of its EEZ
@@ -411,14 +459,23 @@ gg_unit_year <- function(hy, code, rest_eez = FALSE, yrs = 2015:2026) {
   y
 }
 # grouped bars; the value inside the monument is written in red above its bar every year (0 when none)
-gg_unit_bars <- function(y, title, subtitle) {
-  cols <- c(stats::setNames(gg_col$mon, levels(y$zone)[1]), gg_rings, `Rest of EEZ` = gg_col$eez)[levels(y$zone)]
+# split_year: monument bars up to that year in red ("before"), later years in blue ("after"), e.g. Papahanaumokuakea 2016
+gg_unit_bars <- function(y, title, subtitle, split_year = NULL) {
+  cols <- c(stats::setNames(gg_col$mon, levels(y$zone)[1]), gg_rings, `Rest of EEZ` = gg_col$eez_fill)[levels(y$zone)]
+  y$fillk <- as.character(y$zone); y$labcol <- gg_col$mon
+  if (!is.null(split_year)) {
+    m1 <- levels(y$zone)[1]; lb <- c(paste(m1, "(before the expansion)"), paste(m1, "(after the expansion)"))
+    after <- y$inside & y$year > split_year
+    y$fillk[y$inside] <- ifelse(after[y$inside], lb[2], lb[1]); y$labcol[after] <- gg_blues[5]
+    cols <- c(stats::setNames(c(gg_col$mon, gg_blues[4]), lb), cols[-1])
+  }
+  y$fillk <- factor(y$fillk, levels = names(cols))
   y$lab <- ifelse(y$inside, gg_num(y$hours), NA)
   top <- max(y$hours)
-  p <- ggplot2::ggplot(y, ggplot2::aes(factor(year), hours, fill = zone, group = zone)) + gg_year_axis() +
+  p <- ggplot2::ggplot(y, ggplot2::aes(factor(year), hours, fill = fillk, group = zone)) + gg_year_axis() +
     ggplot2::geom_col(position = ggplot2::position_dodge(0.85), width = 0.8, show.legend = TRUE) +
-    ggplot2::geom_text(ggplot2::aes(label = lab, y = hours + 0.02 * top), position = ggplot2::position_dodge(0.85),
-                       vjust = 0, size = 3, colour = gg_col$mon, fontface = "bold", na.rm = TRUE) +
+    ggplot2::geom_text(ggplot2::aes(label = lab, y = hours + 0.02 * top, colour = I(labcol)), position = ggplot2::position_dodge(0.85),
+                       vjust = 0, size = 3, fontface = "bold", na.rm = TRUE) +
     ggplot2::scale_fill_manual(values = cols, name = NULL, drop = FALSE) +
     ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0, 0.1))) +
     ggplot2::labs(title = title, subtitle = subtitle, x = NULL, y = "Fishing hours") +
@@ -470,7 +527,7 @@ fig_gg_hb_pk_bars <- function(d, path) {
 
 # Rose Atoll: map figure, and a plots figure (monument/buffer areas per year + American Samoa EEZ sectors per year, all gears)
 # American Samoa EEZ sector colours, shared by the map labels and the sector line plot
-gg_sector_col <- c(`AS-N` = "#e8c35a", `AS-C` = "#d4a106", `AS-SE` = "#8a6800")
+gg_sector_col <- c(`AS-N` = "#c9ab85", `AS-C` = "#a68a63", `AS-SE` = "#6e5636") # brown shades, like the US EEZs
 gg_sector_name <- c(`AS-N` = "North", `AS-C` = "Central", `AS-SE` = "South-east")
 fig_gg_rose_map <- function(bins, areas_all, wcpfc, high_seas, land, path) {
   crs <- gg_unit_crs("RA"); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
@@ -498,10 +555,15 @@ fig_gg_rose_map <- function(bins, areas_all, wcpfc, high_seas, land, path) {
 fig_gg_rose_plots <- function(d, path) {
   y <- gg_unit_year(d$zone_y, "RA")
   bars <- gg_unit_bars(y, "Rose Atoll: US fishing hours per year, monument and buffer areas", gg_inside_txt(y))
-  s <- dplyr::filter(d$zone_y, layer == "as_sector") |> dplyr::group_by(area_id, year) |>
+  # sectors per year; the south-east sector excludes the Rose Atoll monument (shown in the bars above)
+  s <- dplyr::filter(d$zone_y, layer == "as_sector" | area_id == "RAMNM-RA-core") |> dplyr::group_by(area_id, year) |>
     dplyr::summarise(hours = sum(fishing_hours), .groups = "drop") |>
-    dplyr::mutate(sector = factor(c(`AS-N` = "North", `AS-C` = "Central", `AS-SE` = "South-east (incl. Rose Atoll)")[area_id],
-                                  levels = c("North", "Central", "South-east (incl. Rose Atoll)")))
+    tidyr::complete(area_id, year, fill = list(hours = 0))
+  ra <- dplyr::filter(s, area_id == "RAMNM-RA-core") |> dplyr::select(year, ra = hours)
+  s <- dplyr::filter(s, area_id != "RAMNM-RA-core") |> dplyr::left_join(ra, by = "year") |>
+    dplyr::mutate(hours = ifelse(area_id == "AS-SE", hours - ra, hours), ra = NULL) |>
+    dplyr::mutate(sector = factor(c(`AS-N` = "North", `AS-C` = "Central", `AS-SE` = "South-east (excl. Rose Atoll monument)")[area_id],
+                                  levels = c("North", "Central", "South-east (excl. Rose Atoll monument)")))
   sec <- ggplot2::ggplot(s, ggplot2::aes(factor(year), hours, colour = sector, group = sector)) + gg_year_axis() +
     ggplot2::geom_line(linewidth = 0.9) + ggplot2::geom_point(size = 1.8) +
     ggplot2::scale_colour_manual(values = unname(gg_sector_col), name = NULL) +
@@ -558,7 +620,8 @@ fig_gg_pmnm_bars <- function(pm_hours, path) {
   hy <- dplyr::filter(pm_hours, period_type == "year")
   y <- gg_unit_year(hy, "PM", yrs = 2015:2026)
   bars <- gg_unit_bars(y, "US longline fishing hours per year: monument and buffer areas",
-                       gg_inside_txt(y, "the monument", 2015)) +
+                       sub("^Red numbers", "Numbers", gg_inside_txt(y, "the monument", 2015)), split_year = 2016) +
+    ggplot2::guides(fill = ggplot2::guide_legend(nrow = 2)) +
     # 2016 monument bar (year 2, first of 4 dodged bars): all of it Feb-Aug, before the Aug 26 proclamation
     ggplot2::annotate("segment", x = 1.55, y = 2190, xend = 1.68, yend = 1540, colour = gg_col$mon, linewidth = 0.6,
                       arrow = grid::arrow(length = grid::unit(0.09, "inches"), type = "closed")) +
@@ -568,16 +631,22 @@ fig_gg_pmnm_bars <- function(pm_hours, path) {
     dplyr::mutate(gear = factor(gg_gear[gear_group(geartype)], levels = gg_gear), date = as.Date(paste0(time_range, "-01"))) |>
     dplyr::group_by(date, gear) |> dplyr::summarise(hours = sum(fishing_hours), .groups = "drop")
   pdate <- as.Date("2016-08-26")
-  mon <- ggplot2::ggplot(m, ggplot2::aes(date + 14, hours, fill = gear)) +
+  only_ll <- all(m$gear == gg_gear[["longline"]])
+  # all longline: colour by period like the map (red = before the expansion, blue = after), as on the Johnston slide
+  m$period <- factor(ifelse(m$date < as.Date("2016-09-01"), "Before the expansion", "After the expansion"),
+                     levels = c("Before the expansion", "After the expansion"))
+  mon <- ggplot2::ggplot(m, ggplot2::aes(date + 14, hours, fill = period)) +
     ggplot2::geom_col(width = 26) +
     ggplot2::geom_vline(xintercept = pdate, linetype = "22", colour = gg_col$ink2, linewidth = 0.4) +
     ggplot2::annotate("text", x = pdate + 60, y = Inf, label = "Expansion proclaimed\nAug 26, 2016", hjust = 0, vjust = 1.3,
                       size = 3.8, colour = gg_col$ink2, lineheight = 1) +
-    ggplot2::scale_fill_manual(values = gg_gear_col, name = NULL) +
+    ggplot2::scale_fill_manual(values = c(`Before the expansion` = gg_col$mon, `After the expansion` = gg_blues[4]), name = NULL) +
     ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0, 0.1))) +
-    ggplot2::labs(title = "US longline fishing hours per month inside the 2016 expansion", x = NULL, y = "Fishing hours") +
+    ggplot2::labs(title = "US longline fishing hours per month inside the 2016 expansion",
+                  subtitle = if (only_ll) "Only drifting longliners fished in this area (no purse seiners)" else NULL,
+                  x = NULL, y = "Fishing hours") +
     gg_theme(11) + gg_bars_theme() + gg_month_axis() +
-    ggplot2::theme(legend.position = "inside", legend.position.inside = c(0.99, 0.97), legend.justification = c(1, 1),
+    ggplot2::theme(legend.position = "inside", legend.position.inside = c(0.99, 0.62), legend.justification = c(1, 1),
                    legend.background = ggplot2::element_blank(), legend.direction = "horizontal")
   p <- patchwork::wrap_plots(mon, bars, ncol = 1, heights = c(0.8, 1)) & ggplot2::theme(text = ggplot2::element_text(size = 14))
   gg_save(p, path, 6.7, 6.9, dpi = 230, trim = TRUE, note = TRUE)
@@ -605,7 +674,9 @@ fig_gg_fleet <- function(d, gear_bins, areas_all, wcpfc, high_seas, land, path, 
     x <- gg_clip_cells(dplyr::filter(gear_bins, gear == g), wcpfc)
     x <- gg_cells(x, 0.1, crs, 1); x$k <- gg_cut(x$v, gg_tot_br, gg_tot_labs); x
   }
-  oranges <- c("#fde3cf", "#fbc9a2", "#f7a56f", "#eb6834", "#c94f1d", "#9a3a12", "#622407")
+  # one ramp per gear, built from the gear colours
+  gear_ramp <- function(col) grDevices::colorRampPalette(c("#f2f2f2", col, "#101010"))(11)[2:8]
+  oranges <- gear_ramp(gg_col$ps)
   ps <- cells("purse_seine"); ll <- cells("longline")
   a <- 0.8
   leg <- function(title, ord) ggplot2::guide_legend(title = title, nrow = 1, title.position = "left", order = ord,
@@ -616,7 +687,7 @@ fig_gg_fleet <- function(d, gear_bins, areas_all, wcpfc, high_seas, land, path, 
                                guide = leg("Tuna purse seine", 2)) +
     ggnewscale::new_scale_fill() +
     ggplot2::geom_tile(data = ll, ggplot2::aes(x, y, fill = k), width = cs[1], height = cs[2], alpha = a) +
-    ggplot2::scale_fill_manual(values = stats::setNames(gg_blues, gg_tot_labs), drop = TRUE,
+    ggplot2::scale_fill_manual(values = stats::setNames(gear_ramp(gg_col$ll), gg_tot_labs), drop = TRUE,
                                guide = leg("Drifting longline", 1)) +
     gg_lines(L, ext, 0.8, wcpfc = TRUE, mon_names = FALSE) +
     ggplot2::guides(colour = ggplot2::guide_legend(nrow = 1, order = 9, override.aes = list(linewidth = 0.8))) +
