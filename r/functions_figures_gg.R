@@ -36,7 +36,8 @@ gg_bars_theme <- function() ggplot2::theme(panel.grid.minor = ggplot2::element_b
 # monthly x axis: year labels centred on each year, ticks and light grid lines at the year boundaries
 gg_month_axis <- function() list(
   ggplot2::scale_x_date(limits = as.Date(c("2015-01-01", "2026-10-01")), expand = c(0, 0),
-                        breaks = seq(as.Date("2015-07-01"), as.Date("2026-07-01"), by = "year"), date_labels = "%Y",
+                        breaks = seq(as.Date("2015-07-01"), as.Date("2026-07-01"), by = "year"),
+                        labels = function(x) ifelse(format(x, "%Y") == "2015", "2015*", format(x, "%Y")),
                         minor_breaks = seq(as.Date("2015-01-01"), as.Date("2026-01-01"), by = "year"),
                         guide = ggplot2::guide_axis(minor.ticks = TRUE)),
   ggplot2::theme(axis.ticks.length.x = grid::unit(0, "pt"), axis.minor.ticks.length.x = grid::unit(5, "pt"),
@@ -49,15 +50,22 @@ g_window_rect <- function() ggplot2::annotate("rect", xmin = gg_window[1], xmax 
 gg_window_front <- function() list(
   ggplot2::annotate("rect", xmin = as.Date("2025-04-01"), xmax = as.Date("2025-09-01"), ymin = -Inf, ymax = Inf, fill = "#5b8db8", alpha = 0.18))
 # trim = TRUE crops the white margins (ImageMagick), so figures placed side by side on a slide sit close together
-gg_save <- function(p, path, w, h, dpi = 160, trim = FALSE) {
+gg_save <- function(p, path, w, h, dpi = 160, trim = FALSE, note = FALSE) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  if (note) {
+    cap <- ggplot2::theme(plot.caption = ggplot2::element_text(size = 10, colour = gg_col$ink2, hjust = 0))
+    p <- if (inherits(p, "patchwork")) p + patchwork::plot_annotation(caption = gg_2015_note, theme = cap)
+         else p + ggplot2::labs(caption = gg_2015_note) + cap
+  }
   ggplot2::ggsave(path, p, width = w, height = h, dpi = dpi, bg = "white")
   if (trim && system2("convert", shQuote(c(path, "-trim", "+repage", "-bordercolor", "white", "-border", "8", path))) != 0)
     stop("convert failed trimming ", path)
   path
 }
 # yearly axes: the data end in September 2026
-gg_year_labels <- function(x) ifelse(x == "2026", "2026\n(Jan-Sep)", x)
+gg_year_labels <- function(x) ifelse(x == "2026", "2026\n(Jan-Sep)", ifelse(x == "2015", "2015*", x))
+# footnote for every chart with a 2015 axis label
+gg_2015_note <- "* 2015: incomplete AIS coverage (AIS required on US fishing vessels ≥ 65 ft from March 2016)"
 gg_year_axis <- function() ggplot2::scale_x_discrete(labels = gg_year_labels)
 gg_num <- function(x) ifelse(x == 0, "0", ifelse(x < 10, formatC(x, format = "f", digits = 1), scales::comma(x, 1)))
 
@@ -168,7 +176,7 @@ fig_gg_band_month <- function(d, path) {
   p2 <- base(v, "US vessels fishing inside the reopened 50-200 nm band, per month", "Vessels", function(x) x) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.15)), breaks = scales::breaks_pretty())
   p <- patchwork::wrap_plots(p1, p2, ncol = 1, guides = "collect") & ggplot2::theme(legend.position = "bottom")
-  gg_save(p, path, 13, 6.6)
+  gg_save(p, path, 13, 6.6, note = TRUE)
 }
 
 # ---- Slide: monthly share inside, where it happened in 2025, monthly hours by where they happened ----
@@ -224,8 +232,8 @@ fig_gg_share_where <- function(d, reopening, hours_w2025, trips, path, part = c(
     ggplot2::labs(title = "US fishing hours per month, by where they happened",
                   subtitle = "WCPFC Convention Area split into areas that don't overlap (both gears). Shaded: the 2025 reopening", x = NULL, y = "Fishing hours") +
     gg_theme(15) + gg_bars_theme() + gg_month_axis()
-  if (part == "top") return(gg_save(patchwork::wrap_plots(p1, p2, widths = c(1.45, 1)), path, 14, 4.6, trim = TRUE))
-  gg_save(p3, path, 14, 6.2, trim = TRUE)
+  if (part == "top") return(gg_save(patchwork::wrap_plots(p1, p2, widths = c(1.45, 1)), path, 14, 4.6, trim = TRUE, note = TRUE))
+  gg_save(p3, path, 14, 6.2, trim = TRUE, note = TRUE)
 }
 
 # ---- Slide: where it happened (study area -> region inset -> Johnston and Jarvis insets) ----
@@ -343,9 +351,9 @@ gg_per_day_cells <- function(bins, ps, days, code, crs, br = gg_int_br, labs = g
   m <- gg_cells(m, 0.1, crs, days); m$k <- gg_cut(m$v, br, labs); m
 }
 gg_unit_map_all <- function(bins, L, code, crs, ...) {
-  nd <- as.numeric(as.Date("2026-10-01") - as.Date("2016-01-01"))
-  gg_unit_map(gg_per_day_cells(bins, sprintf("Y%d", 2016:2026), nd, code, crs), L, code, crs, ...) +
-    ggplot2::labs(title = sprintf("%s: all dates, Jan 2016 - Sep 2026", gg_unit_name[[code]]))
+  nd <- as.numeric(as.Date("2026-10-01") - as.Date("2015-01-01"))
+  gg_unit_map(gg_per_day_cells(bins, sprintf("Y%d", 2015:2026), nd, code, crs), L, code, crs, ...) +
+    ggplot2::labs(title = sprintf("%s: all dates, Jan 2015 - Sep 2026", gg_unit_name[[code]]))
 }
 
 # Johnston / Jarvis: monthly hours in the band (top) + intensity maps, band closed vs reopening (bottom)
@@ -376,11 +384,11 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
   e <- gg_ext(gg_unit_ext[[code]]$x, gg_unit_ext[[code]]$y, crs)
   W <- 12; panel_w <- (W - 0.9) / 2; map_h <- panel_w / (diff(e$x) / diff(e$y)); bars_h <- 1.9
   p <- patchwork::wrap_plots(bars, map, ncol = 1, heights = c(bars_h, map_h))
-  gg_save(p, path, W, bars_h + map_h + 2.9)
+  gg_save(p, path, W, bars_h + map_h + 2.9, note = TRUE)
 }
 
 # hours per year inside a monument, its rings and (optionally) the rest of its EEZ
-gg_unit_year <- function(hy, code, rest_eez = FALSE, yrs = 2016:2026) {
+gg_unit_year <- function(hy, code, rest_eez = FALSE, yrs = 2015:2026) {
   pre <- switch(code, RA = "RAMNM-RA", PM = "PMNM-PM", paste0("PIHMNM-", code))
   inside <- if (code == "PM") c(Monument = "PMNM-PM-expansion") else c(Monument = paste0(pre, "-core"))
   ids <- c(inside, `0-10 km` = paste0(pre, "-buf10"), `10-25 km` = paste0(pre, "-buf25"), `25-50 km` = paste0(pre, "-buf50"))
@@ -417,7 +425,7 @@ gg_unit_bars <- function(y, title, subtitle) {
     gg_theme(11) + gg_bars_theme() + ggplot2::theme(legend.position = "bottom")
   p
 }
-gg_inside_txt <- function(y, what = "the monument", from = 2016) {
+gg_inside_txt <- function(y, what = "the monument", from = 2015) {
   h <- sum(y$hours[y$inside])
   if (h > 0) sprintf("Red numbers: hours inside %s (%d - Sep 2026 total: %s h)", what, from, gg_num(h))
   else sprintf("Red numbers: hours inside %s (none in %d - Sep 2026)", what, from)
@@ -430,7 +438,7 @@ fig_gg_hb_pk_maps <- function(bins, areas_all, wcpfc, high_seas, land, path) {
   crs <- stats::setNames(lapply(codes, gg_unit_crs), codes)
   # total hours per 0.1 deg cell, Jan 2016 - Sep 2026
   cells <- stats::setNames(lapply(codes, function(code) {
-    x <- gg_per_day_cells(bins, sprintf("Y%d", 2016:2026), 1, code, crs[[code]], br, labs)
+    x <- gg_per_day_cells(bins, sprintf("Y%d", 2015:2026), 1, code, crs[[code]], br, labs)
     gg_in_ext(x, gg_ext(gg_unit_ext[[code]]$x, gg_unit_ext[[code]]$y, crs[[code]]))
   }), codes)
   # legend: only the classes seen in either map, the same set in both so the two legends merge into one
@@ -440,7 +448,7 @@ fig_gg_hb_pk_maps <- function(bins, areas_all, wcpfc, high_seas, land, path) {
     x <- cells[[code]]; x$k <- factor(as.character(x$k), levels = seen)
     gg_unit_map(x, L, code, crs[[code]], fill_nrow = length(seen), line_nrow = 4, base = 12, fill_labs = seen,
                 fill_values = gg_blues[match(seen, labs)], fill_drop = FALSE,
-                fill_title = "US fishing hours\nper 0.1° cell,\nJan 2016 - Sep 2026") +
+                fill_title = "US fishing hours\nper 0.1° cell,\nJan 2015 - Sep 2026") +
       ggplot2::labs(title = gg_unit_name[[code]])
   })
   # one shared legend on the right, one item per row
@@ -451,13 +459,13 @@ fig_gg_hb_pk_maps <- function(bins, areas_all, wcpfc, high_seas, land, path) {
 }
 fig_gg_hb_pk_bars <- function(d, path) {
   b <- lapply(c("HB", "PK"), function(code) {
-    y <- gg_unit_year(d$zone_y16, code, rest_eez = TRUE)
+    y <- gg_unit_year(d$zone_y, code, rest_eez = TRUE)
     gg_unit_bars(y, sprintf("%s: US fishing hours per year", gg_unit_name[[code]]), gg_inside_txt(y))
   })
   p <- patchwork::wrap_plots(b, ncol = 1, guides = "collect") &
     ggplot2::theme(legend.position = "right", legend.direction = "vertical", legend.justification = c(0, 0.5))
   p <- p & ggplot2::guides(fill = ggplot2::guide_legend(ncol = 1)) & ggplot2::theme(text = ggplot2::element_text(size = 12.5))
-  gg_save(p, path, 7.6, 7.4, dpi = 230, trim = TRUE)
+  gg_save(p, path, 7.6, 7.4, dpi = 230, trim = TRUE, note = TRUE)
 }
 
 # Rose Atoll: map figure, and a plots figure (monument/buffer areas per year + American Samoa EEZ sectors per year, all gears)
@@ -474,23 +482,23 @@ fig_gg_rose_map <- function(bins, areas_all, wcpfc, high_seas, land, path) {
   # total hours per 0.1 deg cell, Jan 2016 - Sep 2026 (not per day)
   # same classes as the overview map and slide 9; the legend lists only the classes seen here
   labs <- gg_tot_labs
-  cells <- gg_per_day_cells(bins, sprintf("Y%d", 2016:2026), 1, "RA", crs, gg_tot_br, labs)
+  cells <- gg_per_day_cells(bins, sprintf("Y%d", 2015:2026), 1, "RA", crs, gg_tot_br, labs)
   cells <- gg_in_ext(cells, gg_ext(gg_unit_ext[["RA"]]$x, gg_unit_ext[["RA"]]$y, crs))
   seen <- labs[labs %in% unique(as.character(cells$k))]
   cells$k <- factor(as.character(cells$k), levels = seen)
   p <- gg_unit_map(cells, L, "RA", crs, fill_nrow = length(seen), line_nrow = 4, fill_labs = seen,
                    fill_values = gg_blues[match(seen, labs)], fill_drop = FALSE,
-                   fill_title = "US fishing hours\nper 0.1° cell,\nJan 2016 - Sep 2026") +
-    ggplot2::labs(title = "Rose Atoll: all dates, Jan 2016 - Sep 2026") +
+                   fill_title = "US fishing hours\nper 0.1° cell,\nJan 2015 - Sep 2026") +
+    ggplot2::labs(title = "Rose Atoll: all dates, Jan 2015 - Sep 2026") +
     ggplot2::theme(legend.position = "right", legend.justification = c(0, 0.5)) +
     ggplot2::geom_label(data = lab, ggplot2::aes(X, Y, label = name, colour = I(gg_sector_col[area_id])), fill = "white",
                         fontface = "bold", size = 4, border.colour = NA, show.legend = FALSE, inherit.aes = FALSE)
   gg_save(p, path, 8.2, 6.2, dpi = 230, trim = TRUE)
 }
 fig_gg_rose_plots <- function(d, path) {
-  y <- gg_unit_year(d$zone_y16, "RA")
+  y <- gg_unit_year(d$zone_y, "RA")
   bars <- gg_unit_bars(y, "Rose Atoll: US fishing hours per year, monument and buffer areas", gg_inside_txt(y))
-  s <- dplyr::filter(d$zone_y16, layer == "as_sector") |> dplyr::group_by(area_id, year) |>
+  s <- dplyr::filter(d$zone_y, layer == "as_sector") |> dplyr::group_by(area_id, year) |>
     dplyr::summarise(hours = sum(fishing_hours), .groups = "drop") |>
     dplyr::mutate(sector = factor(c(`AS-N` = "North", `AS-C` = "Central", `AS-SE` = "South-east (incl. Rose Atoll)")[area_id],
                                   levels = c("North", "Central", "South-east (incl. Rose Atoll)")))
@@ -502,7 +510,7 @@ fig_gg_rose_plots <- function(d, path) {
     gg_theme(11) + ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
   side <- ggplot2::theme(legend.position = "right", legend.direction = "vertical", legend.justification = c(0, 0.5))
   gg_save(patchwork::wrap_plots(bars + side + ggplot2::guides(fill = ggplot2::guide_legend(ncol = 1)), sec + side,
-                                ncol = 1, heights = c(1.2, 0.8)), path, 7.8, 6.2, dpi = 230, trim = TRUE)
+                                ncol = 1, heights = c(1.2, 0.8)), path, 7.8, 6.2, dpi = 230, trim = TRUE, note = TRUE)
 }
 
 # Papahānaumokuākea: map figure and bars figure (2016 expansion + rings; the 2006 monument only flagged if fished)
@@ -572,14 +580,14 @@ fig_gg_pmnm_bars <- function(pm_hours, path) {
     ggplot2::theme(legend.position = "inside", legend.position.inside = c(0.99, 0.97), legend.justification = c(1, 1),
                    legend.background = ggplot2::element_blank(), legend.direction = "horizontal")
   p <- patchwork::wrap_plots(mon, bars, ncol = 1, heights = c(0.8, 1)) & ggplot2::theme(text = ggplot2::element_text(size = 14))
-  gg_save(p, path, 6.7, 6.9, dpi = 230, trim = TRUE)
+  gg_save(p, path, 6.7, 6.9, dpi = 230, trim = TRUE, note = TRUE)
 }
 
 # Fleet context: US vessels per year by gear, and where the purse seiners fished
 # Fleet context, 2 x 2: map of where each fleet fishes | US vessels per year
 #                       where purse seiners fished       | where longliners fished
 build_gear_bins <- function(pulls) {
-  dplyr::bind_rows(lapply(pulls[grepl("/Y20(1[6-9]|2[0-6])/", pulls)], function(f) {
+  dplyr::bind_rows(lapply(pulls[grepl("/Y20(1[5-9]|2[0-6])/", pulls)], function(f) {
     d <- readRDS(f); if (!nrow(d)) return(NULL)
     d |> dplyr::mutate(gear = gear_group(geartype), lon = floor(round(lon * 10, 6)) / 10, lat = floor(round(lat * 10, 6)) / 10) |>
       dplyr::group_by(gear, lon, lat) |> dplyr::summarise(h = sum(apparent_fishing_hours), .groups = "drop")
@@ -614,13 +622,13 @@ fig_gg_fleet <- function(d, gear_bins, areas_all, wcpfc, high_seas, land, path, 
     ggplot2::guides(colour = ggplot2::guide_legend(nrow = 1, order = 9, override.aes = list(linewidth = 0.8))) +
     ggplot2::scale_x_continuous(breaks = c(120, 140, 160, 180, -160, -140)) +
     ggplot2::coord_sf(crs = crs, xlim = ext$x, ylim = ext$y, expand = FALSE) +
-    ggplot2::labs(title = "Where the two US fleets fish, Jan 2016 - Sep 2026",
+    ggplot2::labs(title = "Where the two US fleets fish, Jan 2015 - Sep 2026",
                   subtitle = "US fishing hours per 0.1° cell, inside the WCPFC Convention Area", x = NULL, y = NULL) +
     gg_theme(14) + ggplot2::theme(legend.position = "bottom", legend.box = "vertical", legend.box.just = "left",
                                   legend.justification = "left", legend.spacing.y = grid::unit(8, "pt"),
                                   legend.key.spacing.x = grid::unit(10, "pt"), legend.title = ggplot2::element_text(margin = ggplot2::margin(r = 12)))
   if (part == "map") return(gg_save(map, path, 8.4, 8.6, dpi = 200, trim = TRUE))
-  f <- dplyr::filter(d$fleet_year, gear %in% names(gg_gear), year >= 2016) |> dplyr::mutate(gear = factor(gg_gear[gear], levels = gg_gear))
+  f <- dplyr::filter(d$fleet_year, gear %in% names(gg_gear), year >= 2015) |> dplyr::mutate(gear = factor(gg_gear[gear], levels = gg_gear))
   yrs <- sort(unique(f$year))
   lab <- dplyr::filter(f, gear == gg_gear[["purse_seine"]], year %in% c(2017, 2018, 2025, 2026))
   p1 <- ggplot2::ggplot(f, ggplot2::aes(factor(year), vessels, fill = gear)) + gg_year_axis() +
@@ -634,7 +642,7 @@ fig_gg_fleet <- function(d, gear_bins, areas_all, wcpfc, high_seas, land, path, 
     gg_theme(11) + gg_bars_theme() + ggplot2::theme(legend.position = "inside", legend.position.inside = c(0.99, 0.98),
                                                     legend.justification = c(1, 1), legend.background = ggplot2::element_blank())
   p1 <- p1 + ggplot2::theme(text = ggplot2::element_text(size = 15))
-  gg_save(p1, path, 8.2, 4.6, dpi = 200, trim = TRUE)
+  gg_save(p1, path, 8.2, 4.6, dpi = 200, trim = TRUE, note = TRUE)
 }
 
 # Hours inside the Papahānaumokuākea areas, from the cached 0.01 deg cells (no API calls). Pipeline 00 only

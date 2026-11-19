@@ -46,7 +46,7 @@ build_q1_data <- function(hours_by_area, vessels, areas_all) {
     dom_month = list(eez = sumh(dplyr::filter(hm, layer == "eez"), month), mon = sumh(mon, month),
                      hs = sumh(dplyr::filter(hm, area_id == "REGION-HS"), month), other = sumh(dplyr::filter(hm, area_id == "REGION-OTHER"), month)),
     fleet_year = nves(dplyr::filter(vy, layer %in% c("eez", "region")), year, gear),
-    zone_y16 = dplyr::filter(hy, year >= 2016)
+    zone_y = dplyr::filter(hy, year >= 2015)
   )
 }
 

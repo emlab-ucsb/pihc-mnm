@@ -187,3 +187,9 @@
 /* Papahanaumokuakea slide: wider first card so it fits in two lines */
 .reveal section.pm .stats.below { grid-template-columns: max-content 1fr 1fr; width: 1320px !important; max-width: none; margin-left: 90px; }
 .reveal section.pm .stats.below .stat:first-child p { white-space: nowrap; }
+/* data notes and next steps: one slide each, a single readable column */
+.reveal .slides > section.textslide.notes { justify-content: center; padding-top: 80px !important; padding-bottom: 130px !important; }
+.reveal section.textslide.notes ul { width: 1300px; max-width: 100%; margin: 0 auto; }
+.reveal section.textslide.notes li { font-size: 27px; line-height: 1.38; }
+.reveal section.textslide.notes li + li { margin-top: 0.7em; }
+.reveal section.textslide.notes li strong { font-size: inherit; }

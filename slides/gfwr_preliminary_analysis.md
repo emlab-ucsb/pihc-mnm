@@ -224,7 +224,7 @@ In any month while the band was closed (2015-2024), always from a single tuna pu
 ::: stat
 [0 h]{.num}
 
-US fishing inside either monument in 2016-2026 (0-50 nm cores, closed since 2009).
+US fishing inside either monument in 2015-2026 (0-50 nm cores, closed since 2009).
 :::
 :::
 ::::
@@ -244,7 +244,7 @@ US fishing inside either monument in 2016-2026 (0-50 nm cores, closed since 2009
 ::: stat
 [~20 h]{.num}
 
-Inside the monument in 2016-2026 (red numbers). Never more than 14 h a year.
+Inside the monument in 2015-2026 (red numbers). Never more than 14 h a year.
 :::
 ::: stat
 [Buffer areas]{.num}
@@ -299,7 +299,7 @@ In the 2006 monument (2017), its only hours. All effort here is drifting longlin
 ::: {.stat .wordy}
 [Fishing grounds]{.num}
 
-Tuna purse seiners fish along the equator: 71% of their fishing hours in other countries' EEZs, 27% on the high seas, 2% in US EEZs. Drifting longliners fish around Hawaiʻi and American Samoa: 61% on the high seas, 28% in the Hawaiʻi EEZ, 11% in the American Samoa EEZ (2016 - Sep 2026).
+Tuna purse seiners fish along the equator: 71% of their fishing hours in other countries' EEZs, 27% on the high seas, 2% in US EEZs. Drifting longliners fish around Hawaiʻi and American Samoa: 61% on the high seas, 28% in the Hawaiʻi EEZ, 11% in the American Samoa EEZ (Jan 2015 - Sep 2026).
 :::
 ::: {.stat .wordy}
 [Fleet changes]{.num}
@@ -309,27 +309,20 @@ Purse seiners fell from 33 vessels (2018) to 5 (2025), and their fishing hours b
 :::
 ::::
 
-## Data notes and next steps {.textslide .caveats}
-
-:::: columns
-::: column
-**Data notes**
+## Data notes {.textslide .notes}
 
 - **Preliminary analysis using GFW's public API** (gfwr). Fishing hours come on a 0.01° grid by flag and gear, with no vessel identities. Vessels come from separate per-area reports (who fished in each area, per month or day), and trips from matching those days to GFW port visits. Limits: we cannot see where each vessel fished inside an area, transits without fishing are missed, and activity is only located to the nearest grid cell, not its exact position. This first pass gives a quick, no-cost look that tests our areas and definitions, shows where to focus, and provides a benchmark for the final analysis.
 - **Final analysis: GFW BigQuery data at AIS position (ping) level**, where every position is tied to a vessel. Exact positions against the boundaries, full tracks (transits, speed, distance), port visits and voyages linked to the fishing before each arrival, and encounters. Final numbers might shift.
 - AIS undercounts: not every vessel carries it, it can be switched off, reception varies. 2015-2016 is incomplete for US longliners (AIS required from March 2016 on vessels ≥ 65 ft).^[1](https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system){target="_blank" rel="noopener"}^
 - NOAA counted 7 vessels and 20 trips at Johnston during the reopening, against 11 vessels and 19 trips in our AIS data. We will look into this difference in the final analysis.^[2](https://repository.library.noaa.gov/view/noaa/71566){target="_blank" rel="noopener"}^
-:::
-::: column
-**Next steps**
+
+## Next steps {.textslide .notes}
 
 - **Done (preliminary analysis, Q1 and Q4):** fishing effort, vessels and trips in and around PIHMNM and Rose Atoll, the 2025 reopening, and a first look at Papahānaumokuākea.
 - **Q1:** rerun on GFW BigQuery and add transits through the monuments (hours, km, speed) and trip durations.
 - **Q2-Q3:** Pago Pago and other ports used by the US purse seine fleet, where vessels fished before arriving, encounters (potential transshipment).
 - **Q4:** Hawaiʻi longline fleet vs. Papahānaumokuākea, with vessel counts.
 - **Timeline:** draft report Dec 18, 2026. PIHC feedback by Jan 15, 2027. Final report and blog post Jan 31, 2027.
-:::
-::::
 
 ## References {.textslide .refslide}
 
