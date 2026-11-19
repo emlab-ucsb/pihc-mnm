@@ -1,8 +1,8 @@
-# Pipeline 00: test the effort analysis with the free GFW API (gfwr), no BigQuery cost.
+# Pipeline 00: preliminary analysis with the free GFW API (gfwr), no BigQuery cost.
 #
 # Run (from repo root, on sequoia), after installing gfwr and adding GFW_TOKEN to ~/.Renviron:
 #   source ~/opt/R/4.6.1/env.sh && export TMPDIR=$HOME/scratch/tmp
-#   Rscript -e 'targets::tar_make(script = "_targets_00_gfwr_test.R")'
+#   Rscript -e 'targets::tar_make(script = "_targets_00_gfwr_preliminary_analysis.R", store = "<proj_dir>/data/_targets/00_gfwr_preliminary_analysis")'
 #
 # Q1 run (kickoff slides, "Q1. Effort in and around the monuments"): US-flagged drifting longline and
 # tuna purse seine fishing (filtered server-side by GFW; set longlines are excluded, since in this area
@@ -34,9 +34,9 @@ project_directory <- file.path(
 )
 
 tar_config_set(
-  project = "00_gfwr_test",
-  script = "_targets_00_gfwr_test.R",
-  store = file.path(project_directory, "data/_targets/00_gfwr_test")
+  project = "00_gfwr_preliminary_analysis",
+  script = "_targets_00_gfwr_preliminary_analysis.R",
+  store = file.path(project_directory, "data/_targets/00_gfwr_preliminary_analysis")
 )
 
 tar_option_set(
@@ -45,8 +45,8 @@ tar_option_set(
 )
 
 gfwr_cache_dir <- file.path(project_directory, "data/gfwr_cache/q1_us_dll_tps_highres")
-gfwr_output_dir <- "data/gfwr_test" # small summary CSVs, versioned in the repo (raw pulls stay in Nextcloud)
-images_dir <- "images" # figure PNGs, versioned in the repo
+gfwr_output_dir <- "data/gfwr_preliminary_analysis" # small summary CSVs, versioned in the repo (raw pulls stay in Nextcloud)
+images_dir <- "figures/gfwr_preliminary_analysis" # figure PNGs for the slides, versioned in the repo
 
 list(
   # Parameters ----
@@ -105,6 +105,33 @@ list(
   ),
   tar_target(name = vessels, dplyr::bind_rows(lapply(pull_vessels, readRDS))),
 
+  # C. Trips behind the 2025 band hours: daily vessel reports per band + port visits of those vessels ----
+  tar_target(name = requests_trip_daily, make_trip_requests(requests_vessels)),
+  tar_target(
+    name = pull_trip_daily,
+    pull_vessel_report(requests_trip_daily, areas_vessels, gfwr_cache_dir, fleet_filter),
+    pattern = map(requests_trip_daily),
+    format = "file",
+    cue = tar_cue(mode = "never")
+  ),
+  tar_target(
+    name = pull_port_visits_w2025,
+    pull_port_visits(unique(dplyr::bind_rows(lapply(pull_trip_daily, readRDS))$vessel_id),
+                     "2025-02-01", "2025-10-31", gfwr_cache_dir), # wide enough to bracket every trip
+    format = "file",
+    cue = tar_cue(mode = "never")
+  ),
+  tar_target(name = band_trips, build_band_trips(pull_port_visits_w2025, pull_trip_daily)),
+  # daily hours inside the Johnston band, mid-March to mid-August 2025 (slide 6 daily chart)
+  tar_target(name = requests_jo_daily, make_daily_requests(areas_vessels, "PIHMNM-JO-expansion", "2025-03-15", "2025-08-16")),
+  tar_target(
+    name = pull_jo_daily,
+    pull_vessel_report(requests_jo_daily, areas_vessels, gfwr_cache_dir, fleet_filter),
+    pattern = map(requests_jo_daily),
+    format = "file",
+    cue = tar_cue(mode = "never")
+  ),
+
   # Summaries ----
   tar_target(name = hours_by_area, summarise_hours_by_area(effort)),
   tar_target(name = vessels_by_area, summarise_vessels_by_area(vessels)),
@@ -135,8 +162,12 @@ list(
     name = reopening_check_csv,
     write_csv_file(reopening_check, file.path(gfwr_output_dir, "reopening_check.csv")),
     format = "file"
-  )
-  ,
+  ),
+  tar_target(
+    name = band_trips_csv,
+    write_csv_file(band_trips, file.path(gfwr_output_dir, "band_trips_2025.csv")),
+    format = "file"
+  ),
 
   # Slides: data for the figures (from the outputs above and the cached pulls; no API calls) ----
   tar_target(name = high_seas_file, "data/boundaries/high_seas.gpkg", format = "file"),
@@ -154,32 +185,38 @@ list(
   tar_target(name = red_cells, build_red_cells(pull_grid, gfwr_cache_dir, areas_all)),
   tar_target(name = gear_bins, build_gear_bins(pull_grid)),
 
-  # Slides: figures (ggplot2 PNGs in images/; each target is the file path) ----
+  # Slides: figures (ggplot2 PNGs in figures/gfwr_preliminary_analysis/; each target is the file path) ----
+  tar_target(slide00_title_map, fig_gg_title_map(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "slide00_title_map.png"), hatch = TRUE), format = "file"),
   tar_target(slide01_band_month, fig_gg_band_month(q1_data, file.path(images_dir, "slide01_band_month.png")), format = "file"),
-  tar_target(slide02_share_where, fig_gg_share_where(q1_data, reopening_check, hours_wcpfc, file.path(images_dir, "slide02_share_where.png")), format = "file"),
+  tar_target(slide02_share_where, fig_gg_share_where(q1_data, reopening_check, hours_wcpfc, band_trips, file.path(images_dir, "slide02_share_where.png")), format = "file"),
   tar_target(slide03_where_map, fig_gg_where_map(grid_bins, red_cells, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "slide03_where_map.png")), format = "file"),
   tar_target(slide04_johnston, fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JO",
     file.path(images_dir, "slide04_johnston.png")), format = "file"),
+  tar_target(slide04b_johnston_daily, fig_gg_unit_daily(pull_jo_daily, band_trips, "2025-04-15", "2025-08-15",
+    file.path(images_dir, "slide04b_johnston_daily.png")), format = "file"),
   tar_target(slide05_jarvis, fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JV",
     file.path(images_dir, "slide05_jarvis.png")), format = "file"),
-  tar_target(slide06a_rose_map, fig_gg_rose_map(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
-    file.path(images_dir, "slide06a_rose_atoll_map.png")), format = "file"),
-  tar_target(slide06b_rose_plots, fig_gg_rose_plots(q1_data, file.path(images_dir, "slide06b_rose_atoll_plots.png")), format = "file"),
-  tar_target(slide07a_hb_pk_maps, fig_gg_hb_pk_maps(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
-    file.path(images_dir, "slide07a_howland_kingman_maps.png")), format = "file"),
-  tar_target(slide07b_hb_pk_bars, fig_gg_hb_pk_bars(q1_data, file.path(images_dir, "slide07b_howland_kingman_bars.png")), format = "file"),
+  tar_target(slide06a_hb_pk_maps, fig_gg_hb_pk_maps(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "slide06a_howland_kingman_maps.png")), format = "file"),
+  tar_target(slide06b_hb_pk_bars, fig_gg_hb_pk_bars(q1_data, file.path(images_dir, "slide06b_howland_kingman_bars.png")), format = "file"),
+  tar_target(slide07a_rose_map, fig_gg_rose_map(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "slide07a_rose_atoll_map.png")), format = "file"),
+  tar_target(slide07b_rose_plots, fig_gg_rose_plots(q1_data, file.path(images_dir, "slide07b_rose_atoll_plots.png")), format = "file"),
   tar_target(slide08a_pmnm_map, fig_gg_pmnm_map(grid_bins, pull_grid, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "slide08a_papahanaumokuakea_map.png")), format = "file"),
   tar_target(slide08b_pmnm_bars, fig_gg_pmnm_bars(hours_hi_pmnm, file.path(images_dir, "slide08b_papahanaumokuakea_bars.png")), format = "file"),
-  tar_target(slide09_fleet, fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
-    file.path(images_dir, "slide09_fleet.png")), format = "file"),
+  tar_target(slide09a_fleet_map, fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "slide09a_fleet_map.png"), part = "map"), format = "file"),
+  tar_target(slide09b_fleet_vessels, fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "slide09b_fleet_vessels.png"), part = "vessels"), format = "file"),
 
   # Slides: Markdown -> one self-contained reveal.js HTML (pandoc) ----
-  tar_target(slides_q1_md, "slides/q1_first_look.md", format = "file"),
-  tar_target(slides_q1_css, "slides/q1_first_look.css", format = "file"),
-  tar_target(slides_q1, render_slides(slides_q1_md, slides_q1_css,
-    figures = c(slide01_band_month, slide02_share_where, slide03_where_map, slide04_johnston, slide05_jarvis,
-                slide06a_rose_map, slide06b_rose_plots, slide07a_hb_pk_maps, slide07b_hb_pk_bars,
-                slide08a_pmnm_map, slide08b_pmnm_bars, slide09_fleet)), format = "file")
+  tar_target(slides_md, "slides/gfwr_preliminary_analysis.md", format = "file"),
+  tar_target(slides_css, "slides/gfwr_preliminary_analysis.css", format = "file"),
+  tar_target(slides, render_slides(slides_md, slides_css,
+    figures = c(slide00_title_map, slide01_band_month, slide02_share_where, slide03_where_map, slide04_johnston, slide04b_johnston_daily, slide05_jarvis,
+                slide06a_hb_pk_maps, slide06b_hb_pk_bars, slide07a_rose_map, slide07b_rose_plots,
+                slide08a_pmnm_map, slide08b_pmnm_bars, slide09a_fleet_map, slide09b_fleet_vessels)), format = "file")
 )

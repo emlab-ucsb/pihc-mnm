@@ -283,7 +283,7 @@ build_zones <- function(mnm_old, mnm_new, eez, high_seas, wcpfc,
   areas <- dplyr::bind_rows(c(mon, ring, eez_rows, sector_rows, region_rows))
   areas <- sf::st_sf(areas, sf_column_name = "geometry")
   areas$area_km2 <- round(area_km2(sf::st_geometry(areas)), 1)
-  # gfwr test pulls: fine-grained layers at 0.01 deg, broad regions at 0.1 deg
+  # gfwr preliminary analysis pulls: fine-grained layers at 0.01 deg, broad regions at 0.1 deg
   areas$gfwr_resolution <- ifelse(areas$area_type %in% c("high_seas", "other_eez"), "LOW", "HIGH")
   areas <- dplyr::relocate(areas, area_km2, gfwr_resolution, .before = geometry)
 

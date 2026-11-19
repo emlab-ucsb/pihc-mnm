@@ -65,7 +65,7 @@ Note: Papahānaumokuākea (2016, in `mnm_new.gpkg`) and the Hawaiʻi EEZ cross t
 | `in_old_layout`, `established` | Monument areas only: core is in the old layout (year 2009/2006), expansion isn't (2014/2016) |
 | `eez_id`, `sector_id` | For `eez` and `as_sector` areas |
 | `area_km2` | Area (equal-area projection on the WGS84 ellipsoid; matches NOAA's monument figures) |
-| `gfwr_resolution` | Resolution used by the gfwr test pipeline (`HIGH` 0.01°, or `LOW` 0.1° for high seas / other EEZs) |
+| `gfwr_resolution` | Resolution used by the gfwr preliminary analysis pipeline (`HIGH` 0.01°, or `LOW` 0.1° for high seas / other EEZs) |
 
 Island holes are filled; expansion slivers < 100 km² (source boundary mismatches) are merged into the core; rings of neighbouring units don't overlap (smaller rings first).
 

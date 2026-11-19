@@ -1,4 +1,4 @@
-# Helper functions for the gfwr test pipeline (_targets_00_gfwr_test.R).
+# Helper functions for the gfwr preliminary analysis pipeline (_targets_00_gfwr_preliminary_analysis.R).
 #
 # Approach (free GFW API, no BigQuery cost). Two complementary pulls, because since 2026-11-03 the GFW
 # 4Wings report no longer serves vessel-level results split by grid cell (group-by VESSEL_ID/MMSI with
@@ -181,6 +181,81 @@ pull_vessel_report <- function(request, areas, cache_dir, filter_by = NULL, simp
   }
   saveRDS(v, path)
   path
+}
+
+# ---- Trips in the reopened band (2025 window) -------------------------------------
+
+# Daily vessel reports for the PIHMNM bands during the 2025 window: the window requests again, by day
+make_trip_requests <- function(requests_vessels) {
+  r <- requests_vessels[requests_vessels$period_id == "W2025" & grepl("^PIHMNM-.*-expansion$", requests_vessels$area_id), ]
+  r$period_id <- "W2025-daily"
+  r$temporal <- "DAILY"
+  r$request_id <- paste("VESSELS", r$period_id, r$area_id, sep = "_")
+  r
+}
+
+# Daily vessel report for given areas and dates (one request per area)
+make_daily_requests <- function(areas, area_ids, start_date, end_date) {
+  a <- areas[areas$area_id %in% area_ids, ]
+  stopifnot(nrow(a) == length(area_ids))
+  id <- paste0("D", gsub("-", "", start_date), "-", gsub("-", "", end_date))
+  r <- data.frame(area_id = a$area_id, layer = a$layer, area_type = a$area_type, period_type = "daily", period_id = id,
+                  year = as.integer(substr(start_date, 1, 4)), temporal = "DAILY", start_date = start_date, end_date = end_date)
+  r$request_id <- paste("VESSELS", r$period_id, r$area_id, sep = "_")
+  r
+}
+
+# Port visits of the given vessels (GFW events API, all confidence levels 2-4), cached as one .rds.
+# The cache name doesn't include the vessels: delete the file if the vessel set changes. Returns the path.
+pull_port_visits <- function(vessel_ids, start_date, end_date, cache_dir, max_tries = 6) {
+  path <- file.path(cache_dir, "events", paste0("port_visits_", start_date, "_", end_date, ".rds"))
+  if (file.exists(path)) return(path)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  pv <- with_retries("PORT_VISITS", max_tries, function() {
+    gfwr::gfw_event(event_type = "PORT_VISIT", vessels = sort(unique(vessel_ids)),
+                    start_date = start_date, end_date = end_date, quiet = TRUE)
+  })
+  anch <- function(x) x$endAnchorage %||% x$startAnchorage %||% x$intermediateAnchorage
+  pv <- data.frame(
+    vessel_id = pv$vesselId, ship_name = pv$vessel_name, mmsi = pv$vessel_ssvid, start = pv$start, end = pv$end,
+    lat = pv$lat, lon = pv$lon,
+    port = vapply(pv$event_info, function(x) anch(x)$name %||% NA_character_, ""),
+    port_flag = vapply(pv$event_info, function(x) anch(x)$flag %||% NA_character_, ""),
+    confidence = vapply(pv$event_info, function(x) as.character(x$confidence %||% NA), "")
+  )
+  saveRDS(pv, path)
+  path
+}
+
+# Trips = time at sea between two port stays (port visits less than `gap_h` hours apart are one stay).
+# Each day with fishing hours inside a band is assigned to the trip it falls in. Returns one row per
+# trip x band with fishing inside the band.
+build_band_trips <- function(port_visits_path, daily_paths, gap_h = 48) {
+  pv <- readRDS(port_visits_path)
+  stays <- pv |>
+    dplyr::group_by(vessel_id) |>
+    dplyr::arrange(start, .by_group = TRUE) |>
+    dplyr::mutate(stay = cumsum(is.na(dplyr::lag(end)) |
+                                  as.numeric(difftime(start, dplyr::lag(end), units = "hours")) > gap_h)) |>
+    dplyr::group_by(vessel_id, stay) |>
+    dplyr::summarise(port = dplyr::first(port), start = min(start), end = max(end), .groups = "drop")
+  trips <- stays |>
+    dplyr::group_by(vessel_id) |>
+    dplyr::arrange(start, .by_group = TRUE) |>
+    dplyr::transmute(from_port = port, departure = end, return = dplyr::lead(start), to_port = dplyr::lead(port)) |>
+    dplyr::ungroup() |>
+    dplyr::filter(!is.na(return))
+  daily <- dplyr::bind_rows(lapply(daily_paths, readRDS))
+  if (nrow(daily) == 0) return(data.frame())
+  daily <- dplyr::mutate(daily, day = as.Date(date))
+  j <- dplyr::inner_join(daily, trips, by = "vessel_id", relationship = "many-to-many") |>
+    dplyr::filter(day >= as.Date(departure), day <= as.Date(return))
+  stopifnot(nrow(dplyr::distinct(j, vessel_id, area_id, day)) == nrow(dplyr::distinct(daily, vessel_id, area_id, day)))
+  j |>
+    dplyr::group_by(area_id, vessel_id, ship_name, mmsi, from_port, departure, return, to_port) |>
+    dplyr::summarise(band_fishing_hours = sum(hours), band_fishing_days = dplyr::n_distinct(day), .groups = "drop") |>
+    dplyr::mutate(trip_days = round(as.numeric(difftime(return, departure, units = "days")), 1)) |>
+    dplyr::arrange(area_id, departure)
 }
 
 # ---- Join cells to areas ----------------------------------------------------------

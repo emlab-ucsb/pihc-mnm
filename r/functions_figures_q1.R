@@ -31,7 +31,7 @@ build_q1_data <- function(hours_by_area, vessels, areas_all) {
   site_of <- function(id) sub("^PIHMNM-(..)-expansion$", "\\1", id)
   # Q1 study area split into areas that don't overlap: the six US EEZs, the high seas and other EEZs
   dom <- dplyr::filter(hm, layer == "eez" | area_id %in% c("REGION-HS", "REGION-OTHER"))
-  mon <- dplyr::filter(hm, layer == "monument")
+  mon <- dplyr::filter(hm, layer == "monument", grepl("^PIHMNM-", area_id)) # PIHMNM only (Rose Atoll is a separate monument)
   sumh <- function(d, ...) dplyr::summarise(dplyr::group_by(d, ...), hours = sum(fishing_hours), .groups = "drop")
   nves <- function(d, ...) dplyr::summarise(dplyr::group_by(d, ...), vessels = dplyr::n_distinct(vessel_id), .groups = "drop")
   vy <- dplyr::filter(v, period_type == "year", gear != "other")
@@ -54,15 +54,21 @@ build_q1_data <- function(hours_by_area, vessels, areas_all) {
 
 # Sums the cached 0.01 deg pulls into 0.1 deg display cells, one table per period (all months, both gears).
 # `pulls` (the pull_grid paths) is only a dependency, so this runs after the pulls; it reads the cache dir.
+# Also adds "Jan2025toMar2025" (Jan-Mar 2025 only: the months of 2025 before the reopening).
 build_grid_bins <- function(pulls, cache_dir) {
   ps <- list.files(file.path(cache_dir, "grid"))
-  stats::setNames(lapply(ps, function(p) {
+  sets <- c(stats::setNames(as.list(ps), ps), list(Jan2025toMar2025 = "Y2025"))
+  months <- list(Jan2025toMar2025 = c("2025-01", "2025-02", "2025-03"))
+  stats::setNames(lapply(names(sets), function(k) {
+    p <- sets[[k]]
     dplyr::bind_rows(lapply(list.files(file.path(cache_dir, "grid", p), full.names = TRUE), function(f) {
-      d <- readRDS(f); if (!nrow(d)) return(NULL)
+      d <- readRDS(f); if (!nrow(d)) return(NULL) # empty tiles are 0-column data frames
+      if (!is.null(months[[k]])) d <- d[d$time_range %in% months[[k]], , drop = FALSE]
+      if (!nrow(d)) return(NULL)
       d |> dplyr::mutate(lon = floor(round(lon * 10, 6)) / 10, lat = floor(round(lat * 10, 6)) / 10) |>
         dplyr::group_by(lon, lat) |> dplyr::summarise(h = sum(apparent_fishing_hours), .groups = "drop")
     })) |> dplyr::group_by(lon, lat) |> dplyr::summarise(h = sum(h), .groups = "drop")
-  }), ps)
+  }), names(sets))
 }
 
 # 2025 window cells (0.01 deg) whose centre falls inside a reopened band, summed to 0.1 deg
