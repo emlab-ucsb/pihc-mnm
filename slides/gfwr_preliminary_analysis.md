@@ -101,13 +101,11 @@ Inside the monument after the Aug 8, 2025 court order.
 :::
 :::
 
-## PIHMNM reopening in relative terms
+## PIHMNM reopening in relative terms {.rel}
 
-:::: columns
-::: {.column .map}
-![](../figures/gfwr_preliminary_analysis/slide02_share_where.png)
-:::
-::: {.column .side .stacked}
+![](../figures/gfwr_preliminary_analysis/slide02a_share_where.png){.full}
+
+::: {.stats .below}
 ::: stat
 [12 of 107]{.num}
 
@@ -129,7 +127,10 @@ Of all US fishing hours in the WCPFC area during the reopening (Apr 25 - Aug 8) 
 In May 2025, the peak month.
 :::
 :::
-::::
+
+## PIHMNM reopening in relative terms {.rel}
+
+![](../figures/gfwr_preliminary_analysis/slide02b_hours_by_area.png){.full .big-full}
 
 ## Where did it happen?
 

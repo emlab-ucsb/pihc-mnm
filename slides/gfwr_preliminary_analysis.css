@@ -180,3 +180,6 @@
 .reveal .slides > section#title-slide::after { content: ""; position: absolute; top: -120px; left: 651px; width: 5px; height: 1140px;
   background: linear-gradient(180deg, #1a8fd0 0 345px, #5b9a3c 345px 570px, #f39226 570px 795px, #0b4a8b 795px 100%); }
 .reveal #title-slide .author .prelim { font-weight: 700; color: var(--red); }
+.reveal img.big-full { max-height: 760px; margin-top: 20px; }
+/* relative-terms slides: more space between the title and the content */
+.reveal section.rel > h2 { margin-bottom: 64px; }

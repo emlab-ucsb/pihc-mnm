@@ -189,7 +189,10 @@ list(
   tar_target(slide00_title_map, fig_gg_title_map(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "slide00_title_map.png"), hatch = TRUE), format = "file"),
   tar_target(slide01_band_month, fig_gg_band_month(q1_data, file.path(images_dir, "slide01_band_month.png")), format = "file"),
-  tar_target(slide02_share_where, fig_gg_share_where(q1_data, reopening_check, hours_wcpfc, band_trips, file.path(images_dir, "slide02_share_where.png")), format = "file"),
+  tar_target(slide02a_share_where, fig_gg_share_where(q1_data, reopening_check, hours_wcpfc, band_trips,
+    file.path(images_dir, "slide02a_share_where.png"), part = "top"), format = "file"),
+  tar_target(slide02b_hours_by_area, fig_gg_share_where(q1_data, reopening_check, hours_wcpfc, band_trips,
+    file.path(images_dir, "slide02b_hours_by_area.png"), part = "area"), format = "file"),
   tar_target(slide03_where_map, fig_gg_where_map(grid_bins, red_cells, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "slide03_where_map.png")), format = "file"),
   tar_target(slide04_johnston, fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JO",
@@ -216,7 +219,7 @@ list(
   tar_target(slides_md, "slides/gfwr_preliminary_analysis.md", format = "file"),
   tar_target(slides_css, "slides/gfwr_preliminary_analysis.css", format = "file"),
   tar_target(slides, render_slides(slides_md, slides_css,
-    figures = c(slide00_title_map, slide01_band_month, slide02_share_where, slide03_where_map, slide04_johnston, slide04b_johnston_daily, slide05_jarvis,
+    figures = c(slide00_title_map, slide01_band_month, slide02a_share_where, slide02b_hours_by_area, slide03_where_map, slide04_johnston, slide04b_johnston_daily, slide05_jarvis,
                 slide06a_hb_pk_maps, slide06b_hb_pk_bars, slide07a_rose_map, slide07b_rose_plots,
                 slide08a_pmnm_map, slide08b_pmnm_bars, slide09a_fleet_map, slide09b_fleet_vessels)), format = "file")
 )

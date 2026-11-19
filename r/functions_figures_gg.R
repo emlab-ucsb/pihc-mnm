@@ -172,7 +172,9 @@ fig_gg_band_month <- function(d, path) {
 }
 
 # ---- Slide: monthly share inside, where it happened in 2025, monthly hours by where they happened ----
-fig_gg_share_where <- function(d, reopening, hours_w2025, trips, path) {
+# part = "top": monthly share + where it happened; part = "area": monthly hours by where they happened
+fig_gg_share_where <- function(d, reopening, hours_w2025, trips, path, part = c("top", "area")) {
+  part <- match.arg(part)
   ms <- q1_months(); md <- as.Date(paste0(ms, "-01"))
   tot <- sapply(ms, function(m) val(d$total_month, month = m)); mon <- sapply(ms, function(m) val(d$mon_month, month = m))
   sh <- data.frame(date = md, pct = ifelse(tot > 0, 100 * mon / tot, 0))
@@ -222,8 +224,8 @@ fig_gg_share_where <- function(d, reopening, hours_w2025, trips, path) {
     ggplot2::labs(title = "US fishing hours per month, by where they happened",
                   subtitle = "WCPFC Convention Area split into areas that don't overlap (both gears). Shaded: the 2025 reopening", x = NULL, y = "Fishing hours") +
     gg_theme(15) + gg_bars_theme() + gg_month_axis()
-  p <- (patchwork::wrap_plots(p1, p2, widths = c(1.45, 1)) / p3) + patchwork::plot_layout(heights = c(1, 1.4))
-  gg_save(p, path, 14, 9.6)
+  if (part == "top") return(gg_save(patchwork::wrap_plots(p1, p2, widths = c(1.45, 1)), path, 14, 4.6, trim = TRUE))
+  gg_save(p3, path, 14, 6.2, trim = TRUE)
 }
 
 # ---- Slide: where it happened (study area -> region inset -> Johnston and Jarvis insets) ----
