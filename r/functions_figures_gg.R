@@ -268,8 +268,8 @@ fig_gg_where_map <- function(bins, red, areas_all, wcpfc, high_seas, land, path)
   to_canvas <- function(e, from, to) list(x = to$x[1] + (e$x - from$x[1]) / diff(from$x) * diff(to$x),
                                          y = to$y[1] + (e$y - from$y[1]) / diff(from$y) * diff(to$y))
   jo_c <- to_canvas(jo, reg, r_reg); jv_c <- to_canvas(jv, reg, r_reg)
-  seg <- function(x1, y1, x2, y2) ggplot2::annotate("segment", x = x1, y = y1, xend = x2, yend = y2, colour = gg_col$connector,
-                                                    linewidth = 0.35, linetype = "dashed")
+  seg <- function(x1, y1, x2, y2) ggplot2::annotate("segment", x = x1, y = y1, xend = x2, yend = y2, colour = gg_col$ink,
+                                                    linewidth = 0.6, linetype = "dashed") # same colour and width as the inset outlines
   box <- function(e, lw = 0.6) ggplot2::annotate("rect", xmin = e$x[1], xmax = e$x[2], ymin = e$y[1], ymax = e$y[2], fill = NA, colour = gg_col$ink, linewidth = lw)
   inset <- function(cells, res, e, extra = NULL) {
     p <- ggplot2::ggplot() + layers(cells, res, e, lw = 1.3) + extra +
@@ -550,7 +550,12 @@ fig_gg_pmnm_bars <- function(pm_hours, path) {
   hy <- dplyr::filter(pm_hours, period_type == "year")
   y <- gg_unit_year(hy, "PM", yrs = 2015:2026)
   bars <- gg_unit_bars(y, "US longline fishing hours per year: monument and buffer areas",
-                       gg_inside_txt(y, "the monument", 2015))
+                       gg_inside_txt(y, "the monument", 2015)) +
+    # 2016 monument bar (year 2, first of 4 dodged bars): all of it Feb-Aug, before the Aug 26 proclamation
+    ggplot2::annotate("segment", x = 1.55, y = 2190, xend = 1.68, yend = 1540, colour = gg_col$mon, linewidth = 0.6,
+                      arrow = grid::arrow(length = grid::unit(0.09, "inches"), type = "closed")) +
+    ggplot2::annotate("text", x = 0.55, y = 2250, label = "All 2016 hours happened\nbefore the proclamation", hjust = 0, vjust = 0,
+                      size = 3.6, colour = gg_col$mon, lineheight = 0.95)
   m <- dplyr::filter(hy, area_id == "PMNM-PM-expansion") |>
     dplyr::mutate(gear = factor(gg_gear[gear_group(geartype)], levels = gg_gear), date = as.Date(paste0(time_range, "-01"))) |>
     dplyr::group_by(date, gear) |> dplyr::summarise(hours = sum(fishing_hours), .groups = "drop")

@@ -183,3 +183,7 @@
 .reveal img.big-full { max-height: 760px; margin-top: 20px; }
 /* relative-terms slides: more space between the title and the content */
 .reveal section.rel > h2 { margin-bottom: 64px; }
+.reveal section.where .stats.below { margin-top: 34px; }
+/* Papahanaumokuakea slide: wider first card so it fits in two lines */
+.reveal section.pm .stats.below { grid-template-columns: max-content 1fr 1fr; width: 1320px !important; max-width: none; margin-left: 90px; }
+.reveal section.pm .stats.below .stat:first-child p { white-space: nowrap; }

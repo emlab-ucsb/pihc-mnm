@@ -132,7 +132,7 @@ In May 2025, the peak month.
 
 ![](../figures/gfwr_preliminary_analysis/slide02b_hours_by_area.png){.full .big-full}
 
-## Where did it happen?
+## Where did fishing effort occur? {.where}
 
 ![](../figures/gfwr_preliminary_analysis/slide03_where_map.png){.full}
 
@@ -273,7 +273,7 @@ The American Samoa EEZ sector with most US effort (all gears).
 ::: stat
 [1,386 h]{.num}
 
-From Jan 2015 to Aug 2016 inside the area added to the monument in 2016 (red on the map).
+Fished from Jan 2015 to Aug 2016 in the area that later became<br>part of the monument (red on the map), before it was protected.
 :::
 ::: stat
 [739 h]{.num}
