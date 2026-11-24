@@ -73,6 +73,136 @@ run_gfw_query_and_save_table <- function(
   bigrquery::bq_table_meta(bq_table)
 }
 
+# ---- BigQuery: build a large partitioned table in date chunks ----------------
+
+# Adapted from ocean-ghg r/functions.R (create_bq_partitioned_table_in_chunks). Runs `sql_template`
+# once per date chunk ("year" or "month"), filling {date_start} / {date_end} (quoted dates) plus any
+# `sql_params`. The first chunk creates the table (CREATE OR REPLACE ... PARTITION BY ... CLUSTER BY
+# ... AS), the next ones append (INSERT INTO). Each chunk is one job: it either lands whole or not.
+#
+# Cost guard (project rule: dry-run first, stop above the approved amount):
+#   - BEFORE running anything, every chunk is dry-run and the scan of each one and the total are
+#     printed. It stops if any chunk is above `max_gb_per_chunk` (default 10 GB, which stops any
+#     real ping pull: pass the signed-off cap) or the total above `max_gb_total` (default: no
+#     total cap).
+# Resume (`resume = TRUE`): with the table already there, chunks that already have partitions in
+# the table are skipped and only the missing ones are appended. A chunk is one job, so it is either
+# fully in the table or not at all. This finishes an interrupted build without paying again for
+# the chunks already done, and makes a re-run of a complete table cost only the partition listing.
+# Use it only for the SAME SQL: with a changed SQL it would mix versions (delete the table to
+# rebuild). Before resuming after a crash, make sure no chunk job is still running in BigQuery
+# (it would be inserted twice). Default FALSE: the table is rebuilt from scratch.
+# Returns the table metadata, for targets.
+create_bq_partitioned_table_in_chunks <- function(
+  sql_template,
+  date_start,
+  date_end,
+  bq_project,
+  bq_dataset,
+  bq_table_name,
+  partition_by,
+  cluster_by,
+  billing_project,
+  chunk_by = "year",
+  sql_params = list(),
+  max_gb_per_chunk = 10,
+  max_gb_total = Inf,
+  resume = FALSE
+) {
+  clean_start <- as.Date(gsub("'", "", date_start))
+  clean_end <- as.Date(gsub("'", "", date_end))
+  stopifnot(chunk_by %in% c("month", "year"), clean_start <= clean_end)
+
+  floor_date <- function(d) as.Date(format(d, if (chunk_by == "year") "%Y-01-01" else "%Y-%m-01"))
+  chunk_starts <- seq.Date(floor_date(clean_start), floor_date(clean_end), by = chunk_by)
+  chunk_starts[1] <- clean_start
+  chunk_ends <- vapply(seq_along(chunk_starts), function(i) {
+    next_start <- seq.Date(floor_date(chunk_starts[i]), by = chunk_by, length.out = 2)[2]
+    as.character(min(next_start - 1, clean_end))
+  }, character(1))
+  chunk_ends <- as.Date(chunk_ends)
+
+  full_table_name <- sprintf("`%s.%s.%s`", bq_project, bq_dataset, bq_table_name)
+  dest <- bigrquery::bq_table(bq_project, bq_dataset, bq_table_name)
+
+  chunk_sql <- function(i) {
+    do.call(glue::glue, c(
+      list(sql_template),
+      sql_params,
+      list(
+        date_start = paste0("'", chunk_starts[i], "'"),
+        date_end = paste0("'", chunk_ends[i], "'")
+      )
+    ))
+  }
+
+  # Chunks to run (resume: skip chunks whose dates already have partitions in the table)
+  todo <- seq_along(chunk_starts)
+  table_exists <- bigrquery::bq_table_exists(dest)
+  if (resume && table_exists) {
+    parts <- bigrquery::bq_table_download(bigrquery::bq_project_query(
+      billing_project,
+      sprintf(
+        "SELECT partition_id FROM `%s.%s.INFORMATION_SCHEMA.PARTITIONS` WHERE table_name = '%s'",
+        bq_project, bq_dataset, bq_table_name
+      )
+    ))$partition_id
+    done_days <- as.Date(parts[grepl("^[0-9]{8}$", parts)], format = "%Y%m%d")
+    has_data <- vapply(seq_along(chunk_starts), function(i) {
+      any(done_days >= chunk_starts[i] & done_days <= chunk_ends[i])
+    }, logical(1))
+    todo <- which(!has_data)
+    message(sprintf("Resume: %d of %d chunks already in %s, %d to run",
+                    sum(has_data), length(has_data), full_table_name, length(todo)))
+  }
+  if (length(todo) == 0) return(bigrquery::bq_table_meta(dest))
+
+  # The first chunk run creates the table unless we are appending to an existing one (resume)
+  create_first <- !(resume && table_exists)
+  full_sql <- function(i, k) {
+    if (k == 1 && create_first) {
+      sprintf("CREATE OR REPLACE TABLE %s PARTITION BY %s CLUSTER BY %s AS %s",
+              full_table_name, partition_by, cluster_by, chunk_sql(i))
+    } else {
+      sprintf("INSERT INTO %s %s", full_table_name, chunk_sql(i))
+    }
+  }
+
+  # Dry-run every chunk before running anything. INSERT chunks are dry-run as plain SELECTs
+  # (the table may not exist yet); the scan is the same.
+  gb <- vapply(todo, function(i) {
+    as.numeric(bigrquery::bq_perform_query_dry_run(
+      chunk_sql(i), billing = billing_project, use_legacy_sql = FALSE
+    )) / 1e9
+  }, numeric(1))
+  for (k in seq_along(todo)) {
+    message(sprintf("Dry run %s to %s: %.1f GB", chunk_starts[todo[k]], chunk_ends[todo[k]], gb[k]))
+  }
+  message(sprintf("Dry run total: %.1f GB (%d chunks)", sum(gb), length(todo)))
+  if (any(gb > max_gb_per_chunk)) {
+    stop(sprintf("A chunk would scan %.1f GB (> max_gb_per_chunk = %s). Get sign-off and raise the cap.",
+                 max(gb), max_gb_per_chunk))
+  }
+  if (sum(gb) > max_gb_total) {
+    stop(sprintf("Chunks would scan %.1f GB in total (> max_gb_total = %s). Get sign-off and raise the cap.",
+                 sum(gb), max_gb_total))
+  }
+
+  billed <- 0
+  for (k in seq_along(todo)) {
+    i <- todo[k]
+    message(sprintf("Running %s to %s (%d/%d)", chunk_starts[i], chunk_ends[i], k, length(todo)))
+    job <- bigrquery::bq_perform_query(full_sql(i, k), billing = billing_project)
+    bigrquery::bq_job_wait(job, quiet = TRUE)
+    b <- as.numeric(bigrquery::bq_job_meta(job)$statistics$query$totalBytesBilled) / 1e9
+    billed <- billed + b
+    message(sprintf("Done %s to %s: billed %.1f GB (running total %.1f GB)",
+                    chunk_starts[i], chunk_ends[i], b, billed))
+  }
+
+  bigrquery::bq_table_meta(dest)
+}
+
 # ---- BigQuery: upload sf polygons as GEOGRAPHY ------------------------------
 
 # Uploads an sf object (lon/lat, -180/180) to BigQuery with a GEOGRAPHY column named `geometry`.

@@ -81,14 +81,49 @@ list(
   ),
 
   # Upload to BigQuery as emlab-gcp.pihc_mnm.zones
-  tar_target(
-    name = zones_bq,
-    upload_sf_to_bq_geography(
-      x = sf::st_read(zones_file, quiet = TRUE),
-      bq_table_name = "zones",
+  # DISABLED for now (2026-11-24): the first BigQuery build is only the AIS ping table. Uncomment
+  # when we work on assigning pings to zones.
+  # tar_target(
+  #   name = zones_bq,
+  #   upload_sf_to_bq_geography(
+  #     x = sf::st_read(zones_file, quiet = TRUE),
+  #     bq_table_name = "zones",
+  #     bq_dataset = bq_dataset,
+  #     billing_project = billing_project,
+  #     bq_project = bq_project
+  #   )
+  # ),
+
+  # AIS pings (GFW pipe v5) ----
+  # Cleaned ping-level messages of drifting longliners and purse seiners (any flag) inside WCPFC,
+  # Jan 2015 - Sep 2026 (sql/pihcmnm_ais_messages.sql; decisions in
+  # notes/2026-11-24-ais-positions-pull.md). The most expensive build in the project: built ONCE,
+  # in yearly chunks (each query on the messages view pays ~28 GB of fixed overhead).
+  # Cost cap per yearly chunk (GB scanned; every chunk is dry-run before anything runs). Signed off
+  # 2026-11-24: full build dry run 27,296 GB (~24.8 TiB, ~$155), largest year 2025 = 4,962 GB.
+  tar_target(name = ais_messages_max_gb_per_chunk, 6000),
+  # Set up like the bwbs pipeline: the SQL file is tracked, so ANY edit to it (comments included)
+  # makes this target outdated. Once the table is built, add `cue = tar_cue(mode = "never")` so it is
+  # never rebuilt by accident (as ocean-ghg does for its ping table).
+  # resume = TRUE: if the build stops part way, the next tar_make only runs the missing years (each
+  # year is one job, so it is either fully in the table or not at all). Wait until no chunk job is
+  # still running in BigQuery before re-running. To rebuild from scratch, delete the table first.
+  tar_file_read(
+    name = pihcmnm_ais_messages_bq,
+    command = "sql/pihcmnm_ais_messages.sql",
+    read = create_bq_partitioned_table_in_chunks(
+      sql_template = readr::read_file(!!.x),
+      date_start = analysis_start,
+      date_end = analysis_end,
+      bq_project = bq_project,
       bq_dataset = bq_dataset,
+      bq_table_name = "pihcmnm_ais_messages",
+      partition_by = "DATE(timestamp)",
+      cluster_by = "ssvid",
       billing_project = billing_project,
-      bq_project = bq_project
+      chunk_by = "year",
+      max_gb_per_chunk = ais_messages_max_gb_per_chunk,
+      resume = TRUE
     )
   )
 

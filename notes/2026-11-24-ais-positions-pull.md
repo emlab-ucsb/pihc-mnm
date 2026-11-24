@@ -89,11 +89,43 @@ IFNULL(nnet_score > {fishing_score_threshold}, FALSE) AS is_fishing   -- thresho
   `regions.rfmo` added ~15%, dropping `night_loitering` saved ~5%, dropping `receiver_type` and
   the two distance columns saved ~16%.
 
-## Open before the pilot
+## Linking pings to trips, port visits and encounters (downstream)
 
-- Carriers (`prod_geartype = 'carrier'`): Q2.2 asks where carriers operated before reaching
-  Pago Pago. Not in the pull yet (encounters cover it only partly, see
-  `notes/2026-11-24-encounters-and-carriers.md`).
-- Add `vessel_id` (links pings to port visits, trips and encounters, which are keyed on it)?
-- Pilot one month first, check billed bytes vs the dry run, row counts, and compare with the
-  preliminary analysis (2025 window: 1,168 h in the band, 12 US longliners).
+GFW pipe v5 event tables are keyed on `vessel_id` (+ `ssvid`, times): `voyages_c3`,
+`port_visits` (`vessel_id`, `ssvid`), raw `encounters` (`vessel_1_id`/`vessel_2_id` and
+`vessel_1_seg_ids`/`vessel_2_seg_ids`), `product_events_encounter` (`vessel_id`, `seg_id`).
+
+- `vessel_id` is **not** in the ping table, on purpose. It is a function of `seg_id` (the messages
+  view itself joins `segment_info` on `seg_id`), so get it later, once, for cheap: build a lookup
+  `seg_id -> vessel_id` for the segments in our table from
+  `global-fishing-watch.pipe_ais_v5_published.segment_info` (dry run ~27 GB, once) instead of
+  adding it to the pull (~160 GB over 12 yearly chunks). Same values as the view's.
+- Why `vessel_id` and not only ssvid: one ssvid maps to several vessel_ids (2015-2026: 55% of US
+  and 81% of foreign ssvids in our fleet), so ssvid + time can match a ping to another vessel_id's
+  trip / port visit (ocean-ghg works around it with `reliable_vessel_ids` and `DISTINCT`).
+  Count vessels by ssvid; link to GFW events by vessel_id (or seg_id).
+- Ping -> trip / port visit: range join on vessel_id and `timestamp` in (start, end], as in
+  ocean-ghg `ping_assignment_to_voyage_monthly.sql` / `ping_assignment_to_port_visit_monthly.sql`
+  (materialise the assignment once, partitioned by date and clustered by ssvid).
+- Encounters do not need pings (see `notes/2026-11-24-encounters-and-carriers.md`).
+
+## Decided before the build (2026-11-24)
+
+- **Carriers are NOT in the ping table.** Q2.2 asks where carriers operated before reaching
+  Pago Pago: describe it from their port visits and encounters only (see the encounters note).
+  Adding them later means a new full scan.
+- **`vessel_id` not added** (see above).
+- The SQL is final: any edit (comments included) makes the targets build outdated until
+  `cue = tar_cue(mode = "never")` is set after the build.
+- Test run (2026-11-24, May 1-2, 2025, table `pihc_mnm.test_pihcmnm_ais_messages_20250501_02`):
+  billed = dry run (61.4 GB), 623,813 rows, 87.8 MB (~141 bytes/ping). Extrapolated full table:
+  ~1.3 billion rows, ~190 GB (upper bound). 10 US longliners fishing around Johnston, as in the
+  preliminary analysis. No duplicates, no pings outside WCPFC, nnet_score NULL on 1.5%.
+- Full build: dry run 27,296 GB (~24.8 TiB) in 12 yearly chunks (2015: 0.44 TB ... 2025: 4.96 TB),
+  ~$155 at $6.25 per TiB. Signed off 2026-11-24 with a cap of 6,000 GB per yearly chunk (no total
+  cap). Target built with `resume = TRUE` (tested 2026-11-24 on a throwaway table): if the build
+  stops, the next tar_make only runs the missing years; each year is one job, so it is either fully
+  in the table or not at all. Before re-running after a crash, check no chunk job is still running
+  in BigQuery. To rebuild from scratch, delete the table first.
+  Run `tar_make(names = "pihcmnm_ais_messages_bq")`. The `zones_bq` upload target is commented out
+  for now, so even a plain `tar_make()` only builds the ping table (plus cheap value targets).
