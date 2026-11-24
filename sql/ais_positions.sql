@@ -1,0 +1,160 @@
+-- AIS POSITIONS: ping-level AIS messages of fishing vessels, cleaned (DRAFT)
+--
+-- One row per AIS ping. First draft, following the references as they are:
+--   - Ping filters and the fishing definition: ocean-ghg sql/ais/ping_level_emissions.sql
+--     (speed noise filter, hours > 0, good segments, no overlapping segment-days,
+--     pings in water; fishing = nnet_score > 0.5, night_loitering for squid jiggers).
+--     Unlike high_seas_effort_2025.sql, ALL pings are kept (not only fishing ones),
+--     with the fishing_activity flag, as in ping_level_emissions.sql.
+--   - Vessel identity: GFW pipe v5 product_vessel_info_summary (not the ocean-ghg
+--     vessel_info table). Flag, engine power and max speed collapsed to one row per ssvid as
+--     in high_seas_effort_2025.sql. Vessel class = prod_geartype by ssvid and year (the GFW
+--     product class, as in the gfwr preliminary analysis), not rf_atomic_class.
+-- No fleet (flag, gear) or area filters yet: those come next.
+--
+-- Built in date chunks with create_bq_partitioned_table_in_chunks() (ocean-ghg r/functions.R):
+-- PARTITION BY DATE(timestamp), CLUSTER BY ssvid.
+--
+-- Parameters (resolved per chunk by create_bq_partitioned_table_in_chunks):
+--   {date_start}, {date_end} -- chunk boundaries, quoted dates (e.g. '2025-01-01')
+WITH
+  -- Get raster of water cells. Pull all cells that are not inland
+  water_raster AS (
+    SELECT
+      lon_index,
+      lat_index
+    FROM
+      `world-fishing-827.proj_ocean_ghg.inland_cell_raster`
+    WHERE
+      class != 'inland'
+  ),
+
+  -- Get pipe v5 vessel characteristics, one row per ssvid.
+  -- product_vessel_info_summary has one row per vessel_id and year, and one ssvid can map to
+  -- many vessel_ids, so it is collapsed to one row per ssvid BEFORE filtering (joining on
+  -- ssvid directly would duplicate pings). ANY_VALUE ignores NULLs and returns the ssvid's
+  -- single non-null value (checked in high_seas_effort_2025.sql, 2026-09-30: flag, rf class,
+  -- engine power and max speed never take two different non-null values within an ssvid).
+  -- The vessel class is NOT taken from here: see vessel_class_by_year.
+  vessel_data AS (
+    SELECT
+      -- noisy_vessel is only needed for the WHERE filter below
+      * EXCEPT(noisy_vessel)
+    FROM (
+      SELECT
+        ssvid,
+        ANY_VALUE(gfw_best_flag) AS flag,
+        ANY_VALUE(rf_best_engine_power_kw) AS main_engine_power_kw,
+        ANY_VALUE(rf_max_speed_kn) AS design_speed_knots,
+        -- noisy_vessel = offsetting OR overlap_hours_multinames >= 24. LOGICAL_OR flags the
+        -- ssvid if ANY of its rows is noisy (NULLs ignored)
+        LOGICAL_OR(noisy_vessel) AS noisy_vessel
+      FROM
+        `global-fishing-watch.pipe_ais_identity_v5_partners_published.product_vessel_info_summary`
+      GROUP BY
+        ssvid
+    )
+    WHERE
+      main_engine_power_kw > 0
+      AND design_speed_knots > 0
+      -- Drop unreliable identities (offsetting / several vessels on one MMSI)
+      AND NOT IFNULL(noisy_vessel, FALSE)
+  ),
+
+  -- Vessel class by ssvid and YEAR: prod_geartype, the class GFW's own products use (map,
+  -- API, 4Wings; as in the gfwr preliminary analysis). Unlike rf_atomic_class it is only
+  -- specific when GFW is confident (else 'fishing' / 'fixed_gear') and it changes by year
+  -- ('inactive', 'insufficient_data' in years with too little activity), so it is joined by
+  -- year, not collapsed per ssvid.
+  -- CHECKED (2026-11-24): 10,027 of 14,968,282 ssvid-years have two different values (mostly
+  -- carrier vs another class). For those, take the value of the vessel_id with the most
+  -- positions that year, so the choice is deterministic.
+  vessel_class_by_year AS (
+    SELECT
+      ssvid,
+      year,
+      ARRAY_AGG(prod_geartype IGNORE NULLS ORDER BY positions DESC LIMIT 1)[SAFE_OFFSET(0)]
+        AS vessel_class
+    FROM
+      `global-fishing-watch.pipe_ais_identity_v5_partners_published.product_vessel_info_summary`
+    GROUP BY
+      ssvid,
+      year
+    -- Only fishing vessel classes can have fishing activity. is_fishing() is TRUE for the
+    -- broad 'fishing' and 'fixed_gear' classes, FALSE for 'gear' (AIS on fishing gear),
+    -- 'inactive' and 'insufficient_data': a vessel's pings are dropped in those years
+    HAVING
+      `global-fishing-watch`.udfs.is_fishing(vessel_class)
+  ),
+
+  -- Get AIS messages for these vessels, flag fishing pings, and apply the initial filter of
+  -- erroneously high speeds and zero hours
+  ais_data AS (
+    SELECT
+      m.ssvid,
+      seg_id,
+      timestamp,
+      hours,
+      lat,
+      lon,
+      meters_to_prev / 1852 AS distance_nm,
+      -- If it's been less than an hour since the previous AIS ping, use the instantaneously
+      -- transmitted AIS speed. For longer gaps, the implied speed is more reliable
+      IF(hours <= 1, speed_knots, implied_speed_knots) AS speed_knots,
+      distance_from_shore_m,
+      distance_from_port_m,
+      -- Determine fishing status based on fishing_score
+      IF(vessel_class = 'squid_jigger', night_loitering, nnet_score) > 0.5 AS fishing_activity,
+      receiver_type,
+      flag,
+      vessel_class,
+      main_engine_power_kw
+    FROM
+      `global-fishing-watch.pipe_ais_v4_published.messages` m
+    JOIN
+      vessel_data
+    USING(ssvid)
+    JOIN
+      vessel_class_by_year y
+    ON
+      m.ssvid = y.ssvid
+      AND EXTRACT(YEAR FROM m.timestamp) = y.year
+    -- Noise filter to remove pings with unrealistic speeds, which can result from GNSS
+    -- interference. Filter on the SELECTED speed (AIS speed for <=1h gaps, implied otherwise)
+    WHERE
+      IF(hours <= 1, speed_knots, implied_speed_knots) < 2 * design_speed_knots
+      -- Only care about messages with at least some hours
+      AND hours > 0
+      AND DATE(timestamp) BETWEEN {date_start} AND {date_end}
+  ),
+
+  -- Keep pings on good segments, dropping segment-days that overlap with other segments
+  ais_data_good_segments AS (
+    SELECT
+      a.*
+    FROM
+      ais_data a
+    LEFT JOIN
+      `world-fishing-827.gfw_research.overlap_segs_daily_v20260109` c
+    ON
+      DATE(a.timestamp) = c.date
+      AND a.seg_id = c.seg_id
+    WHERE
+      a.seg_id IN (
+        SELECT seg_id
+        FROM `global-fishing-watch.pipe_ais_v4_published.segs_activity`
+        WHERE good_seg
+      )
+      AND c.seg_id IS NULL
+  )
+
+-- Only keep pings in water, to avoid pings that are likely on land due to GNSS interference
+SELECT
+  a.*
+FROM
+  ais_data_good_segments a
+JOIN
+  water_raster w
+ON
+  FLOOR(a.lon * 20) = w.lon_index
+  AND FLOOR(a.lat * 20) = w.lat_index
