@@ -10,7 +10,9 @@
 --     vessel_info table). Flag, engine power and max speed collapsed to one row per ssvid as
 --     in high_seas_effort_2025.sql. Vessel class = prod_geartype by ssvid and year (the GFW
 --     product class, as in the gfwr preliminary analysis), not rf_atomic_class.
--- No fleet (flag, gear) or area filters yet: those come next.
+-- Fleet: drifting longliners and purse seiners of any flag (prod_geartype by year).
+-- Area: WCPFC Convention Area, from GFW's region tag on each ping (regions.rfmo). Note:
+-- Hawaii longline effort east of 150W (north of 4S) is outside WCPFC and is not pulled.
 --
 -- Built in date chunks with create_bq_partitioned_table_in_chunks() (ocean-ghg r/functions.R):
 -- PARTITION BY DATE(timestamp), CLUSTER BY ssvid.
@@ -80,11 +82,19 @@ WITH
     GROUP BY
       ssvid,
       year
-    -- Only fishing vessel classes can have fishing activity. is_fishing() is TRUE for the
-    -- broad 'fishing' and 'fixed_gear' classes, FALSE for 'gear' (AIS on fishing gear),
-    -- 'inactive' and 'insufficient_data': a vessel's pings are dropped in those years
+    -- Fleets of interest (SOW Q1-Q4): drifting longliners and purse seiners, any flag (Q2
+    -- includes foreign vessels arriving in Pago Pago). A vessel only counts in the years
+    -- prod_geartype gives one of these classes: years labelled 'fishing', 'fixed_gear', 'gear',
+    -- 'inactive' or 'insufficient_data' are dropped. Left out: 'set_longlines' (US set
+    -- longliners are the Alaska groundfish fleet, dropped in the preliminary analysis too),
+    -- 'seiners' and 'other_seines' (not necessarily purse seines) and 'purse_seine_support'.
     HAVING
-      `global-fishing-watch`.udfs.is_fishing(vessel_class)
+      vessel_class IN (
+        'drifting_longlines',
+        'tuna_purse_seines',
+        'purse_seines',
+        'other_purse_seines'
+      )
   ),
 
   -- Get AIS messages for these vessels, flag fishing pings, and apply the initial filter of
@@ -126,6 +136,9 @@ WITH
       -- Only care about messages with at least some hours
       AND hours > 0
       AND DATE(timestamp) BETWEEN {date_start} AND {date_end}
+      -- Only pings inside the WCPFC Convention Area (GFW region tag). Reading regions.rfmo
+      -- adds ~15% to the scan (2025: 5.4 -> 6.2 TB, dry run 2026-11-24)
+      AND 'WCPFC' IN UNNEST(regions.rfmo)
   ),
 
   -- Keep pings on good segments, dropping segment-days that overlap with other segments
