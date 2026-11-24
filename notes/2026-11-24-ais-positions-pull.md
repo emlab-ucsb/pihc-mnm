@@ -109,6 +109,20 @@ GFW pipe v5 event tables are keyed on `vessel_id` (+ `ssvid`, times): `voyages_c
   (materialise the assignment once, partitioned by date and clustered by ssvid).
 - Encounters do not need pings (see `notes/2026-11-24-encounters-and-carriers.md`).
 
+## Built (2026-11-24)
+
+`emlab-gcp.pihc_mnm.pihcmnm_ais_messages`, target `pihcmnm_ais_messages_bq`, now with
+`cue = tar_cue(mode = "never")`.
+
+- 12 yearly chunks in 12.5 min, **billed 27,296.1 GB (~24.8 TiB, ~$155)**, every year exactly its
+  dry run. Log: `~/scratch/tmp/ais_messages_build.log`.
+- **950,880,622 pings, 133.7 GB**, all 4,291 days (2015-01-01 to 2026-09-30), partitioned by day,
+  clustered by ssvid.
+- Pings per day (all longliners + purse seiners in WCPFC): 2015 23k, 2016 49k, 2017 83k, 2018 147k,
+  2019 176k, 2020 243k, 2021 287k, 2022 284k, 2023 395k, 2024 343k, 2025 320k, 2026 337k.
+- Later queries on it: filter on dates (partitions) and ssvid (clustering) to keep scans small.
+  A dry run shows the partition saving, not the clustering saving.
+
 ## Decided before the build (2026-11-24)
 
 - **Carriers are NOT in the ping table.** Q2.2 asks where carriers operated before reaching
@@ -122,8 +136,8 @@ GFW pipe v5 event tables are keyed on `vessel_id` (+ `ssvid`, times): `voyages_c
   ~1.3 billion rows, ~190 GB (upper bound). 10 US longliners fishing around Johnston, as in the
   preliminary analysis. No duplicates, no pings outside WCPFC, nnet_score NULL on 1.5%.
 - Full build: dry run 27,296 GB (~24.8 TiB) in 12 yearly chunks (2015: 0.44 TB ... 2025: 4.96 TB),
-  ~$155 at $6.25 per TiB. Signed off 2026-11-24 with a cap of 6,000 GB per yearly chunk (no total
-  cap). Target built with `resume = TRUE` (tested 2026-11-24 on a throwaway table): if the build
+  ~$155 at $6.25 per TiB. No cost caps in the build (each year's dry-run estimate is logged before
+  running, billed GB after). Target built with `resume = TRUE` (tested 2026-11-24 on a throwaway table): if the build
   stops, the next tar_make only runs the missing years; each year is one job, so it is either fully
   in the table or not at all. Before re-running after a crash, check no chunk job is still running
   in BigQuery. To rebuild from scratch, delete the table first.

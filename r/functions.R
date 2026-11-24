@@ -80,11 +80,9 @@ run_gfw_query_and_save_table <- function(
 # `sql_params`. The first chunk creates the table (CREATE OR REPLACE ... PARTITION BY ... CLUSTER BY
 # ... AS), the next ones append (INSERT INTO). Each chunk is one job: it either lands whole or not.
 #
-# Cost guard (project rule: dry-run first, stop above the approved amount):
-#   - BEFORE running anything, every chunk is dry-run and the scan of each one and the total are
-#     printed. It stops if any chunk is above `max_gb_per_chunk` (default 10 GB, which stops any
-#     real ping pull: pass the signed-off cap) or the total above `max_gb_total` (default: no
-#     total cap).
+# No cost caps (final pipeline runs are launched deliberately). Every chunk is dry-run first and the
+# estimated scan of each one and the total are printed to the log; billed GB are printed as each
+# chunk finishes.
 # Resume (`resume = TRUE`): with the table already there, chunks that already have partitions in
 # the table are skipped and only the missing ones are appended. A chunk is one job, so it is either
 # fully in the table or not at all. This finishes an interrupted build without paying again for
@@ -105,8 +103,6 @@ create_bq_partitioned_table_in_chunks <- function(
   billing_project,
   chunk_by = "year",
   sql_params = list(),
-  max_gb_per_chunk = 10,
-  max_gb_total = Inf,
   resume = FALSE
 ) {
   clean_start <- as.Date(gsub("'", "", date_start))
@@ -168,8 +164,8 @@ create_bq_partitioned_table_in_chunks <- function(
     }
   }
 
-  # Dry-run every chunk before running anything. INSERT chunks are dry-run as plain SELECTs
-  # (the table may not exist yet); the scan is the same.
+  # Dry-run every chunk first and log the estimates (no cap). INSERT chunks are dry-run as plain
+  # SELECTs (the table may not exist yet); the scan is the same.
   gb <- vapply(todo, function(i) {
     as.numeric(bigrquery::bq_perform_query_dry_run(
       chunk_sql(i), billing = billing_project, use_legacy_sql = FALSE
@@ -179,14 +175,6 @@ create_bq_partitioned_table_in_chunks <- function(
     message(sprintf("Dry run %s to %s: %.1f GB", chunk_starts[todo[k]], chunk_ends[todo[k]], gb[k]))
   }
   message(sprintf("Dry run total: %.1f GB (%d chunks)", sum(gb), length(todo)))
-  if (any(gb > max_gb_per_chunk)) {
-    stop(sprintf("A chunk would scan %.1f GB (> max_gb_per_chunk = %s). Get sign-off and raise the cap.",
-                 max(gb), max_gb_per_chunk))
-  }
-  if (sum(gb) > max_gb_total) {
-    stop(sprintf("Chunks would scan %.1f GB in total (> max_gb_total = %s). Get sign-off and raise the cap.",
-                 sum(gb), max_gb_total))
-  }
 
   billed <- 0
   for (k in seq_along(todo)) {

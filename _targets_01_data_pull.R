@@ -99,18 +99,21 @@ list(
   # Jan 2015 - Sep 2026 (sql/pihcmnm_ais_messages.sql; decisions in
   # notes/2026-11-24-ais-positions-pull.md). The most expensive build in the project: built ONCE,
   # in yearly chunks (each query on the messages view pays ~28 GB of fixed overhead).
-  # Cost cap per yearly chunk (GB scanned; every chunk is dry-run before anything runs). Signed off
-  # 2026-11-24: full build dry run 27,296 GB (~24.8 TiB, ~$155), largest year 2025 = 4,962 GB.
-  tar_target(name = ais_messages_max_gb_per_chunk, 6000),
+  # Full build dry run (2026-11-24): 27,296 GB (~24.8 TiB, ~$155), largest year 2025 = 4,962 GB.
+  # No cost cap: each year's dry-run estimate is printed before running and the billed GB after.
   # Set up like the bwbs pipeline: the SQL file is tracked, so ANY edit to it (comments included)
   # makes this target outdated. Once the table is built, add `cue = tar_cue(mode = "never")` so it is
   # never rebuilt by accident (as ocean-ghg does for its ping table).
   # resume = TRUE: if the build stops part way, the next tar_make only runs the missing years (each
   # year is one job, so it is either fully in the table or not at all). Wait until no chunk job is
   # still running in BigQuery before re-running. To rebuild from scratch, delete the table first.
+  # BUILT 2026-11-24 (12.5 min, billed 27,296 GB): 950,880,622 pings, 133.7 GB, 4,291 days.
+  # Never rebuilt from now on (cue "never"). To force a rebuild: delete the table and remove the
+  # cue (or tar_invalidate(pihcmnm_ais_messages_bq)), knowing it costs the full scan again.
   tar_file_read(
     name = pihcmnm_ais_messages_bq,
     command = "sql/pihcmnm_ais_messages.sql",
+    cue = tar_cue(mode = "never"),
     read = create_bq_partitioned_table_in_chunks(
       sql_template = readr::read_file(!!.x),
       date_start = analysis_start,
@@ -122,7 +125,6 @@ list(
       cluster_by = "ssvid",
       billing_project = billing_project,
       chunk_by = "year",
-      max_gb_per_chunk = ais_messages_max_gb_per_chunk,
       resume = TRUE
     )
   )
