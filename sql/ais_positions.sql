@@ -3,9 +3,9 @@
 -- One row per AIS ping. First draft, following the references as they are:
 --   - Ping filters and the fishing definition: ocean-ghg sql/ais/ping_level_emissions.sql
 --     (speed noise filter, hours > 0, good segments, no overlapping segment-days,
---     pings in water; fishing = nnet_score > 0.5, night_loitering for squid jiggers).
---     Unlike high_seas_effort_2025.sql, ALL pings are kept (not only fishing ones),
---     with the fishing_activity flag, as in ping_level_emissions.sql.
+--     pings in water).
+--     Unlike high_seas_effort_2025.sql, ALL pings are kept (not only fishing ones). The raw
+--     nnet_score is stored and fishing (nnet_score > 0.5) is defined downstream, not here.
 --   - Vessel identity: GFW pipe v5 product_vessel_info_summary (not the ocean-ghg
 --     vessel_info table). Flag, engine power and max speed collapsed to one row per ssvid as
 --     in high_seas_effort_2025.sql. Vessel class = prod_geartype by ssvid and year (the GFW
@@ -97,7 +97,7 @@ WITH
       )
   ),
 
-  -- Get AIS messages for these vessels, flag fishing pings, and apply the initial filter of
+  -- Get AIS messages for these vessels inside WCPFC, and apply the initial filter of
   -- erroneously high speeds and zero hours
   ais_data AS (
     SELECT
@@ -111,11 +111,13 @@ WITH
       -- If it's been less than an hour since the previous AIS ping, use the instantaneously
       -- transmitted AIS speed. For longer gaps, the implied speed is more reliable
       IF(hours <= 1, speed_knots, implied_speed_knots) AS speed_knots,
-      distance_from_shore_m,
-      distance_from_port_m,
-      -- Determine fishing status based on fishing_score
-      IF(vessel_class = 'squid_jigger', night_loitering, nnet_score) > 0.5 AS fishing_activity,
-      receiver_type,
+      -- GFW fishing score. Fishing is NOT flagged here: downstream queries apply the threshold
+      -- (IFNULL(nnet_score > 0.5, FALSE), see notes/2026-11-24-ais-positions-pull.md).
+      -- ocean-ghg uses night_loitering for squid jiggers, but they are not in our classes
+      nnet_score,
+      -- Not kept (each costs 5-7% of the scan and no question needs it): receiver_type,
+      -- distance_from_shore_m (zones locate pings), distance_from_port_m (in-port time comes
+      -- from GFW port visits / trips)
       flag,
       vessel_class,
       main_engine_power_kw
