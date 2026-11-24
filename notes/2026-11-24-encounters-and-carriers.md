@@ -1,6 +1,6 @@
 # Encounters (potential transshipment) and fish carriers
 
-Notes from the 2026-11-24 discussion while drafting the ping pull (`sql/ais_positions.sql`).
+Notes from the 2026-11-24 discussion while drafting the ping pull (`sql/pihcmnm_ais_messages.sql`).
 Nothing here is built yet. Use it when we get to the encounter part of Q3.
 
 ## What we answer

@@ -1,9 +1,12 @@
--- AIS POSITIONS: ping-level AIS messages of fishing vessels, cleaned (DRAFT)
+-- PIHCMNM AIS MESSAGES: cleaned ping-level AIS messages of drifting longliners and purse
+-- seiners (any flag) inside the WCPFC Convention Area (DRAFT)
 --
--- One row per AIS ping. First draft, following the references as they are:
---   - Ping filters and the fishing definition: ocean-ghg sql/ais/ping_level_emissions.sql
---     (speed noise filter, hours > 0, good segments, no overlapping segment-days,
---     pings in water).
+-- One row per AIS ping. Source: GFW pipe v5 (pipe_ais_v5_published.messages and
+-- segs_activity), as in the latest ocean-ghg (origin/main, Nov 2026).
+-- First draft, following the references as they are:
+--   - Ping filters: ocean-ghg sql/ais/ping_level_emissions.sql, pipe v5 version (speed noise
+--     filter, hours > 0, good segments, overlapping segments dropped with
+--     proto_non_overlapping_first_timestamp, pings in water).
 --     Unlike high_seas_effort_2025.sql, ALL pings are kept (not only fishing ones). The raw
 --     nnet_score is stored and fishing (nnet_score > 0.5) is defined downstream, not here.
 --   - Vessel identity: GFW pipe v5 product_vessel_info_summary (not the ocean-ghg
@@ -122,7 +125,7 @@ WITH
       vessel_class,
       main_engine_power_kw
     FROM
-      `global-fishing-watch.pipe_ais_v4_published.messages` m
+      `global-fishing-watch.pipe_ais_v5_published.messages` m
     JOIN
       vessel_data
     USING(ssvid)
@@ -143,24 +146,24 @@ WITH
       AND 'WCPFC' IN UNNEST(regions.rfmo)
   ),
 
-  -- Keep pings on good segments, dropping segment-days that overlap with other segments
+  -- Keep pings on good segments, dropping messages from segments that overlap with others.
+  -- As in ocean-ghg (pipe v5, commit 11704e1): replaces the manually updated OLAS table
+  -- (gfw_research.overlap_segs_daily_*), which dropped whole overlapping segment-days.
+  -- proto_non_overlapping_first_timestamp is when a segment becomes the "dominant" one for its
+  -- MMSI; messages before it are dropped (confirmed by GFW, Oct 2026; keeps ~0.1-0.7% more
+  -- activity than OLAS)
   ais_data_good_segments AS (
     SELECT
       a.*
     FROM
       ais_data a
-    LEFT JOIN
-      `world-fishing-827.gfw_research.overlap_segs_daily_v20260109` c
+    JOIN
+      `global-fishing-watch.pipe_ais_v5_published.segs_activity` s
     ON
-      DATE(a.timestamp) = c.date
-      AND a.seg_id = c.seg_id
+      a.seg_id = s.seg_id
     WHERE
-      a.seg_id IN (
-        SELECT seg_id
-        FROM `global-fishing-watch.pipe_ais_v4_published.segs_activity`
-        WHERE good_seg
-      )
-      AND c.seg_id IS NULL
+      s.good_seg
+      AND a.timestamp >= s.proto_non_overlapping_first_timestamp
   )
 
 -- Only keep pings in water, to avoid pings that are likely on land due to GNSS interference

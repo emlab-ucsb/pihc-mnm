@@ -1,4 +1,4 @@
-# AIS ping pull (`sql/ais_positions.sql`): decisions so far
+# AIS ping pull (`sql/pihcmnm_ais_messages.sql`): decisions so far
 
 Draft agreed in the 2026-11-24 discussion. Not run yet: nothing in `emlab-gcp.pihc_mnm` so far.
 
@@ -21,15 +21,24 @@ IFNULL(nnet_score > {fishing_score_threshold}, FALSE) AS is_fishing   -- thresho
 
 ## What the query does
 
-- **Pings**: `global-fishing-watch.pipe_ais_v4_published.messages`. ALL pings are kept (fishing and
-  not), as in ocean-ghg `ping_level_emissions.sql`, so transits, distances, speeds and trip
-  durations can be computed.
+- **Pings**: GFW **pipe v5**, `global-fishing-watch.pipe_ais_v5_published.messages` (the references
+  use `pipe_ais_v4_published`, which is just a view of pipe v3). The v5 view reads
+  `gfw-int-ais-datalake.regions_v1.messages`, joins the v5 `segs_activity` for `clean_segs` and
+  the v3 `segment_info` on `seg_id` for `vessel_id`. Same columns and ~same cost as v4
+  (2025: 4,961 vs 4,956 GB).
+  Use the v5 dataset for the event tables too (`voyages_c3`, `port_visits`, `encounters`,
+  `product_events_*`). ALL pings are kept (fishing and not), as in ocean-ghg
+  `ping_level_emissions.sql`, so transits, distances, speeds and trip durations can be computed.
 - **Quality filters** (ocean-ghg `ping_level_emissions.sql`):
   - speed < 2 x design speed, with speed = AIS `speed_knots` for gaps <= 1 h, else `implied_speed_knots`
   - `hours > 0`
-  - good segments (`pipe_ais_v4_published.segs_activity`, `good_seg`)
-  - no overlapping segment-days (`world-fishing-827.gfw_research.overlap_segs_daily_v20260109`,
-    which covers data up to 2026-10-02)
+  - good segments and no overlapping segments, both from the v5 `segs_activity`: `good_seg AND
+    timestamp >= proto_non_overlapping_first_timestamp`. This is the pipe v5 ocean-ghg version
+    (origin/main, commits 11704e1 and 92c37c0, Oct-Nov 2026). It replaces the manually updated
+    `gfw_research.overlap_segs_daily_*` table (OLAS), which dropped whole overlapping segment-days.
+    GFW confirmed the approach; it keeps ~0.1-0.7% more activity than OLAS.
+  - Note: the local `~/ocean-ghg` checkout was behind origin/main (still pipe v4 and OLAS) on
+    2026-11-24. Read the ocean-ghg SQL from origin/main.
   - pings in water (`world-fishing-827.proj_ocean_ghg.inland_cell_raster`, 0.05 degree cells)
 - **Vessel identity**: GFW pipe v5 `pipe_ais_identity_v5_partners_published.product_vessel_info_summary`
   (as in `high_seas_effort_2025.sql`), NOT the ocean-ghg `vessel_info` table.
@@ -66,7 +75,14 @@ IFNULL(nnet_score > {fishing_score_threshold}, FALSE) AS is_fishing   -- thresho
 
 ## Cost (dry runs, on-demand ~$6.25/TB)
 
-- 2025: 5.0 TB. Oct 2014 - Sep 2026: 26.9 TB (~$170).
+- 2025: 5.0 TB. Jan 2015 - Sep 2026: 26.8 TB (~$170).
+- **Period: Jan 1, 2015 - Sep 30, 2026** (`analysis_start` / `analysis_end` in the pipeline). No
+  Oct-Dec 2014 lead-in (it would cost only ~0.1 TB but was dropped): trips that arrive in early
+  2015 lose the part of their track before Jan 1, 2015. Pre-arrival effort for the first weeks
+  of 2015 is therefore incomplete (2015 is caveated anyway).
+- 2015 is kept (SOW: "for completeness", cautious use; trends from 2016). US longliners were not
+  required to carry AIS until Mar 1, 2016 (33 CFR 164.46, 80 FR 5282): 12 US drifting longliners
+  in 2015, 103 in 2016, ~150 from 2017 (preliminary data). Purse seiners already complete in 2015.
 - Every query on the `messages` view pays ~28 GB fixed overhead (its joins), so build in **yearly**
   chunks, not monthly (`create_bq_partitioned_table_in_chunks(chunk_by = "year")` from ocean-ghg).
 - Fleet and area filters only shrink the stored table, not the scan. Columns drive the cost:
