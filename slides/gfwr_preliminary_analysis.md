@@ -76,7 +76,7 @@ The reopening produced a short, visible burst of fishing at Johnston, at the edg
 
 ## PIHMNM reopening (Apr 25 - Aug 8, 2025)
 
-![](../figures/gfwr_preliminary_analysis/slide01_band_month.png){.full}
+![](../figures/gfwr_preliminary_analysis/gfwr_slide01_band_month.png){.full}
 
 ::: {.stats .below}
 ::: stat
@@ -103,7 +103,7 @@ Inside the monument after the Aug 8, 2025 court order.
 
 ## PIHMNM reopening in relative terms {.rel}
 
-![](../figures/gfwr_preliminary_analysis/slide02a_share_where.png){.full}
+![](../figures/gfwr_preliminary_analysis/gfwr_slide02a_share_where.png){.full}
 
 ::: {.stats .below}
 ::: stat
@@ -130,11 +130,11 @@ In May 2025, the peak month.
 
 ## PIHMNM reopening in relative terms {.rel}
 
-![](../figures/gfwr_preliminary_analysis/slide02b_hours_by_area.png){.full .big-full}
+![](../figures/gfwr_preliminary_analysis/gfwr_slide02b_hours_by_area.png){.full .big-full}
 
 ## Where did fishing effort occur? {.where}
 
-![](../figures/gfwr_preliminary_analysis/slide03_where_map.png){.full}
+![](../figures/gfwr_preliminary_analysis/gfwr_slide03_where_map.png){.full}
 
 ::: {.stats .below}
 ::: {.stat .red}
@@ -163,10 +163,10 @@ No US fishing at any time in 2015-2026.
 
 :::: columns
 ::: {.column .map}
-![](../figures/gfwr_preliminary_analysis/slide04_johnston.png)
+![](../figures/gfwr_preliminary_analysis/gfwr_slide04_johnston.png)
 :::
 ::: {.column .side .stacked}
-![](../figures/gfwr_preliminary_analysis/slide04b_johnston_daily.png){.daily}
+![](../figures/gfwr_preliminary_analysis/gfwr_slide04b_johnston_daily.png){.daily}
 
 ::: stat
 [1,143 h]{.num}
@@ -190,7 +190,7 @@ Of the hours came from the first 8 trips.
 
 :::: columns
 ::: {.column .map}
-![](../figures/gfwr_preliminary_analysis/slide05_jarvis.png)
+![](../figures/gfwr_preliminary_analysis/gfwr_slide05_jarvis.png)
 :::
 ::: {.column .side .stacked}
 ::: stat
@@ -215,10 +215,10 @@ In any month while the band was closed (2015-2024), always from a single tuna pu
 
 :::: {.columns .trio}
 ::: column
-![](../figures/gfwr_preliminary_analysis/slide06a_howland_kingman_maps.png)
+![](../figures/gfwr_preliminary_analysis/gfwr_slide06a_howland_kingman_maps.png)
 :::
 ::: column
-![](../figures/gfwr_preliminary_analysis/slide06b_howland_kingman_bars.png)
+![](../figures/gfwr_preliminary_analysis/gfwr_slide06b_howland_kingman_bars.png)
 :::
 ::: {.column .side .stacked}
 ::: stat
@@ -233,10 +233,10 @@ US fishing inside either monument in 2015-2026 (0-50 nm cores, closed since 2009
 
 :::: {.columns .trio}
 ::: column
-![](../figures/gfwr_preliminary_analysis/slide07a_rose_atoll_map.png)
+![](../figures/gfwr_preliminary_analysis/gfwr_slide07a_rose_atoll_map.png)
 :::
 ::: column
-![](../figures/gfwr_preliminary_analysis/slide07b_rose_atoll_plots.png)
+![](../figures/gfwr_preliminary_analysis/gfwr_slide07b_rose_atoll_plots.png)
 :::
 ::::
 
@@ -262,10 +262,10 @@ The American Samoa EEZ sector with most US effort (all gears).
 
 :::: {.columns .trio}
 ::: column
-![](../figures/gfwr_preliminary_analysis/slide08a_papahanaumokuakea_map.png)
+![](../figures/gfwr_preliminary_analysis/gfwr_slide08a_papahanaumokuakea_map.png)
 :::
 ::: column
-![](../figures/gfwr_preliminary_analysis/slide08b_papahanaumokuakea_bars.png)
+![](../figures/gfwr_preliminary_analysis/gfwr_slide08b_papahanaumokuakea_bars.png)
 :::
 ::::
 
@@ -291,10 +291,10 @@ In the 2006 monument (2017), its only hours. All effort here is drifting longlin
 
 :::: {.columns .fleet}
 ::: {.column .map}
-![](../figures/gfwr_preliminary_analysis/slide09a_fleet_map.png)
+![](../figures/gfwr_preliminary_analysis/gfwr_slide09a_fleet_map.png)
 :::
 ::: {.column .side .stacked}
-![](../figures/gfwr_preliminary_analysis/slide09b_fleet_vessels.png){.daily}
+![](../figures/gfwr_preliminary_analysis/gfwr_slide09b_fleet_vessels.png){.daily}
 
 ::: {.stat .wordy}
 [Fishing grounds]{.num}

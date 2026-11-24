@@ -29,7 +29,7 @@ IFNULL(nnet_score > {fishing_score_threshold}, FALSE) AS is_fishing   -- thresho
     drifting longlines +2.5% (setting better identified), tuna purse seines +21%.
   - GFW apparent fishing effort methods: https://globalfishingwatch.org/dataset-and-code-fishing-activity/
     (time since the previous position counts as fishing if the model says fishing at that position).
-  - Welch et al. 2025, ICES J. Mar. Sci., "Clarifying uses and misuses of Global Fishing Watch fishing
+  - Turner, Joo et al. 2025, ICES J. Mar. Sci. 82(9) fsaf167, "Clarifying uses and misuses of Global Fishing Watch fishing
     data": https://academic.oup.com/icesjms/article/82/9/fsaf167/8264405 (caveats for the report).
   - The gfwr preliminary run (2026-11-17/18) used `public-global-fishing-effort:latest` and
     `public-global-vessel-identity:v5.0`, after the v5 release, so it most likely used the same v5

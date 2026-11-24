@@ -26,3 +26,6 @@ CLAUDE.local.md
 
 # Large data: keep raw/large files in Nextcloud, never commit files > 49 MB
 data/**/*.rds
+
+# Quarto report: build copies of the figures (originals in figures/bq_gfw_analysis/)
+report/images/

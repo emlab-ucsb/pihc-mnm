@@ -1,0 +1,214 @@
+# Pipeline 02: BigQuery report. Replicates the gfwr preliminary analysis (slides) with the BigQuery data,
+# as a benchmark: same figures, same order, same results, each number next to its preliminary value.
+#
+# Run (from repo root, on sequoia), after pipeline 01 has built the BigQuery tables:
+#   source ~/opt/R/4.6.1/env.sh && export TMPDIR=$HOME/scratch/tmp
+#   Rscript -e 'targets::tar_make(script = "_targets_02_report.R", store = "<proj_dir>/data/_targets/02_report")'
+#
+# 1. Downloads (small queries on the pipeline 01 tables) -> CSV in data/bq_gfw_analysis/:
+#    effort by area for US vessels, US fishing hours per 0.1 deg cell (gzipped), and daily US fishing in
+#    the reopened band in 2025. They re-run when pipeline 01 rebuilds a table (last-modified times).
+# 2. The CSVs are reshaped into the objects the preliminary figure functions read (r/functions_report.R),
+#    and the figures are drawn with the same functions -> figures/bq_gfw_analysis/.
+# 3. The same facts are computed from the preliminary objects (pipeline 00 store, read-only) and from the
+#    BigQuery ones, and the Quarto book in report/ (same layout as the ocean-ghg-bwbs report) is rendered
+#    with tar_quarto() to docs/bq_gfw_analysis/.
+# Nothing here changes pipeline 00 or 01.
+
+# Setup ----
+library(targets)
+library(tarchetypes)
+
+tar_source(c("r/functions.R", "r/functions_gfwr.R", "r/functions_figures_q1.R", "r/functions_figures_gg.R",
+             "r/functions_report.R"))
+
+project_directory <- file.path(
+  get_data_directory_base(),
+  "projects/current-projects/pihc-mnm"
+)
+
+tar_config_set(
+  project = "02_report",
+  script = "_targets_02_report.R",
+  store = file.path(project_directory, "data/_targets/02_report")
+)
+
+tar_option_set(
+  packages = c("dplyr", "sf", "readr", "bigrquery", "ggplot2", "patchwork", "knitr"),
+  format = "rds"
+)
+
+options(scipen = 20) # helps with BigQuery downloads
+
+# Quarto CLI: not on PATH on sequoia, but bundled with RStudio Server
+if (!nzchar(Sys.which("quarto")) && file.exists("/usr/lib/rstudio-server/bin/quarto/bin/quarto")) {
+  Sys.setenv(QUARTO_PATH = "/usr/lib/rstudio-server/bin/quarto/bin/quarto")
+}
+
+bq_project <- "emlab-gcp"
+billing_project <- "emlab-gcp"
+bq_dataset <- "pihc_mnm"
+
+data_out_dir <- "data/bq_gfw_analysis" # downloaded CSVs, versioned in the repo
+images_dir <- "figures/bq_gfw_analysis" # figure PNGs for the report, versioned in the repo
+prelim_store <- file.path(project_directory, "data/_targets/00_gfwr_preliminary_analysis")
+
+list(
+  # Parameters ----
+  tar_target(name = fishing_score_threshold, 0.5),
+  # Days of the daily chart of the reopened band (as the preliminary slide)
+  tar_target(name = band_daily_dates, c("2025-04-15", "2025-08-15")),
+
+  # BigQuery tables built by pipeline 01: last-modified times (free metadata, checked on every run) ----
+  tar_target(name = ais_messages_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_ais_messages"),
+             cue = tar_cue(mode = "always")),
+  tar_target(name = zones_modified, bq_table_modified(bq_project, bq_dataset, "zones"),
+             cue = tar_cue(mode = "always")),
+  tar_target(name = effort_by_area_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_effort_by_area"),
+             cue = tar_cue(mode = "always")),
+  tar_target(name = effort_grid_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_effort_grid"),
+             cue = tar_cue(mode = "always")),
+
+  # Downloads -> data/bq_gfw_analysis/ ----
+  # Effort by area, US vessels (the scope of the preliminary analysis)
+  tar_file_read(
+    name = effort_by_area_us_csv,
+    command = "sql/report_effort_by_area_us.sql",
+    read = {
+      effort_by_area_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     effort_by_area_table = "pihcmnm_effort_by_area"),
+        path = file.path(data_out_dir, "effort_by_area_us.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  # US fishing hours per 0.1 deg cell x month x reopening flag x class x monument area (gzipped CSV:
+  # ~750k rows, over the 49 MB repo limit as plain CSV)
+  tar_file_read(
+    name = effort_grid_us_csv,
+    command = "sql/report_effort_grid_us.sql",
+    read = {
+      effort_grid_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     effort_grid_table = "pihcmnm_effort_grid"),
+        path = file.path(data_out_dir, "effort_grid_us.csv.gz"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  # Daily US fishing hours per vessel inside the reopened band (Apr 15 - Aug 15, 2025)
+  tar_file_read(
+    name = band_daily_csv,
+    command = "sql/report_band_daily.sql",
+    read = {
+      ais_messages_modified
+      zones_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     ais_messages_table = "pihcmnm_ais_messages", zones_table = "zones",
+                     date_from = band_daily_dates[1], date_to = band_daily_dates[2],
+                     fishing_score_threshold = fishing_score_threshold),
+        path = file.path(data_out_dir, "band_daily_2025.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  tar_target(name = effort_by_area_us, read_effort_by_area_csv(effort_by_area_us_csv)),
+  tar_target(name = effort_grid_us, read_effort_grid_csv(effort_grid_us_csv)),
+  tar_target(name = band_daily, read_band_daily_csv(band_daily_csv)),
+
+  # Boundaries for the maps ----
+  # The frozen zones of the preliminary analysis (45 areas, with REGION-OTHER), as the figures expect;
+  # the 44 BigQuery areas are identical (data/boundaries/zones_bq.gpkg)
+  tar_target(name = zones_file, "data/boundaries/zones.gpkg", format = "file"),
+  tar_target(name = areas_all, sf::st_read(zones_file, quiet = TRUE)),
+  tar_target(name = high_seas_file, "data/boundaries/high_seas.gpkg", format = "file"),
+  tar_target(name = wcpfc_file, "data/boundaries/wcpfc.gpkg", format = "file"),
+  tar_target(name = high_seas_sf, sf::st_read(high_seas_file, quiet = TRUE)),
+  tar_target(name = wcpfc_sf, sf::st_read(wcpfc_file, quiet = TRUE)),
+  tar_target(name = land, load_land()),
+
+  # BigQuery data -> the objects the preliminary figures read ----
+  tar_target(name = q1_area_ids, report_q1_area_ids(areas_all)),
+  tar_target(name = pm_area_ids, report_pm_area_ids(areas_all)),
+  tar_target(name = hours_wcpfc, build_bq_hours_by_area(effort_by_area_us, areas_all, q1_area_ids)),
+  tar_target(name = hours_pm, build_bq_hours_by_area(effort_by_area_us, areas_all, pm_area_ids)),
+  tar_target(name = vessels, build_bq_vessels(effort_by_area_us, areas_all, q1_area_ids)),
+  tar_target(name = reopening_check, summarise_reopening(hours_wcpfc, summarise_vessels_by_area(vessels))),
+  tar_target(name = q1_data, build_q1_data(hours_wcpfc, vessels, areas_all)),
+  tar_target(name = grid_bins, build_bq_grid_bins(effort_grid_us)),
+  tar_target(name = red_cells, build_bq_red_cells(effort_grid_us)),
+  tar_target(name = gear_bins, build_bq_gear_bins(effort_grid_us)),
+  # Trips: from the preliminary analysis (GFW API port visits), with the band hours recomputed from
+  # BigQuery, until they are rebuilt from BigQuery voyages
+  tar_target(name = prelim_band_trips_file, "data/gfwr_preliminary_analysis/band_trips_2025.csv", format = "file"),
+  tar_target(name = prelim_band_trips, readr::read_csv(prelim_band_trips_file, show_col_types = FALSE,
+                                                       col_types = readr::cols(mmsi = "c", .default = readr::col_guess()))),
+  tar_target(name = band_trips, build_bq_band_trips(prelim_band_trips, band_daily)),
+
+  # Preliminary objects for the benchmark (pipeline 00 store, read-only; tracked as files) ----
+  tar_target(
+    name = prelim_object_files,
+    file.path(prelim_store, "objects", c("q1_data", "hours_wcpfc", "vessels", "reopening_check", "hours_hi_pmnm")),
+    format = "file"
+  ),
+  tar_target(name = prelim, stats::setNames(lapply(prelim_object_files, readRDS), basename(prelim_object_files))),
+
+  # Facts quoted in the report, computed the same way for both analyses ----
+  tar_target(name = facts_bq, compute_report_facts(q1_data, hours_wcpfc, vessels, reopening_check, hours_pm, band_trips)),
+  tar_target(name = facts_prelim, compute_report_facts(prelim$q1_data, prelim$hours_wcpfc, prelim$vessels,
+                                                       prelim$reopening_check, prelim$hours_hi_pmnm, prelim_band_trips)),
+
+  # Figures (same functions and file names as the preliminary slides) -> figures/bq_gfw_analysis/ ----
+  tar_target(fig00_title_map, fig_gg_title_map(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "bq_slide00_title_map.png"), hatch = TRUE), format = "file"),
+  tar_target(fig01_band_month, fig_gg_band_month(q1_data, file.path(images_dir, "bq_slide01_band_month.png")), format = "file"),
+  tar_target(fig02a_share_where, fig_gg_share_where(q1_data, reopening_check, hours_wcpfc, band_trips,
+    file.path(images_dir, "bq_slide02a_share_where.png"), part = "top"), format = "file"),
+  tar_target(fig02b_hours_by_area, fig_gg_share_where(q1_data, reopening_check, hours_wcpfc, band_trips,
+    file.path(images_dir, "bq_slide02b_hours_by_area.png"), part = "area"), format = "file"),
+  tar_target(fig03_where_map, fig_gg_where_map(grid_bins, red_cells, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "bq_slide03_where_map.png")), format = "file"),
+  tar_target(fig04_johnston, fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JO",
+    file.path(images_dir, "bq_slide04_johnston.png"), red = red_cells, by_period = TRUE), format = "file"),
+  tar_target(fig04b_johnston_daily, fig_bq_unit_daily(band_daily, band_trips, "PIHMNM-JO-expansion",
+    band_daily_dates[1], band_daily_dates[2], file.path(images_dir, "bq_slide04b_johnston_daily.png")), format = "file"),
+  tar_target(fig05_jarvis, fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JV",
+    file.path(images_dir, "bq_slide05_jarvis.png"), red = red_cells, red_map = TRUE), format = "file"),
+  tar_target(fig06a_hb_pk_maps, fig_gg_hb_pk_maps(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "bq_slide06a_howland_kingman_maps.png")), format = "file"),
+  tar_target(fig06b_hb_pk_bars, fig_gg_hb_pk_bars(q1_data, file.path(images_dir, "bq_slide06b_howland_kingman_bars.png")), format = "file"),
+  tar_target(fig07a_rose_map, fig_gg_rose_map(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "bq_slide07a_rose_atoll_map.png")), format = "file"),
+  tar_target(fig07b_rose_plots, fig_gg_rose_plots(q1_data, file.path(images_dir, "bq_slide07b_rose_atoll_plots.png")), format = "file"),
+  tar_target(fig08a_pmnm_map, fig_bq_pmnm_map(effort_grid_us, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "bq_slide08a_papahanaumokuakea_map.png")), format = "file"),
+  tar_target(fig08b_pmnm_bars, fig_gg_pmnm_bars(hours_pm, file.path(images_dir, "bq_slide08b_papahanaumokuakea_bars.png")), format = "file"),
+  tar_target(fig09a_fleet_map, fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "bq_slide09a_fleet_map.png"), part = "map"), format = "file"),
+  tar_target(fig09b_fleet_vessels, fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "bq_slide09b_fleet_vessels.png"), part = "vessels"), format = "file"),
+
+  # Tables for the report ----
+  tar_target(name = benchmark_table, facts_table(facts_prelim, facts_bq, report_fact_labels())),
+  tar_target(name = coverage_table, report_coverage_table(effort_by_area_us)),
+  tar_target(name = areas_table, report_areas_table(areas_all)),
+
+  # Report: Quarto book (report/, as the bwbs report) -> docs/bq_gfw_analysis/ ----
+  # The chapters load the targets above with tar_load() (store from _targets.yaml), so tar_quarto()
+  # re-renders when any of them changes.
+  tar_quarto(
+    name = report,
+    path = "report",
+    quiet = FALSE
+  )
+)

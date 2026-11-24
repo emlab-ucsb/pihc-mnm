@@ -1,0 +1,64 @@
+# Data {#sec-data}
+
+```{r}
+#| label: setup-data
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(c("coverage_table", "areas_table"), store = report_store)
+```
+
+## Data Sources
+
+### Global Fishing Watch AIS data
+
+The analysis uses Global Fishing Watch (GFW) AIS data in BigQuery, pipeline version 5
+(`pipe_ais_v5_published`, released October 2026, @GFW2026v5). Each record is one AIS position (ping) of
+one vessel: time, position, speed, the time elapsed since the vessel's previous position (`hours`), the
+distance from it, and GFW's fishing classification. GFW publishes the classification as 0 (not fishing)
+or 1 (fishing), from its neural network fishing model [@Kroodsma2018] combined, since version 5, with a
+secondary classifier.
+
+We extracted every position of the vessels and area of interest once, into our own table
+(`emlab-gcp.pihc_mnm.pihcmnm_ais_messages`, 951 million positions):
+
+- **Vessels:** drifting longliners and purse seiners of any flag, by GFW's product gear type for each
+  year (`prod_geartype`, the class shown in GFW's map and API). This report uses the US-flagged ones,
+  the scope of the preliminary analysis.
+- **Area:** the WCPFC Convention Area (GFW's region tag on each position).
+- **Period:** January 1, 2015 - September 30, 2026.
+
+### Vessel identity
+
+Flag, gear type, engine power and design speed come from GFW's vessel identity tables (pipeline 5,
+`product_vessel_info_summary`). Vessels with unreliable identities (positions offset, or several vessels
+sharing one MMSI) are excluded. A vessel is identified by its MMSI (`ssvid`).
+
+### Boundaries and analysis areas
+
+- **Monuments:** current boundaries from NOAA's Office for Coastal Management [@NOAAOCM2026], and the
+  pre-expansion layout (PRIMNM 2009, Papahānaumokuākea 2006, Rose Atoll 2009) from the 2010 MPA
+  Inventory. Each monument unit is split into its **core** and its **expansion** (the 2014 PIHMNM 50-200 nm
+  band, the 2016 Papahānaumokuākea expansion).
+- **EEZs and high seas:** Marine Regions World EEZ v12 and High Seas v2 [@FlandersMarineInstitute2023].
+  The American Samoa EEZ is split into three sectors following the lines provided by PIHC.
+- **WCPFC Convention Area:** FAO's areas of competence of regional fishery bodies [@FAO_RFB].
+
+```{r}
+#| label: tbl-areas
+#| tbl-cap: "Analysis areas by layer. Areas never overlap within a layer, but do across layers: a position counts in every area it falls in, so shares are only taken within one layer."
+knitr::kable(areas_table, align = c("l", "r", "r", "l"))
+```
+
+## Data coverage
+
+```{r}
+#| label: tbl-coverage
+#| tbl-cap: "US-flagged vessels with fishing in the WCPFC Convention Area, their fishing hours and AIS positions, by year (BigQuery). Vessels are distinct MMSIs with fishing hours."
+tb <- coverage_table
+for (k in c("Longline fishing hours", "Purse seine fishing hours", "AIS positions")) tb[[k]] <- format(round(tb[[k]]), big.mark = ",")
+knitr::kable(tb, align = c("l", rep("r", 5)))
+```
+
+\* 2015: AIS coverage of US longliners is incomplete. AIS became mandatory on US fishing vessels of 65 ft
+or more from March 1, 2016 [@USCG2015], and the number of longliners with AIS rises sharply in 2016-2017.
+Trends are interpreted from 2016.

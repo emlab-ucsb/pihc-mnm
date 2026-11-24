@@ -87,3 +87,23 @@ ROUND(FLOOR(ROUND(lon / pixel_size(), 6)) * pixel_size(), 6) AS lon_bin
 - Alternative (same effect, s1_ratios_rf idea adapted to non-integer pixels): an integer cell index
   `CAST(FLOOR(ROUND(lon / pixel_size(), 6)) AS INT64)`, with the coordinate computed when plotting.
   Not used, to keep the ocean-ghg column style (`lon_bin` / `lat_bin` in degrees).
+
+## Built (2026-11-24)
+
+`tar_make()` in 2m 19s, exit 0 (single queries, no resource-limit problem). Log:
+`~/scratch/tmp/effort_build.log`.
+
+- `zones`: 44 rows. Local copy `data/boundaries/zones_bq.gpkg`.
+- `pihcmnm_effort_by_area` (A): 750,637 rows, 0.10 GB (46 s).
+- `pihcmnm_effort_grid` (B): 24,455,282 rows, 2.48 GB (15 s).
+
+Checks:
+- Totals identical in A (`WCPFC` rows), B and the ping table: 950,880,622 pings, 94.56 M hours,
+  49.57 M fishing hours (1.98 M no-score hours, 7.80 M gap hours).
+- Region layer = WCPFC total. Fishing hours: REGION-HS 52.7%, REGION-OTHER 45.2%, REGION-US 2.1%.
+  EEZ layer = REGION-US (48.8 M pings).
+- Benchmark, 2025 reopening (Apr 25 - Aug 8), US fishing in the PIHMNM 50-200 nm band:
+  BigQuery 1,164.7 h / 12 vessels (Johnston 1,139.7 h, 11 longliners; Jarvis 25.0 h, 1 longliner;
+  0 purse seiners fishing) vs preliminary gfwr 1,168 h / 12 (1,143 / 11 and 25 / 1). Same window in
+  earlier years: at most 24.8 h a year (2018-2024), none 2015-2017, as in the preliminary analysis.
+  A US purse seiner crossed the Jarvis band without fishing during the window (10.6 h presence).

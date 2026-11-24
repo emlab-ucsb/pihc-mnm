@@ -1,0 +1,74 @@
+# Introduction {.unnumbered}
+
+```{r}
+#| label: setup-index
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(c("facts_bq", "facts_prelim", "fig00_title_map"), store = report_store)
+f <- facts_bq
+p <- facts_prelim
+```
+
+## Executive Summary {.unnumbered}
+
+### Motivation
+
+The Pacific Islands Heritage Marine National Monument (PIHMNM, formerly the Pacific Remote Islands MNM)
+protects about 490,000 square miles of open ocean around Johnston Atoll, Jarvis Island, Wake Island,
+Howland & Baker and Kingman Reef & Palmyra Atoll. Between April 25 and August 8, 2025, the 50-200 nm band
+added to the monument in 2014 around Johnston, Jarvis and Wake was reopened to commercial fishing,
+until a Hawaiʻi federal court ruled that fishing there had to stop. NMFS is now formally proposing to
+reopen it, citing the cost of the closures to US fishing and to the tuna cannery in Pago Pago, American
+Samoa. The Pacific Islands Heritage Coalition (PIHC) asked emLab for an independent, public-data
+assessment of how the monuments (PIHMNM, Rose Atoll and the 2016 expansion of Papahānaumokuākea) relate
+to US longline and purse seine fishing.
+
+### Methods summary
+
+We use Global Fishing Watch (GFW) AIS data in BigQuery at the level of individual AIS positions
+(pings): every position of US drifting longliners and purse seiners inside the WCPFC Convention Area,
+January 2015 - September 2026, cleaned as in emLab's ocean-ghg project. Each position is placed in the
+analysis areas by its exact coordinates: monument cores and expansions, 10/25/50 km buffer areas, US
+EEZs, American Samoa sectors, high seas and other EEZs. Fishing hours are the hours of positions GFW
+classifies as fishing.
+
+This report repeats, figure by figure and in the same order, the preliminary analysis presented to PIHC
+in November 2026, which used GFW's public API. It is a **benchmark**: every number is shown next to its
+preliminary value (@sec-results, @sec-appendix), before the final analysis builds on the BigQuery data.
+
+### Key findings
+
+- **`r hh(f$band_w_h)` hours** of US longline fishing took place inside the reopened 50-200 nm band during
+  the reopening (Apr 25 - Aug 8, 2025), by **`r nn(f$band_w_v)` US drifting longliners**
+  (`r nn(f$jo_w_v)` at Johnston, `r nn(f$jv_w_v)` at Jarvis). **No purse seiners** fished in the band.
+- In any month while the band was closed (2015-2024) there were at most **`r hh(f$band_closed_max_h)` hours**,
+  and only `r nn(f$band_closed_months)` of 120 months had any fishing.
+- The reopening was **`r pc(f$share_w)` of all US fishing hours** in the WCPFC Convention Area during
+  those months (`r pc(f$share_may25)` in May 2025, the peak).
+- **`r hh(f$band_after_h)` hours** of US fishing inside the band from September 2025 to September 2026,
+  after the court order.
+- The BigQuery results reproduce the preliminary analysis closely: `r hh(f$band_w_h)` vs
+  `r hh(p$band_w_h)` hours and `r nn(f$band_w_v)` vs `r nn(p$band_w_v)` vessels in the band during the
+  reopening. Yearly fleet sizes differ because the two analyses count vessels differently
+  (@sec-discussion).
+
+```{r}
+#| label: fig-overview
+#| fig-cap: "US drifting longline and tuna purse seine fishing in the WCPFC Convention Area, 2015 - Sep 2026 (GFW AIS data in BigQuery), with the Pacific Marine National Monuments."
+fig(fig00_title_map)
+```
+
+## About this report {.unnumbered}
+
+The report covers research question 1 (fishing effort in and around PIHMNM and Rose Atoll, with a close
+look at the 2025 reopening) and a first look at question 4 (Hawaiʻi longline fishing near
+Papahānaumokuākea). Questions 2 and 3 (Pago Pago Harbor, other ports of the US purse seine fleet and
+potential transshipment) come next, from the same BigQuery data. Data sources and processing are in
+@sec-data and @sec-methods.
+
+## About emLab and Partners {.unnumbered}
+
+The Environmental Markets Lab (emLab) at the University of California, Santa Barbara, conducts
+data-driven research on the world's most pressing environmental problems. This analysis was conducted
+for the Pacific Islands Heritage Coalition (PIHC). It uses only public data, and it does not estimate
+catch, revenue or species.

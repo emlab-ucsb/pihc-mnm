@@ -1,0 +1,305 @@
+[
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Fishing Activity in and around Pacific Marine National Monuments",
+    "section": "",
+    "text": "Introduction",
+    "crumbs": [
+      "Introduction"
+    ]
+  },
+  {
+    "objectID": "index.html#executive-summary",
+    "href": "index.html#executive-summary",
+    "title": "Fishing Activity in and around Pacific Marine National Monuments",
+    "section": "Executive Summary",
+    "text": "Executive Summary\n\nMotivation\nThe Pacific Islands Heritage Marine National Monument (PIHMNM, formerly the Pacific Remote Islands MNM) protects about 490,000 square miles of open ocean around Johnston Atoll, Jarvis Island, Wake Island, Howland & Baker and Kingman Reef & Palmyra Atoll. Between April 25 and August 8, 2025, the 50-200 nm band added to the monument in 2014 around Johnston, Jarvis and Wake was reopened to commercial fishing, until a Hawaiʻi federal court ruled that fishing there had to stop. NMFS is now formally proposing to reopen it, citing the cost of the closures to US fishing and to the tuna cannery in Pago Pago, American Samoa. The Pacific Islands Heritage Coalition (PIHC) asked emLab for an independent, public-data assessment of how the monuments (PIHMNM, Rose Atoll and the 2016 expansion of Papahānaumokuākea) relate to US longline and purse seine fishing.\n\n\nMethods summary\nWe use Global Fishing Watch (GFW) AIS data in BigQuery at the level of individual AIS positions (pings): every position of US drifting longliners and purse seiners inside the WCPFC Convention Area, January 2015 - September 2026, cleaned as in emLab’s ocean-ghg project. Each position is placed in the analysis areas by its exact coordinates: monument cores and expansions, 10/25/50 km buffer areas, US EEZs, American Samoa sectors, high seas and other EEZs. Fishing hours are the hours of positions GFW classifies as fishing.\nThis report repeats, figure by figure and in the same order, the preliminary analysis presented to PIHC in November 2026, which used GFW’s public API. It is a benchmark: every number is shown next to its preliminary value (3  Results, Appendix A — Appendix), before the final analysis builds on the BigQuery data.\n\n\nKey findings\n\n1,165 hours of US longline fishing took place inside the reopened 50-200 nm band during the reopening (Apr 25 - Aug 8, 2025), by 12 US drifting longliners (11 at Johnston, 1 at Jarvis). No purse seiners fished in the band.\nIn any month while the band was closed (2015-2024) there were at most 51 hours, and only 18 of 120 months had any fishing.\nThe reopening was 2.6% of all US fishing hours in the WCPFC Convention Area during those months (5.4% in May 2025, the peak).\n0 hours of US fishing inside the band from September 2025 to September 2026, after the court order.\nThe BigQuery results reproduce the preliminary analysis closely: 1,165 vs 1,168 hours and 12 vs 12 vessels in the band during the reopening. Yearly fleet sizes differ because the two analyses count vessels differently (4  Discussion).\n\n\n\n\n\n\n\n\n\nFigure 1: US drifting longline and tuna purse seine fishing in the WCPFC Convention Area, 2015 - Sep 2026 (GFW AIS data in BigQuery), with the Pacific Marine National Monuments.",
+    "crumbs": [
+      "Introduction"
+    ]
+  },
+  {
+    "objectID": "index.html#about-this-report",
+    "href": "index.html#about-this-report",
+    "title": "Fishing Activity in and around Pacific Marine National Monuments",
+    "section": "About this report",
+    "text": "About this report\nThe report covers research question 1 (fishing effort in and around PIHMNM and Rose Atoll, with a close look at the 2025 reopening) and a first look at question 4 (Hawaiʻi longline fishing near Papahānaumokuākea). Questions 2 and 3 (Pago Pago Harbor, other ports of the US purse seine fleet and potential transshipment) come next, from the same BigQuery data. Data sources and processing are in 1  Data and 2  Methods.",
+    "crumbs": [
+      "Introduction"
+    ]
+  },
+  {
+    "objectID": "index.html#about-emlab-and-partners",
+    "href": "index.html#about-emlab-and-partners",
+    "title": "Fishing Activity in and around Pacific Marine National Monuments",
+    "section": "About emLab and Partners",
+    "text": "About emLab and Partners\nThe Environmental Markets Lab (emLab) at the University of California, Santa Barbara, conducts data-driven research on the world’s most pressing environmental problems. This analysis was conducted for the Pacific Islands Heritage Coalition (PIHC). It uses only public data, and it does not estimate catch, revenue or species.",
+    "crumbs": [
+      "Introduction"
+    ]
+  },
+  {
+    "objectID": "data.html",
+    "href": "data.html",
+    "title": "1  Data",
+    "section": "",
+    "text": "1.1 Data Sources",
+    "crumbs": [
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>Data</span>"
+    ]
+  },
+  {
+    "objectID": "data.html#data-sources",
+    "href": "data.html#data-sources",
+    "title": "1  Data",
+    "section": "",
+    "text": "1.1.1 Global Fishing Watch AIS data\nThe analysis uses Global Fishing Watch (GFW) AIS data in BigQuery, pipeline version 5 (pipe_ais_v5_published, released October 2026, Global Fishing Watch (2026)). Each record is one AIS position (ping) of one vessel: time, position, speed, the time elapsed since the vessel’s previous position (hours), the distance from it, and GFW’s fishing classification. GFW publishes the classification as 0 (not fishing) or 1 (fishing), from its neural network fishing model (Kroodsma et al. 2018) combined, since version 5, with a secondary classifier.\nWe extracted every position of the vessels and area of interest once, into our own table (emlab-gcp.pihc_mnm.pihcmnm_ais_messages, 951 million positions):\n\nVessels: drifting longliners and purse seiners of any flag, by GFW’s product gear type for each year (prod_geartype, the class shown in GFW’s map and API). This report uses the US-flagged ones, the scope of the preliminary analysis.\nArea: the WCPFC Convention Area (GFW’s region tag on each position).\nPeriod: January 1, 2015 - September 30, 2026.\n\n\n\n1.1.2 Vessel identity\nFlag, gear type, engine power and design speed come from GFW’s vessel identity tables (pipeline 5, product_vessel_info_summary). Vessels with unreliable identities (positions offset, or several vessels sharing one MMSI) are excluded. A vessel is identified by its MMSI (ssvid).\n\n\n1.1.3 Boundaries and analysis areas\n\nMonuments: current boundaries from NOAA’s Office for Coastal Management (NOAA Office for Coastal Management 2026), and the pre-expansion layout (PRIMNM 2009, Papahānaumokuākea 2006, Rose Atoll 2009) from the 2010 MPA Inventory. Each monument unit is split into its core and its expansion (the 2014 PIHMNM 50-200 nm band, the 2016 Papahānaumokuākea expansion).\nEEZs and high seas: Marine Regions World EEZ v12 and High Seas v2 (Flanders Marine Institute 2023). The American Samoa EEZ is split into three sectors following the lines provided by PIHC.\nWCPFC Convention Area: FAO’s areas of competence of regional fishery bodies (FAO 2026).\n\n\n\n\n\nTable 1.1: Analysis areas by layer. Areas never overlap within a layer, but do across layers: a position counts in every area it falls in, so shares are only taken within one layer.\n\n\n\n\n\n\n\n\n\n\n\n\nLayer\nAreas\nTotal area (km²)\nDescription\n\n\n\n\nmonument\n11\n2,813,392\nMonument cores (pre-expansion layout) and expansions (2014 PIHMNM band, 2016 Papahānaumokuākea)\n\n\nbuffer\n21\n805,740\n0-10, 10-25 and 25-50 km rings outside each monument unit\n\n\neez\n7\n4,858,923\nWhole US Pacific EEZs (HI, AS, JO, JV, HB, PK, WK)\n\n\nas_sector\n3\n406,050\nAmerican Samoa EEZ sectors (North, Central, South-east)\n\n\nregion\n3\n113,413,532\nUS EEZs, high seas and other EEZs of the WCPFC Convention Area",
+    "crumbs": [
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>Data</span>"
+    ]
+  },
+  {
+    "objectID": "data.html#data-coverage",
+    "href": "data.html#data-coverage",
+    "title": "1  Data",
+    "section": "1.2 Data coverage",
+    "text": "1.2 Data coverage\n\n\n\n\nTable 1.2: US-flagged vessels with fishing in the WCPFC Convention Area, their fishing hours and AIS positions, by year (BigQuery). Vessels are distinct MMSIs with fishing hours.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nYear\nDrifting longliners\nLongline fishing hours\nTuna purse seiners\nPurse seine fishing hours\nAIS positions\n\n\n\n\n2015*\n11\n14,909\n20\n31,476\n453,043\n\n\n2016\n104\n148,019\n22\n29,453\n1,710,563\n\n\n2017\n142\n285,518\n28\n37,441\n3,799,960\n\n\n2018\n159\n309,617\n27\n39,697\n6,388,701\n\n\n2019\n161\n325,877\n25\n29,249\n6,361,613\n\n\n2020\n150\n281,231\n19\n19,118\n7,644,934\n\n\n2021\n157\n273,574\n17\n11,368\n8,440,842\n\n\n2022\n150\n235,716\n13\n12,892\n7,868,159\n\n\n2023\n149\n231,467\n12\n11,087\n11,632,458\n\n\n2024\n148\n198,481\n10\n2,061\n10,173,910\n\n\n2025\n138\n175,392\n8\n1,820\n8,597,243\n\n\n2026 (Jan-Sep)\n133\n118,852\n3\n655\n7,320,891\n\n\n\n\n\n\n\n\n* 2015: AIS coverage of US longliners is incomplete. AIS became mandatory on US fishing vessels of 65 ft or more from March 1, 2016 (US Coast Guard 2015), and the number of longliners with AIS rises sharply in 2016-2017. Trends are interpreted from 2016.\n\n\n\n\nFAO. 2026. “Regional Fishery Bodies Areas of Competence: Western and Central Pacific Fisheries Commission (WCPFC).” FAO Fisheries and Aquaculture GeoServer, layer fifao:RFB_COMP.\n\n\nFlanders Marine Institute. 2023. “Maritime Boundaries Geodatabase: Maritime Boundaries and Exclusive Economic Zones (200NM), Version 12.” https://doi.org/10.14284/632.\n\n\nGlobal Fishing Watch. 2026. “Version 5 Data Pipeline Release.” https://globalfishingwatch.org/platform-update/version-5-data-pipeline-release/.\n\n\nKroodsma, David A., Juan Mayorga, Timothy Hochberg, Nathan A. Miller, Kristina Boerder, Francesco Ferretti, Alex Wilson, et al. 2018. “Tracking the Global Footprint of Fisheries.” Science 359 (6378): 904–8. https://doi.org/10.1126/science.aao5646.\n\n\nNOAA Office for Coastal Management. 2026. “Marine National Monuments.” NOAA InPort item 67101. https://www.fisheries.noaa.gov/inport/item/67101.\n\n\nUS Coast Guard. 2015. “Vessel Requirements for Notices of Arrival and Departure, and Automatic Identification System. Final Rule.” Federal Register 80 FR 5282, January 30, 2015. https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system.",
+    "crumbs": [
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>Data</span>"
+    ]
+  },
+  {
+    "objectID": "methods.html",
+    "href": "methods.html",
+    "title": "2  Methods",
+    "section": "",
+    "text": "2.1 Analytical Framework\nThe analysis follows research question 1 of the scope of work: historic US longline and purse seine fishing effort in and around PIHMNM and Rose Atoll, January 2015 - September 2026, with a special look at the 2025 reopening of the PIHMNM 50-200 nm band. It also gives a first look at question 4 (Hawaiʻi longline fishing relative to the 2016 Papahānaumokuākea expansion).\nEffort inside the monuments is compared with effort in 10, 25 and 50 km buffer areas outside each monument unit, the rest of the US EEZs, other EEZs and the high seas of the WCPFC Convention Area.\nReopening window: April 25 - August 8, 2025, from the NMFS letter to permit holders to the court order.",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Methods</span>"
+    ]
+  },
+  {
+    "objectID": "methods.html#analysis-steps",
+    "href": "methods.html#analysis-steps",
+    "title": "2  Methods",
+    "section": "2.2 Analysis Steps",
+    "text": "2.2 Analysis Steps\n\nAIS positions. Every position of drifting longliners and purse seiners in the WCPFC area is extracted once from GFW pipeline 5 and cleaned as in emLab’s ocean-ghg project:\n\npositions faster than twice the vessel’s design speed are removed (AIS speed for gaps of up to 1 h, otherwise the speed implied by the distance from the previous position)\npositions with no elapsed time are removed\nonly good segments are kept, and positions from overlapping segments of the same MMSI are dropped\npositions on land are removed\n\nFishing. A position is fishing when GFW classifies it as fishing (nnet_score = 1). Its hours (the time since the vessel’s previous position) are fishing hours. All other hours are presence: transits, searching, drifting or time in port.\nAreas. Each position is placed in every analysis area that contains it, by its exact coordinates.\nAggregation. Two tables are built in BigQuery from the positions:\n\neffort by area: hours, fishing hours and distance per vessel, area and month, plus the WCPFC total\neffort grid: hours and fishing hours per 0.1° cell, month, gear, flag group and monument area\n\nVessels are counted as distinct MMSIs with fishing hours in the area and period.\nTrips behind the 2025 band hours come from the preliminary analysis (GFW port visits, matched to the BigQuery vessels by MMSI), with the hours of each trip inside the band recomputed from BigQuery.\n\n\n\n\nTable 2.1: Metrics used in the results\n\n\n\n\n\n\n\n\n\nMetric\nDefinition\n\n\n\n\nFishing hours\nHours of positions classified as fishing\n\n\nPresence hours\nHours of all positions (fishing or not)\n\n\nVessels\nDistinct MMSIs with fishing hours in the area and period\n\n\nShare inside a monument\nFishing hours inside the monument / all US fishing hours in the WCPFC area\n\n\nHours per day per cell\nFishing hours in a 0.1° cell / days in the period (maps)",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Methods</span>"
+    ]
+  },
+  {
+    "objectID": "methods.html#sec-methods-spatial",
+    "href": "methods.html#sec-methods-spatial",
+    "title": "2  Methods",
+    "section": "2.3 Spatial Analysis",
+    "text": "2.3 Spatial Analysis\n\nAreas never overlap within a layer (monument, buffer, EEZ, American Samoa sector, region), but do across layers: a position in the Rose Atoll 10 km ring also counts in the American Samoa central sector, the American Samoa EEZ and the US EEZs. Totals and shares are only computed within one layer.\n“Other EEZs” (including other US EEZs such as Guam) is the WCPFC area minus the study US EEZs and the high seas.\nMaps aggregate fishing hours to 0.1° cells. Each cell is identified by its lower-left corner and drawn centred on its middle. Cell coordinates are rounded before and after binning, so positions on a cell edge go to the right cell and cells match exactly between tables.",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Methods</span>"
+    ]
+  },
+  {
+    "objectID": "methods.html#sec-methods-benchmark",
+    "href": "methods.html#sec-methods-benchmark",
+    "title": "2  Methods",
+    "section": "2.4 Benchmark against the Preliminary Analysis",
+    "text": "2.4 Benchmark against the Preliminary Analysis\nThe preliminary analysis (November 2026) used GFW’s public API: fishing hours on a 0.01° grid by flag and gear, each cell placed in the areas by its centre, and vessel counts from separate per-area vessel reports. Both analyses use GFW’s pipeline 5 fishing model. To compare them, the same figures are drawn with the same functions, and the same numbers are computed with the same code from each analysis (Appendix A).",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Methods</span>"
+    ]
+  },
+  {
+    "objectID": "methods.html#important-caveats",
+    "href": "methods.html#important-caveats",
+    "title": "2  Methods",
+    "section": "2.5 Important Caveats",
+    "text": "2.5 Important Caveats\n\nAIS undercounts activity: not every vessel carries AIS, it can be switched off, and reception varies. AIS coverage of US longliners is incomplete before March 2016 (US Coast Guard 2015).\nFishing effort is modelled, not observed (Kroodsma et al. 2018; Turner et al. 2025). These data say nothing about catch, revenue or species, and the report makes no such claims.\nA port visit does not confirm a landing, and an encounter does not confirm a transshipment.\nPresence hours include time in port and at anchor, and a position that follows a long AIS gap carries the hours of the whole gap.\n\n\n\n\n\nKroodsma, David A., Juan Mayorga, Timothy Hochberg, Nathan A. Miller, Kristina Boerder, Francesco Ferretti, Alex Wilson, et al. 2018. “Tracking the Global Footprint of Fisheries.” Science 359 (6378): 904–8. https://doi.org/10.1126/science.aao5646.\n\n\nTurner, Joanna, Rocío Joo, Guillermo Martín González, Willa Brooks, Tyler Clavelle, and David Kroodsma. 2025. “Clarifying Uses and Misuses of Global Fishing Watch Fishing Data.” ICES Journal of Marine Science 82 (9): fsaf167. https://doi.org/10.1093/icesjms/fsaf167.\n\n\nUS Coast Guard. 2015. “Vessel Requirements for Notices of Arrival and Departure, and Automatic Identification System. Final Rule.” Federal Register 80 FR 5282, January 30, 2015. https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system.",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Methods</span>"
+    ]
+  },
+  {
+    "objectID": "results.html",
+    "href": "results.html",
+    "title": "3  Results",
+    "section": "",
+    "text": "3.1 Key Results\nResults follow the order of the preliminary slides. Each number from the BigQuery data is followed by the preliminary value in brackets. The full comparison is in Table A.1.\nTable 3.1: Key results of the 2025 reopening: BigQuery vs preliminary analysis. Band = the PIHMNM 50-200 nm band (2014 expansion) around Johnston, Jarvis and Wake. 2025 window = Apr 25 - Aug 8, 2025.\n\n\n\n\n\n\n\n\n\n\n\n\nMetric\nPreliminary\nBigQuery\nDifference\n\n\n\n\nBand, 2025 window: fishing hours\n1,168\n1,165\n-3.6\n\n\nBand, 2025 window: US vessels\n12\n12\n0\n\n\nBand, 2025 window: purse seiners\n0\n0\n0\n\n\nBand, Sep 2025 - Sep 2026: hours\n0\n0\n0\n\n\nShare inside PIHMNM, 2025 window (%)\n2.6\n2.6\n0\n\n\nShare inside PIHMNM, May 2025 (%)\n5.4\n5.4\n0\nThe reopening produced a short, visible burst of fishing at Johnston, at the edge of grounds the Hawaiʻi longline fleet already fished. It was small relative to the fleet, and it stopped with the court order.",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Results</span>"
+    ]
+  },
+  {
+    "objectID": "results.html#pihmnm-reopening-apr-25---aug-8-2025",
+    "href": "results.html#pihmnm-reopening-apr-25---aug-8-2025",
+    "title": "3  Results",
+    "section": "3.2 PIHMNM Reopening (Apr 25 - Aug 8, 2025)",
+    "text": "3.2 PIHMNM Reopening (Apr 25 - Aug 8, 2025)\n\n\n\n\n\n\n\n\nFigure 3.1: US fishing hours (top) and vessels (bottom) inside the reopened 50-200 nm band, per month, 2015 - Sep 2026. Shaded: the months of the 2025 reopening.\n\n\n\n\n\n\n1,165 h of US fishing inside the reopened band, Apr 25 - Aug 8, 2025 (Johnston, Jarvis and Wake combined) (preliminary: 1,168). All drifting longline: 0 purse seiners.\n12 unique US vessels (preliminary: 12). Peak in May 2025: 705 h from 10 vessels (preliminary: 706).\nAt most 51 h in any month while the band was closed (2015-2024), from at most 2 vessels (preliminary: 51). Only 18 of 120 months had any fishing (preliminary: 19).\n0 h inside the band after the court order, Sep 2025 - Sep 2026 (preliminary: 0).",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Results</span>"
+    ]
+  },
+  {
+    "objectID": "results.html#the-reopening-in-relative-terms",
+    "href": "results.html#the-reopening-in-relative-terms",
+    "title": "3  Results",
+    "section": "3.3 The Reopening in Relative Terms",
+    "text": "3.3 The Reopening in Relative Terms\n\n\n\n\n\n\n\n\nFigure 3.2: Left: share of US fishing hours inside PIHMNM, per month (both gears, out of all US fishing hours in the WCPFC Convention Area). Right: US fishing hours, vessels and trips inside each part of the band during the reopening.\n\n\n\n\n\n\n12 of 105 US drifting longliners fishing in the WCPFC area during the reopening went into the band (11%) (preliminary: 12 of 107): 11 at Johnston, 1 at Jarvis. Wake: 0 h.\n19 + 1 trips from Hawaiʻi with fishing in the band (Johnston + Jarvis).\n2.6% of all US fishing hours in the WCPFC area during the reopening were inside PIHMNM (preliminary: 2.6%), 5.4% in May 2025, the peak month (preliminary: 5.4%), and at most 0.3% in any month outside Apr-Aug 2025 (preliminary: 0.3%).\n\n\n\n\n\n\n\n\n\nFigure 3.3: US fishing hours per month by where they happened: PIHMNM, the rest of the US EEZs, other EEZs and the high seas of the WCPFC Convention Area (areas that do not overlap). Shaded: the 2025 reopening.",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Results</span>"
+    ]
+  },
+  {
+    "objectID": "results.html#where-did-fishing-effort-occur",
+    "href": "results.html#where-did-fishing-effort-occur",
+    "title": "3  Results",
+    "section": "3.4 Where Did Fishing Effort Occur?",
+    "text": "3.4 Where Did Fishing Effort Occur?\n\n\n\n\n\n\n\n\nFigure 3.4: US fishing hours per 0.1° cell, 2015 - Sep 2026 (blue), and inside the reopened band during the reopening (red). With BigQuery, the red cells are the positions inside the band themselves.\n\n\n\n\n\n\nJohnston: almost all of the reopening effort was in the south-east of the band, next to grounds the longline fleet already fished (1,140 h, (preliminary: 1,143)).\nJarvis: 1 longliner, 25 h at the northern edge of the band (preliminary: 25).\nWake: 0 h of US fishing during the reopening (preliminary: 0).",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Results</span>"
+    ]
+  },
+  {
+    "objectID": "results.html#johnston-atoll",
+    "href": "results.html#johnston-atoll",
+    "title": "3  Results",
+    "section": "3.5 Johnston Atoll",
+    "text": "3.5 Johnston Atoll\n\n\n\n\n\n\n\n\nFigure 3.5: Johnston Atoll: US fishing per day per 0.1° cell while the band was closed (2015-2024 and Jan-Mar 2025) and during the reopening, and US fishing hours per month inside the band.\n\n\n\n\n\n\n\n\n\n\n\n\n\nFigure 3.6: US fishing hours per day inside the Johnston band (BigQuery positions), by trip: the first trips, which left port before the reopening began, and later trips (trips from the preliminary analysis, matched by MMSI).\n\n\n\n\n\n\n1,140 h inside the Johnston band during the reopening (preliminary: 1,143). While closed (2015-2024): at most 51 h in any month (preliminary: 51), and only 10 of 120 months had any fishing (preliminary: 10).\n11 US drifting longliners (preliminary: 11) on 19 trips from Hawaiʻi. No purse seiners.\n57% of the band hours came from the first 8 trips (preliminary: 57%).",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Results</span>"
+    ]
+  },
+  {
+    "objectID": "results.html#jarvis-island",
+    "href": "results.html#jarvis-island",
+    "title": "3  Results",
+    "section": "3.6 Jarvis Island",
+    "text": "3.6 Jarvis Island\n\n\n\n\n\n\n\n\nFigure 3.7: Jarvis Island: US fishing per 0.1° cell and US fishing hours per month in the monument and its buffer areas, by gear.\n\n\n\n\n\n\n25 h from 1 drifting longliner fishing in the monument during the 2025 reopening (preliminary: 25).\nAt most 15 h in any month while the band was closed (2015-2024) (preliminary: 15), 100% of it by tuna purse seiners. Only 8 of 120 months had any fishing (preliminary: 10).\nPurse seine grounds: 97% of US fishing hours in the Jarvis 0-50 km buffer areas in 2015-2026 were tuna purse seine (preliminary: 97%). US tuna purse seiners in the WCPFC area fell from 27 in 2018 to 8 in 2025 (preliminary: 33 to 5).",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Results</span>"
+    ]
+  },
+  {
+    "objectID": "results.html#howland-baker-kingman-palmyra",
+    "href": "results.html#howland-baker-kingman-palmyra",
+    "title": "3  Results",
+    "section": "3.7 Howland & Baker, Kingman & Palmyra",
+    "text": "3.7 Howland & Baker, Kingman & Palmyra\n\n\n\n\n\n\n\n\nFigure 3.8: Howland & Baker and Kingman & Palmyra: US fishing per 0.1° cell, 2015 - Sep 2026.\n\n\n\n\n\n\n\n\n\n\n\n\n\nFigure 3.9: Howland & Baker and Kingman & Palmyra: US fishing hours per year in the monuments, their buffer areas and the rest of their EEZs.\n\n\n\n\n\n\n0 h of US fishing inside either monument in 2015-2026 (0-50 nm cores, closed since\n\n(preliminary: 0).",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Results</span>"
+    ]
+  },
+  {
+    "objectID": "results.html#rose-atoll-marine-national-monument",
+    "href": "results.html#rose-atoll-marine-national-monument",
+    "title": "3  Results",
+    "section": "3.8 Rose Atoll Marine National Monument",
+    "text": "3.8 Rose Atoll Marine National Monument\n\n\n\n\n\n\n\n\nFigure 3.10: Rose Atoll: US fishing per 0.1° cell, 2015 - Sep 2026, with the American Samoa EEZ sectors.\n\n\n\n\n\n\n\n\n\n\n\n\n\nFigure 3.11: Rose Atoll: US fishing hours per year in the monument and its buffer areas, and by American Samoa EEZ sector.\n\n\n\n\n\n\n23 h inside the monument in 2015-2026 (preliminary: 20). Never more than 15 h a year (preliminary: 14).\nBuffer areas: effort rises with distance from the boundary.\nCentral sector: the American Samoa EEZ sector with most US fishing (58% of the sectors’ hours, both gears) (preliminary: Central, 58%).",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Results</span>"
+    ]
+  },
+  {
+    "objectID": "results.html#papahānaumokuākea-expansion",
+    "href": "results.html#papahānaumokuākea-expansion",
+    "title": "3  Results",
+    "section": "3.9 2016 Papahānaumokuākea Expansion",
+    "text": "3.9 2016 Papahānaumokuākea Expansion\n\n\n\n\n\n\n\n\nFigure 3.12: Papahānaumokuākea: all US fishing after the proclamation (Sep 2016 - Sep 2026, blue) and fishing inside the 2016 expansion before it (Jan 2015 - Aug 2016, red), in hours per day per 0.1° cell.\n\n\n\n\n\n\n\n\n\n\n\n\n\nFigure 3.13: Papahānaumokuākea: US longline fishing hours per month inside the 2016 expansion (top), and per year in the monument and its buffer areas (bottom).\n\n\n\n\n\n\n1,388 h fished from Jan 2015 to Aug 2016 in the area that later became part of the monument, before it was protected (preliminary: 1,386).\n725 h from Sep 2016 to Sep 2026 inside the expanded area (preliminary: 739).\n7.5 h in the 2006 monument in 2015-2026 (preliminary: 8.0). All effort here is drifting longline.",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Results</span>"
+    ]
+  },
+  {
+    "objectID": "results.html#us-fishing-fleets-in-the-wcpfc",
+    "href": "results.html#us-fishing-fleets-in-the-wcpfc",
+    "title": "3  Results",
+    "section": "3.10 US Fishing Fleets in the WCPFC",
+    "text": "3.10 US Fishing Fleets in the WCPFC\n\n\n\n\n\n\n\n\nFigure 3.14: Where the US drifting longline and tuna purse seine fleets fished in the WCPFC Convention Area, 2015 - Sep 2026 (fishing hours per 0.1° cell).\n\n\n\n\n\n\n\n\n\n\n\n\n\nFigure 3.15: US drifting longliners and tuna purse seiners with fishing in the WCPFC Convention Area, per year (distinct MMSIs).\n\n\n\n\n\n\nFishing grounds (Jan 2015 - Sep 2026): tuna purse seiners fish along the equator: 69% of their fishing hours in other countries’ EEZs, 29% on the high seas, 2% in US EEZs (preliminary: 72%, 27%, 2%). Drifting longliners fish around Hawaiʻi and American Samoa: 61% on the high seas, 28% in the Hawaiʻi EEZ, 11% in the American Samoa EEZ (preliminary: 61%, 28%, 11%).\nFleet changes: purse seiners fell from 27 vessels (2018) to 8 (2025), and their fishing hours by 95% (preliminary: 33 to 5, 97%). Longliners held at 104-161 vessels a year (2016-2025), but their fishing hours fell 46% (2019-2025) (preliminary: 116-175, 46%).",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Results</span>"
+    ]
+  },
+  {
+    "objectID": "discussion.html",
+    "href": "discussion.html",
+    "title": "4  Discussion",
+    "section": "",
+    "text": "4.1 Agreement with the Preliminary Analysis\nThe BigQuery analysis, built from individual AIS positions, reproduces the preliminary analysis (GFW public API, 0.01° grid cells) closely:",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Discussion</span>"
+    ]
+  },
+  {
+    "objectID": "discussion.html#agreement-with-the-preliminary-analysis",
+    "href": "discussion.html#agreement-with-the-preliminary-analysis",
+    "title": "4  Discussion",
+    "section": "",
+    "text": "Fishing hours agree within a few hours: 1,165 vs 1,168 h in the reopened band during the reopening, 705 vs 706 h in May 2025, and the same shares of US effort inside PIHMNM (2.6%, 5.4% in May 2025). The small differences come from placing exact positions instead of grid cells (a cell crossing a boundary was counted where its centre fell).\nVessels inside the band are the same: 12 vessels (11 at Johnston, 1 at Jarvis) in both analyses.\nYearly fleet sizes are lower here (e.g. US drifting longliners 104-161 a year vs 116-175, Table A.1). The preliminary analysis counted GFW vessel_ids, and GFW often splits one MMSI into several vessel_ids (e.g. after a change of name or callsign). Recounted by MMSI, its own vessel tables give almost the same numbers as BigQuery (US longliners in 2016: 116 vessel_ids, 103 MMSIs, 104 here). Small differences remain in recent years (e.g. US purse seiners in 2025: 5 MMSIs in the preliminary analysis, 8 here), most likely from how gear type and flag are assigned to each vessel per year. These will be checked in the analysis of the purse seine fleet (question 3).\nTrips still come from the preliminary analysis. Every day of band fishing in the BigQuery data falls within one of those trips, and the share of band hours from the first 8 Johnston trips is the same (57%).",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Discussion</span>"
+    ]
+  },
+  {
+    "objectID": "discussion.html#what-the-results-show",
+    "href": "discussion.html#what-the-results-show",
+    "title": "4  Discussion",
+    "section": "4.2 What the Results Show",
+    "text": "4.2 What the Results Show\nThe 2025 reopening produced a short burst of US longline fishing at Johnston, at the edge of grounds the Hawaiʻi longline fleet already fished, and almost none at Jarvis or Wake. It was small relative to the fleet (2.6% of US fishing hours in the WCPFC area during the reopening), no purse seiners fished in the band, and fishing stopped with the court order. NOAA reported 7 vessels and 20 trips at Johnston during the reopening (NOAA Pacific Islands Fisheries Science Center 2025), against 11 vessels and 19 trips in the AIS data.",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Discussion</span>"
+    ]
+  },
+  {
+    "objectID": "discussion.html#future-work",
+    "href": "discussion.html#future-work",
+    "title": "4  Discussion",
+    "section": "4.3 Future Work",
+    "text": "4.3 Future Work\n\nQ1: add transits through the monuments (hours, distance and speed of non-fishing positions) and trip durations, from the same BigQuery tables.\nQ2 and Q3: use of Pago Pago Harbor and other ports by the US purse seine fleet, and where vessels fished before arriving (BigQuery voyages and port visits), and vessel encounters (potential transshipment).\nQ4: Hawaiʻi longline fleet relative to Papahānaumokuākea, with vessel counts.\nTimeline: draft report December 18, 2026. PIHC feedback by January 15, 2027. Final report and blog post January 31, 2027.\n\n\n\n\n\nNOAA Pacific Islands Fisheries Science Center. 2025. “Catch and Effort of u.s. Longline and Purse-Seine Vessels Inside the Pacific Islands Heritage Marine National Monument (PIHMNM) Exclusive Economic Zones (EEZs) of Johnston Atoll, Jarvis Island, and Wake Island.” National Marine Fisheries Service. https://repository.library.noaa.gov/view/noaa/71566.",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Discussion</span>"
+    ]
+  },
+  {
+    "objectID": "references.html",
+    "href": "references.html",
+    "title": "References",
+    "section": "",
+    "text": "FAO. 2026. “Regional Fishery Bodies Areas of Competence: Western\nand Central Pacific Fisheries Commission (WCPFC).” FAO Fisheries\nand Aquaculture GeoServer, layer fifao:RFB_COMP.\n\n\nFlanders Marine Institute. 2023. “Maritime Boundaries Geodatabase:\nMaritime Boundaries and Exclusive Economic Zones (200NM), Version\n12.” https://doi.org/10.14284/632.\n\n\nGlobal Fishing Watch. 2026. “Version 5 Data Pipeline\nRelease.” https://globalfishingwatch.org/platform-update/version-5-data-pipeline-release/.\n\n\nKroodsma, David A., Juan Mayorga, Timothy Hochberg, Nathan A. Miller,\nKristina Boerder, Francesco Ferretti, Alex Wilson, et al. 2018.\n“Tracking the Global Footprint of Fisheries.”\nScience 359 (6378): 904–8. https://doi.org/10.1126/science.aao5646.\n\n\nNOAA Office for Coastal Management. 2026. “Marine National\nMonuments.” NOAA InPort item 67101. https://www.fisheries.noaa.gov/inport/item/67101.\n\n\nNOAA Pacific Islands Fisheries Science Center. 2025. “Catch and\nEffort of u.s. Longline and Purse-Seine Vessels Inside the Pacific\nIslands Heritage Marine National Monument (PIHMNM) Exclusive Economic\nZones (EEZs) of Johnston Atoll, Jarvis Island, and Wake Island.”\nNational Marine Fisheries Service. https://repository.library.noaa.gov/view/noaa/71566.\n\n\nTurner, Joanna, Rocío Joo, Guillermo Martín González, Willa Brooks,\nTyler Clavelle, and David Kroodsma. 2025. “Clarifying Uses and\nMisuses of Global Fishing Watch Fishing Data.” ICES Journal\nof Marine Science 82 (9): fsaf167. https://doi.org/10.1093/icesjms/fsaf167.\n\n\nUS Coast Guard. 2015. “Vessel Requirements for Notices of Arrival\nand Departure, and Automatic Identification System. Final Rule.”\nFederal Register 80 FR 5282, January 30, 2015. https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system.",
+    "crumbs": [
+      "References"
+    ]
+  },
+  {
+    "objectID": "appendix.html",
+    "href": "appendix.html",
+    "title": "Appendix A — Appendix",
+    "section": "",
+    "text": "A.1 Full Benchmark: BigQuery vs Preliminary Analysis\nTable A.1: All numbers quoted in the preliminary slides, computed with the same code from the preliminary analysis (GFW public API) and from the BigQuery data. Shares in % are of US fishing hours (both gears) in the WCPFC Convention Area. Vessels are distinct vessels with fishing hours: GFW vessel_ids in the preliminary analysis, MMSIs here (Chapter 4).\n\n\n\n\n\n\n\n\n\n\n\n\nMetric\nPreliminary\nBigQuery\nDifference\n\n\n\n\nBand, 2025 window: fishing hours\n1,168\n1,165\n-3.6\n\n\nBand, 2025 window: US vessels\n12\n12\n0\n\n\nJohnston band, 2025 window: hours\n1,143\n1,140\n-3.6\n\n\nJohnston band, 2025 window: vessels\n11\n11\n0\n\n\nJarvis band, 2025 window: hours\n25\n25\n0\n\n\nJarvis band, 2025 window: vessels\n1\n1\n0\n\n\nWake band, 2025 window: hours\n0\n0\n0\n\n\nBand, 2025 window: purse seiners\n0\n0\n0\n\n\nBand, Sep 2025 - Sep 2026: hours\n0\n0\n0\n\n\nBand, May 2025: hours\n706\n705\n-0.8\n\n\nBand, May 2025: vessels\n10\n10\n0\n\n\nBand closed (2015-2024): max hours in a month\n51\n51\n0\n\n\nBand closed: months with fishing (of 120)\n19\n18\n-1\n\n\nBand closed: max vessels in a month\n2\n2\n0\n\n\nBand closed: max hours in a year\n92\n92\n0.9\n\n\nShare inside PIHMNM, 2025 window (%)\n2.6\n2.6\n0\n\n\nShare inside PIHMNM, May 2025 (%)\n5.4\n5.4\n0\n\n\nShare inside PIHMNM, max outside Apr-Aug 2025 (%)\n0.3\n0.3\n0\n\n\nUS drifting longliners fishing in WCPFC, 2025 window\n107\n105\n-2\n\n\nJohnston closed: max hours in a month\n51\n51\n0\n\n\nJohnston closed: months with fishing\n10\n10\n0\n\n\nJohnston: share of band hours from the first 8 trips (%)\n57\n57\n-0.1\n\n\nJarvis closed: max hours in a month\n15\n15\n0\n\n\nJarvis closed: months with fishing\n10\n8\n-2\n\n\nJarvis 0-50 km buffers: purse seine share of hours (%)\n97\n97\n0.1\n\n\nHowland & Baker, Kingman & Palmyra monuments: hours\n0\n0\n0\n\n\nRose Atoll monument: hours\n20\n23\n2.8\n\n\nRose Atoll monument: max hours in a year\n14\n15\n0.9\n\n\nPapahānaumokuākea expansion, Jan 2015 - Aug 2016: hours\n1,386\n1,388\n1.7\n\n\nPapahānaumokuākea expansion, Sep 2016 - Sep 2026: hours\n739\n725\n-14\n\n\nPapahānaumokuākea 2006 monument: hours\n8.0\n7.5\n-0.5\n\n\nPurse seine hours in other EEZs (%)\n72\n69\n-2.6\n\n\nPurse seine hours on the high seas (%)\n27\n29\n2.5\n\n\nPurse seine hours in US EEZs (%)\n1.7\n1.8\n0.2\n\n\nLongline hours on the high seas (%)\n61\n61\n0\n\n\nLongline hours in the Hawaiʻi EEZ (%)\n28\n28\n0\n\n\nLongline hours in the American Samoa EEZ (%)\n11\n11\n0.1\n\n\nUS purse seiners, 2018\n33\n27\n-6\n\n\nUS purse seiners, 2025\n5\n8\n3\n\n\nUS drifting longliners per year, min (2016-2025)\n116\n104\n-12\n\n\nUS drifting longliners per year, max (2016-2025)\n175\n161\n-14\n\n\nPurse seine hours, 2018 to 2025 (% change)\n-97\n-95\n1.6\n\n\nLongline hours, 2019 to 2025 (% change)\n-46\n-46\n0",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>Appendix</span>"
+    ]
+  },
+  {
+    "objectID": "appendix.html#pipelines-and-data",
+    "href": "appendix.html#pipelines-and-data",
+    "title": "Appendix A — Appendix",
+    "section": "A.2 Pipelines and Data",
+    "text": "A.2 Pipelines and Data\n\n\n\nTable A.2: Pipelines and outputs\n\n\n\n\n\n\n\n\n\nStep\nWhere\n\n\n\n\nBoundaries\nr/01_boundaries.R → data/boundaries/\n\n\nAIS positions (BigQuery)\n_targets_01_data_pull.R, sql/pihcmnm_ais_messages.sql → emlab-gcp.pihc_mnm.pihcmnm_ais_messages\n\n\nEffort tables (BigQuery)\nsql/pihcmnm_effort_by_area.sql, sql/pihcmnm_effort_grid.sql → pihcmnm_effort_by_area, pihcmnm_effort_grid\n\n\nDownloads, figures and this report\n_targets_02_report.R → data/bq_gfw_analysis/, figures/bq_gfw_analysis/, docs/bq_gfw_analysis/\n\n\nPreliminary analysis\n_targets_00_gfwr_preliminary_analysis.R → figures/gfwr_preliminary_analysis/, slides/",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>Appendix</span>"
+    ]
+  },
+  {
+    "objectID": "appendix.html#working-environment",
+    "href": "appendix.html#working-environment",
+    "title": "Appendix A — Appendix",
+    "section": "A.3 Working Environment",
+    "text": "A.3 Working Environment\n\nsessionInfo()\n\nR version 4.6.1 (2026-06-24)\nPlatform: x86_64-pc-linux-gnu\nRunning under: Ubuntu 24.04.2 LTS\n\nMatrix products: default\nBLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 \nLAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0\n\nlocale:\n [1] LC_CTYPE=C.UTF-8    LC_NUMERIC=C        LC_TIME=C          \n [4] LC_COLLATE=C        LC_MONETARY=C       LC_MESSAGES=C      \n [7] LC_PAPER=C          LC_NAME=C           LC_ADDRESS=C       \n[10] LC_TELEPHONE=C      LC_MEASUREMENT=C    LC_IDENTIFICATION=C\n\ntime zone: America/Los_Angeles\ntzcode source: system (glibc)\n\nattached base packages:\n[1] stats     graphics  grDevices utils     datasets  methods   base     \n\nloaded via a namespace (and not attached):\n [1] vctrs_0.7.3         cli_3.6.6           knitr_1.52         \n [4] rlang_1.3.0         xfun_0.62           otel_0.3.0         \n [7] processx_3.9.0      targets_1.12.0      jsonlite_2.0.0     \n[10] data.table_1.18.6.1 glue_1.8.1          prettyunits_1.2.0  \n[13] backports_1.5.1     rprojroot_2.1.1     htmltools_0.5.9    \n[16] ps_1.9.3            rmarkdown_2.32      tibble_3.3.1       \n[19] evaluate_1.0.5      base64url_1.4       fastmap_1.2.0      \n[22] yaml_2.3.12         lifecycle_1.0.5     compiler_4.6.1     \n[25] codetools_0.2-20    igraph_2.3.4        pkgconfig_2.0.3    \n[28] here_1.0.2          digest_0.6.39       R6_2.6.1           \n[31] tidyselect_1.2.1    pillar_1.11.1       callr_3.8.0        \n[34] magrittr_2.0.5      withr_3.0.3         tools_4.6.1        \n[37] secretbase_1.3.1",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>Appendix</span>"
+    ]
+  }
+]

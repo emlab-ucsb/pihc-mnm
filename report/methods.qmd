@@ -1,0 +1,78 @@
+# Methods {#sec-methods}
+
+```{r}
+#| label: setup-methods
+#| include: false
+source(here::here("report", "_common.R"))
+```
+
+## Analytical Framework
+
+The analysis follows research question 1 of the scope of work: historic US longline and purse seine
+fishing effort in and around PIHMNM and Rose Atoll, January 2015 - September 2026, with a special look at
+the 2025 reopening of the PIHMNM 50-200 nm band. It also gives a first look at question 4 (Hawaiʻi
+longline fishing relative to the 2016 Papahānaumokuākea expansion).
+
+Effort inside the monuments is compared with effort in 10, 25 and 50 km buffer areas outside each
+monument unit, the rest of the US EEZs, other EEZs and the high seas of the WCPFC Convention Area.
+
+**Reopening window:** April 25 - August 8, 2025, from the NMFS letter to permit holders to the court order.
+
+## Analysis Steps
+
+1. **AIS positions.** Every position of drifting longliners and purse seiners in the WCPFC area is
+   extracted once from GFW pipeline 5 and cleaned as in emLab's ocean-ghg project:
+   - positions faster than twice the vessel's design speed are removed (AIS speed for gaps of up to 1 h,
+     otherwise the speed implied by the distance from the previous position)
+   - positions with no elapsed time are removed
+   - only good segments are kept, and positions from overlapping segments of the same MMSI are dropped
+   - positions on land are removed
+2. **Fishing.** A position is fishing when GFW classifies it as fishing (`nnet_score` = 1). Its hours (the
+   time since the vessel's previous position) are fishing hours. All other hours are presence: transits,
+   searching, drifting or time in port.
+3. **Areas.** Each position is placed in every analysis area that contains it, by its exact coordinates.
+4. **Aggregation.** Two tables are built in BigQuery from the positions:
+   - **effort by area:** hours, fishing hours and distance per vessel, area and month, plus the WCPFC total
+   - **effort grid:** hours and fishing hours per 0.1° cell, month, gear, flag group and monument area
+5. **Vessels** are counted as distinct MMSIs with fishing hours in the area and period.
+6. **Trips** behind the 2025 band hours come from the preliminary analysis (GFW port visits, matched to
+   the BigQuery vessels by MMSI), with the hours of each trip inside the band recomputed from BigQuery.
+
+| Metric | Definition |
+|:--|:--|
+| Fishing hours | Hours of positions classified as fishing |
+| Presence hours | Hours of all positions (fishing or not) |
+| Vessels | Distinct MMSIs with fishing hours in the area and period |
+| Share inside a monument | Fishing hours inside the monument / all US fishing hours in the WCPFC area |
+| Hours per day per cell | Fishing hours in a 0.1° cell / days in the period (maps) |
+
+: Metrics used in the results {#tbl-metrics}
+
+## Spatial Analysis {#sec-methods-spatial}
+
+- Areas never overlap within a layer (monument, buffer, EEZ, American Samoa sector, region), but do
+  across layers: a position in the Rose Atoll 10 km ring also counts in the American Samoa central sector,
+  the American Samoa EEZ and the US EEZs. Totals and shares are only computed within one layer.
+- "Other EEZs" (including other US EEZs such as Guam) is the WCPFC area minus the study US EEZs and the
+  high seas.
+- Maps aggregate fishing hours to 0.1° cells. Each cell is identified by its lower-left corner and drawn
+  centred on its middle. Cell coordinates are rounded before and after binning, so positions on a cell
+  edge go to the right cell and cells match exactly between tables.
+
+## Benchmark against the Preliminary Analysis {#sec-methods-benchmark}
+
+The preliminary analysis (November 2026) used GFW's public API: fishing hours on a 0.01° grid by flag
+and gear, each cell placed in the areas by its centre, and vessel counts from separate per-area vessel
+reports. Both analyses use GFW's pipeline 5 fishing model. To compare them, the same figures are drawn
+with the same functions, and the same numbers are computed with the same code from each analysis
+(@sec-appendix).
+
+## Important Caveats
+
+- **AIS undercounts activity:** not every vessel carries AIS, it can be switched off, and reception
+  varies. AIS coverage of US longliners is incomplete before March 2016 [@USCG2015].
+- **Fishing effort is modelled**, not observed [@Kroodsma2018; @Turner2025]. These data say nothing about
+  catch, revenue or species, and the report makes no such claims.
+- A port visit does not confirm a landing, and an encounter does not confirm a transshipment.
+- Presence hours include time in port and at anchor, and a position that follows a long AIS gap carries
+  the hours of the whole gap.

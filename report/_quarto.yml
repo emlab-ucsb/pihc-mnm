@@ -1,0 +1,35 @@
+project:
+  type: book
+  output-dir: ../docs/bq_gfw_analysis
+
+book:
+  title: "Fishing Activity in and around Pacific Marine National Monuments"
+  subtitle: "BigQuery replication of the preliminary analysis (benchmark)"
+  author: "Environmental Markets Lab (emLab), UC Santa Barbara, for the Pacific Islands Heritage Coalition"
+  date: last-modified
+  date-format: "[Last Updated on] MMMM DD, YYYY"
+  chapters:
+    - index.qmd
+    - data.qmd
+    - methods.qmd
+    - results.qmd
+    - discussion.qmd
+    - references.qmd
+  appendices:
+    - appendix.qmd
+
+bibliography: references.bib
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    fig-cap-location: bottom
+    tbl-cap-location: top
+execute:
+  echo: false
+  warning: false
+  message: false
+  cache: false
+editor: visual

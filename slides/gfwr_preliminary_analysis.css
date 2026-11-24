@@ -171,7 +171,7 @@
   justify-content: center; text-align: left; }
 .reveal .slides > section#title-slide::before { content: ""; position: absolute; top: -120px; left: -146px; width: 802px; height: 1140px; /* most of the map in view, with some overflow so the left side stays covered in any window */
   box-sizing: border-box;
-  background: url("../figures/gfwr_preliminary_analysis/slide00_title_map.png") no-repeat center center / cover; }
+  background: url("../figures/gfwr_preliminary_analysis/gfwr_slide00_title_map.png") no-repeat center center / cover; }
 .reveal #title-slide h1, .reveal #title-slide .subtitle, .reveal #title-slide .author { text-align: left !important; }
 .reveal #title-slide .title { white-space: nowrap !important; font-size: 43px !important; line-height: 1.15; margin: 0; }
 .reveal #title-slide .subtitle { font-size: 23px; margin-top: 22px; white-space: nowrap; }

@@ -1,0 +1,37 @@
+# Appendix {#sec-appendix}
+
+```{r}
+#| label: setup-appendix
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(c("benchmark_table"), store = report_store)
+```
+
+## Full Benchmark: BigQuery vs Preliminary Analysis
+
+```{r}
+#| label: tbl-benchmark-all
+#| tbl-cap: "All numbers quoted in the preliminary slides, computed with the same code from the preliminary analysis (GFW public API) and from the BigQuery data. Shares in % are of US fishing hours (both gears) in the WCPFC Convention Area. Vessels are distinct vessels with fishing hours: GFW vessel_ids in the preliminary analysis, MMSIs here (@sec-discussion)."
+knitr::kable(format_facts_table(benchmark_table), align = c("l", "r", "r", "r"), row.names = FALSE)
+```
+
+## Pipelines and Data
+
+| Step | Where |
+|:--|:--|
+| Boundaries | `r/01_boundaries.R` → `data/boundaries/` |
+| AIS positions (BigQuery) | `_targets_01_data_pull.R`, `sql/pihcmnm_ais_messages.sql` → `emlab-gcp.pihc_mnm.pihcmnm_ais_messages` |
+| Effort tables (BigQuery) | `sql/pihcmnm_effort_by_area.sql`, `sql/pihcmnm_effort_grid.sql` → `pihcmnm_effort_by_area`, `pihcmnm_effort_grid` |
+| Downloads, figures and this report | `_targets_02_report.R` → `data/bq_gfw_analysis/`, `figures/bq_gfw_analysis/`, `docs/bq_gfw_analysis/` |
+| Preliminary analysis | `_targets_00_gfwr_preliminary_analysis.R` → `figures/gfwr_preliminary_analysis/`, `slides/` |
+
+: Pipelines and outputs {#tbl-pipelines}
+
+## Working Environment
+
+```{r}
+#| label: session-info
+#| echo: true
+#| results: markup
+sessionInfo()
+```

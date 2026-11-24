@@ -6,3 +6,6 @@
   store: /home/emlab/projects/current-projects/pihc-mnm/data/_targets/01_data_pull
 main:
   inherits: 01_data_pull
+02_report:
+  script: _targets_02_report.R
+  store: /home/emlab/projects/current-projects/pihc-mnm/data/_targets/02_report
