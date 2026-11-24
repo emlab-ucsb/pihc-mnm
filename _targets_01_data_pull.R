@@ -46,6 +46,12 @@ list(
   tar_target(name = analysis_end, "2026-09-30"),
   # 2025 PIHMNM reopening window: NMFS letter to permit holders (Apr 25) to court order (Aug 8)
   tar_target(name = reopening_dates, c("2025-04-25", "2025-08-08")),
+  # Fishing = nnet_score above this (GFW publishes the score as 0 / 1, so any value in (0, 1) works)
+  tar_target(name = fishing_score_threshold, 0.5),
+  # Pings after an AIS gap longer than this (hours) are flagged: their hours cover the whole gap
+  tar_target(name = gap_hours, 12),
+  # Map grid cell size in degrees (as the preliminary maps and the ocean-ghg gridded queries)
+  tar_target(name = pixel_size, 0.1),
 
   # Zone parameters ----
   tar_target(name = buffer_rings_km, c(10, 25, 50)),
@@ -57,9 +63,13 @@ list(
   tar_target(name = mnm_new_file, "data/boundaries/mnm_new.gpkg", format = "file"),
   tar_target(name = eez_file, "data/boundaries/eez.gpkg", format = "file"),
   tar_target(name = high_seas_file, "data/boundaries/high_seas.gpkg", format = "file"),
-  tar_target(name = wcpfc_file, "data/boundaries/wcpfc.gpkg", format = "file"),
+  # No WCPFC polygon: the AIS pings are already limited to WCPFC (GFW region tag), so the zones
+  # need no REGION-OTHER (assigned by elimination). wcpfc.gpkg stays in data/ for maps only.
 
-  # Exclusive analysis zones (see build_zones() in r/functions.R) ----
+  # Analysis areas (see build_zones() in r/functions.R) ----
+  # 44 areas: monument (11), buffer (21), eez (7), as_sector (3), region (REGION-US, REGION-HS).
+  # Note: data/boundaries/zones.gpkg (45 areas, with REGION-OTHER) is the frozen input of the gfwr
+  # preliminary pipeline (_targets_00_...); it is no longer built here.
   tar_target(
     name = zones,
     build_zones(
@@ -67,7 +77,6 @@ list(
       mnm_new = sf::st_read(mnm_new_file, quiet = TRUE),
       eez = sf::st_read(eez_file, quiet = TRUE),
       high_seas = sf::st_read(high_seas_file, quiet = TRUE),
-      wcpfc = sf::st_read(wcpfc_file, quiet = TRUE),
       rings_km = buffer_rings_km,
       sliver_km2 = sliver_km2
     )
@@ -76,23 +85,21 @@ list(
   # Local copy in the repo (the source of the BigQuery table)
   tar_target(
     name = zones_file,
-    write_gpkg(zones, "data/boundaries/zones.gpkg", layer = "zones"),
+    write_gpkg(zones, "data/boundaries/zones_bq.gpkg", layer = "zones"),
     format = "file"
   ),
 
   # Upload to BigQuery as emlab-gcp.pihc_mnm.zones
-  # DISABLED for now (2026-11-24): the first BigQuery build is only the AIS ping table. Uncomment
-  # when we work on assigning pings to zones.
-  # tar_target(
-  #   name = zones_bq,
-  #   upload_sf_to_bq_geography(
-  #     x = sf::st_read(zones_file, quiet = TRUE),
-  #     bq_table_name = "zones",
-  #     bq_dataset = bq_dataset,
-  #     billing_project = billing_project,
-  #     bq_project = bq_project
-  #   )
-  # ),
+  tar_target(
+    name = zones_bq,
+    upload_sf_to_bq_geography(
+      x = sf::st_read(zones_file, quiet = TRUE),
+      bq_table_name = "zones",
+      bq_dataset = bq_dataset,
+      billing_project = billing_project,
+      bq_project = bq_project
+    )
+  ),
 
   # AIS pings (GFW pipe v5) ----
   # Cleaned ping-level messages of drifting longliners and purse seiners (any flag) inside WCPFC,
@@ -127,10 +134,69 @@ list(
       chunk_by = "year",
       resume = TRUE
     )
+  ),
+
+  # Aggregated effort (benchmark against the gfwr preliminary analysis, then Q1-Q4) ----
+  # One query each, saved as a table in BigQuery (as in the bwbs pipeline). They read only our ping
+  # table (~110-120 GB each) and join the pings to the zones on the fly, so they are cheap to
+  # rebuild: no "never" cue, they simply rebuild when their SQL, the zones, the parameters or the
+  # ping table change. Downloads come as separate targets.
+
+  # A. Effort by area: one row per vessel x area x month x reopening-dates flag (hours, fishing
+  #    hours, no-score and gap hours, distance), incl. the WCPFC total and REGION-OTHER. For time
+  #    series, shares and vessel counts.
+  tar_file_read(
+    name = pihcmnm_effort_by_area_bq,
+    command = "sql/pihcmnm_effort_by_area.sql",
+    read = run_gfw_query_and_save_table(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(
+          date_start = paste0("'", analysis_start, "'"),
+          date_end = paste0("'", analysis_end, "'"),
+          bq_project = bq_project,
+          bq_dataset = bq_dataset,
+          ais_messages_table = pihcmnm_ais_messages_bq$tableReference$tableId,
+          zones_table = zones_bq$tableReference$tableId,
+          fishing_score_threshold = fishing_score_threshold,
+          gap_hours = gap_hours,
+          reopening_start_md = format(as.Date(reopening_dates[1]), "%m-%d"),
+          reopening_end_md = format(as.Date(reopening_dates[2]), "%m-%d")
+        ),
+      bq_table_name = "pihcmnm_effort_by_area",
+      bq_dataset = bq_dataset,
+      billing_project = billing_project,
+      bq_project = bq_project
+    )
+  ),
+
+  # B. Effort grid: one row per grid cell x month x reopening-dates flag x vessel class x flag group
+  #    x monument area. For maps.
+  tar_file_read(
+    name = pihcmnm_effort_grid_bq,
+    command = "sql/pihcmnm_effort_grid.sql",
+    read = run_gfw_query_and_save_table(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(
+          date_start = paste0("'", analysis_start, "'"),
+          date_end = paste0("'", analysis_end, "'"),
+          bq_project = bq_project,
+          bq_dataset = bq_dataset,
+          ais_messages_table = pihcmnm_ais_messages_bq$tableReference$tableId,
+          zones_table = zones_bq$tableReference$tableId,
+          pixel_size = pixel_size,
+          fishing_score_threshold = fishing_score_threshold,
+          gap_hours = gap_hours,
+          reopening_start_md = format(as.Date(reopening_dates[1]), "%m-%d"),
+          reopening_end_md = format(as.Date(reopening_dates[2]), "%m-%d")
+        ),
+      bq_table_name = "pihcmnm_effort_grid",
+      bq_dataset = bq_dataset,
+      billing_project = billing_project,
+      bq_project = bq_project
+    )
   )
 
   # To add ----
-  # - GFW queries in sql/*.sql via tar_file_read(... run_gfw_query_and_save_table(...)),
-  #   joining points to zones with ST_COVERS(z.geometry, ST_GEOGPOINT(lon, lat)),
-  #   following _targets_01_bwbs_data_pull.R in emlab-ucsb/ocean-ghg-bwbs
+  # - Downloads of A (and subsets of B) for the benchmark figures.
+  # - seg_id -> vessel_id lookup, trips / port visits (pipe v5), ping-to-trip assignment, encounters.
 )

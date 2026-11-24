@@ -14,7 +14,8 @@ All geodata here is WGS84 (EPSG:4326), longitude -180/180, matching GFW data and
 | [boundaries/eez.gpkg](boundaries/eez.gpkg) | The 7 US Pacific EEZs around the monuments: Hawaiʻi (`HI`), American Samoa (`AS`), Johnston (`JO`), Jarvis (`JV`), Howland & Baker (`HB`), Palmyra/Kingman (`PK`), Wake (`WK`, overlapping claim with the Marshall Islands) (`type = "eez"`). Also the American Samoa EEZ split into 3 sectors (`type = "as_sector"`): North (Swains), Central (Tutuila, Manu'a), South-east (Rose Atoll), following the red lines on the map from B. Peck shared by PIHC on 2026-10-27. | [r/01_boundaries.R](../r/01_boundaries.R) | `eez_v12_us/` (Marine Regions World EEZ v12, CC BY 4.0) |
 | [boundaries/wcpfc.gpkg](boundaries/wcpfc.gpkg) | WCPFC Convention Area: 1 row (`rfb`, `name`, `area_km2`, `source_id`, `source`), stored as 2 parts split at ±180. East edge at 150°W north of 4°S and 130°W south of it. | [r/01_boundaries.R](../r/01_boundaries.R) | `wcpfc/` (FAO RFB areas of competence) |
 | [boundaries/high_seas.gpkg](boundaries/high_seas.gpkg) | High seas inside the WCPFC Convention Area: 1 row (`name`, `mrgid`, `area_km2`, `source_id`, `source`), 16 parts, ~47.4 million km². Its edges match the EEZ file exactly (same Marine Regions boundaries). | [r/01_boundaries.R](../r/01_boundaries.R) | `high_seas/` (Marine Regions High Seas v2, global, CC BY 4.0) |
-| [boundaries/zones.gpkg](boundaries/zones.gpkg) | **Analysis areas** (45 rows): one row per area we report on, in 5 layers (`monument`, `buffer`, `eez`, `as_sector`, `region`). Areas never overlap within a layer, but do across layers. Local copy of the BigQuery `zones` table. | targets: `zones_file` in [_targets_01_data_pull.R](../_targets_01_data_pull.R) (`build_zones()` in [r/functions.R](../r/functions.R)) | built from the files above |
+| [boundaries/zones_bq.gpkg](boundaries/zones_bq.gpkg) | **Analysis areas** (44 rows): one row per area we report on, in 5 layers (`monument`, `buffer`, `eez`, `as_sector`, `region`). Areas never overlap within a layer, but do across layers. No `REGION-OTHER` polygon (the AIS pings are already limited to WCPFC, so "other EEZs" is assigned by elimination). Local copy of the BigQuery `zones` table. | targets: `zones_file` in [_targets_01_data_pull.R](../_targets_01_data_pull.R) (`build_zones()` in [r/functions.R](../r/functions.R), without `wcpfc`) | `mnm_old`, `mnm_new`, `eez`, `high_seas` |
+| [boundaries/zones.gpkg](boundaries/zones.gpkg) | **Frozen** analysis areas of the gfwr preliminary analysis (45 rows: the 44 above plus `REGION-OTHER`, built with the WCPFC polygon). Read by [_targets_00_gfwr_preliminary_analysis.R](../_targets_00_gfwr_preliminary_analysis.R). No longer rebuilt. | was `zones_file` in pipeline 01 (until 2026-11-24) | the files above + `wcpfc` |
 
 ### Boundary file columns
 
@@ -45,7 +46,7 @@ All geodata here is WGS84 (EPSG:4326), longitude -180/180, matching GFW data and
 
 Note: Papahānaumokuākea (2016, in `mnm_new.gpkg`) and the Hawaiʻi EEZ cross the antimeridian and are stored as 2 parts split at ±180.
 
-### Analysis areas (`zones.gpkg`)
+### Analysis areas (`zones_bq.gpkg`, and the frozen `zones.gpkg`)
 
 | layer | rows | each row is |
 |---|---|---|
@@ -53,7 +54,7 @@ Note: Papahānaumokuākea (2016, in `mnm_new.gpkg`) and the Hawaiʻi EEZ cross t
 | `buffer` | 21 | a 0–10 / 10–25 / 25–50 km ring outside a unit's current outer boundary |
 | `eez` | 7 | a **whole** US Pacific EEZ (`HI`, `AS`, `JO`, `JV`, `HB`, `PK`, `WK`), monuments and rings inside included |
 | `as_sector` | 3 | a **whole** American Samoa sector (`N`, `C`, `SE`), including any monument or ring parts inside it |
-| `region` | 3 | the study's US EEZs / high seas / other EEZs (incl. other US EEZs such as Guam and CNMI, and land), together covering the WCPFC area |
+| `region` | 2 (`zones_bq.gpkg`) / 3 (`zones.gpkg`) | the study's US EEZs / high seas / other EEZs (incl. other US EEZs such as Guam and CNMI, and land), together covering the WCPFC area. `zones_bq.gpkg` has no `REGION-OTHER` polygon: in BigQuery, pings in neither `REGION-US` nor `REGION-HS` are `REGION-OTHER` |
 
 **Rule:** a fishing record counts in every area it falls in (e.g. a point in the Rose Atoll 10 km ring is in `RAMNM-RA-buf10`, `AS-C`, `EEZ-AS` and `REGION-US`). Totals per area are always complete; **only add up or take shares among areas of the same layer.**
 
@@ -75,4 +76,7 @@ Uploaded by [_targets_01_data_pull.R](../_targets_01_data_pull.R) to `emlab-gcp.
 
 | Table | 1 row = … | Built from |
 |---|---|---|
-| `zones` | one analysis area (see layers above) | `boundaries/zones.gpkg` |
+| `zones` | one analysis area (see layers above) | `boundaries/zones_bq.gpkg` |
+| `pihcmnm_ais_messages` | one cleaned AIS ping (drifting longliners and purse seiners, WCPFC, 2015 - Sep 2026) | `sql/pihcmnm_ais_messages.sql` |
+| `pihcmnm_effort_by_area` | one vessel x area x month x reopening-dates flag: hours, fishing / no-score / gap hours, distance (incl. the `WCPFC` total and `REGION-OTHER`) | `sql/pihcmnm_effort_by_area.sql` |
+| `pihcmnm_effort_grid` | one 0.1° cell x month x reopening-dates flag x vessel class x flag group x monument area: hours, fishing / no-score / gap hours, vessels | `sql/pihcmnm_effort_grid.sql` |

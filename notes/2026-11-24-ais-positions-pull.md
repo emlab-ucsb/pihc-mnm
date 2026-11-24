@@ -11,6 +11,29 @@ Every query that reads the table must define fishing itself:
 IFNULL(nnet_score > {fishing_score_threshold}, FALSE) AS is_fishing   -- threshold = 0.5
 ```
 
+- **`nnet_score` is binary in GFW's published messages: 0, 1 or NULL, never in between** (checked
+  2026-11-24: 5% block sample of our table, and one full day of `pipe_ais_v4_published.messages`,
+  2025-05-01, all vessels: 0 = 77.7%, 1 = 18.0%, NULL = 4.3%, 0 pings strictly between 0 and 1).
+  GFW publishes the score already classified, not the model's probability, so the threshold value
+  does not matter and score bands / quantiles are not possible. Documented in GFW's BigQuery column
+  descriptions (pipe v5 and v3 `messages`): "neural net score. The score is 1 if the neural net
+  thinks this is a fishing position"; `segs_activity.fishing_hours`: "Sum of hours for positions
+  where nnet_score > 0.5". In our table: drifting longlines
+  56% of hours fishing, purse seines ~26%, NULL on 1.5% of pings.
+- Online references:
+  - GFW, "Version 5 Data Pipeline Release" (released 2026-10-21, v4 kept as static until Apr 2027):
+    https://globalfishingwatch.org/platform-update/version-5-data-pipeline-release/ . Fishing model
+    "more precise and more conservative" (fewer false positives in ports/transits, some false
+    negatives), plus a random-forest secondary classifier that labels as fishing many positions in
+    poor-reception areas that had no score before. AIS fishing hours v5 vs v4, same gear class:
+    drifting longlines +2.5% (setting better identified), tuna purse seines +21%.
+  - GFW apparent fishing effort methods: https://globalfishingwatch.org/dataset-and-code-fishing-activity/
+    (time since the previous position counts as fishing if the model says fishing at that position).
+  - Welch et al. 2025, ICES J. Mar. Sci., "Clarifying uses and misuses of Global Fishing Watch fishing
+    data": https://academic.oup.com/icesjms/article/82/9/fsaf167/8264405 (caveats for the report).
+  - The gfwr preliminary run (2026-11-17/18) used `public-global-fishing-effort:latest` and
+    `public-global-vessel-identity:v5.0`, after the v5 release, so it most likely used the same v5
+    fishing model as our BigQuery table.
 - 0.5 is the GFW / ocean-ghg threshold. Keep it as one parameter (a targets value passed to the
   SQL templates) so it can change in one place without re-pulling.
 - `nnet_score` can be NULL. `NULL > 0.5` is NULL, not FALSE: wrap it in `IFNULL(..., FALSE)` (or

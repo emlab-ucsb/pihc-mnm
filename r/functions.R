@@ -42,7 +42,8 @@ bq_dry_run_check <- function(sql, billing_project, max_gb = 10) {
 
 # ---- BigQuery: run a query into a table -------------------------------------
 
-# Runs `sql` (after a dry-run check) and saves the result to bq_project.bq_dataset.bq_table_name.
+# Runs `sql` and saves the result to bq_project.bq_dataset.bq_table_name (as in the bwbs pipeline).
+# The dry-run estimate is logged first; no cost cap (final pipeline runs are launched deliberately).
 # Returns the table metadata so targets can detect changes.
 run_gfw_query_and_save_table <- function(
   sql,
@@ -50,10 +51,9 @@ run_gfw_query_and_save_table <- function(
   bq_dataset,
   billing_project,
   bq_project,
-  write_disposition = "WRITE_TRUNCATE",
-  max_gb = 10
+  write_disposition = "WRITE_TRUNCATE"
 ) {
-  bq_dry_run_check(sql, billing_project, max_gb = max_gb)
+  bq_dry_run_check(sql, billing_project, max_gb = Inf)
 
   bq_table <- bigrquery::bq_table(
     project = bq_project,
@@ -280,13 +280,16 @@ download_bq_table_to_csv <- function(table_meta, bq_project, bq_dataset, path) {
 #              neighbouring units don't overlap (smaller rings first) and never overlap a monument
 #   eez        whole US Pacific EEZs (monuments and rings inside them included)
 #   as_sector  whole American Samoa EEZ sectors (N, C, SE)
-#   region     the study's US EEZs / high seas / other EEZs, together covering the WCPFC area
+#   region     the study's US EEZs / high seas / other EEZs, together covering the WCPFC area.
+#              Without `wcpfc` (wcpfc = NULL, used for the BigQuery zones): only US EEZs and high
+#              seas. "Other EEZs" is then assigned by elimination, since every AIS ping is already
+#              inside WCPFC (GFW region tag), and the WCPFC coverage check is skipped.
 #
 # Island holes are filled (land is ~27 km2 in total; avoids near-shore positions falling into gaps).
 # Expansion pieces smaller than `sliver_km2` (boundary mismatches between sources) join the core.
 # Geometry operations are planar in lon/lat (all layers split at +/-180 consistently); buffers are
 # geodesic (local azimuthal equidistant projection per unit); areas use an equal-area projection.
-build_zones <- function(mnm_old, mnm_new, eez, high_seas, wcpfc,
+build_zones <- function(mnm_old, mnm_new, eez, high_seas, wcpfc = NULL,
                         rings_km = c(10, 25, 50), sliver_km2 = 100) {
   pl <- function(x) suppressWarnings(suppressMessages(x))
   old_s2 <- sf::sf_use_s2(FALSE)
@@ -388,15 +391,19 @@ build_zones <- function(mnm_old, mnm_new, eez, high_seas, wcpfc,
   # Layer: region (US EEZs / high seas / other EEZs, covering WCPFC) --------------
   us <- union_all(lapply(eez_rows, sf::st_geometry))
   hs <- polys(pl(sf::st_difference(geom(high_seas), us)))
-  other <- polys(pl(sf::st_difference(geom(wcpfc), pl(sf::st_union(c(us, as_mp(hs)))))))
   region_rows <- list(
     area_row(area_id = "REGION-US", layer = "region", area_type = "us_eez",
              name = "US Pacific EEZs (study)", g = us),
     area_row(area_id = "REGION-HS", layer = "region", area_type = "high_seas",
-             name = "High seas (WCPFC)", g = hs),
-    area_row(area_id = "REGION-OTHER", layer = "region", area_type = "other_eez",
-             name = "Other EEZs (WCPFC; incl. other US EEZs e.g. Guam, CNMI, and land)", g = other)
+             name = "High seas (WCPFC)", g = hs)
   )
+  if (!is.null(wcpfc)) {
+    other <- polys(pl(sf::st_difference(geom(wcpfc), pl(sf::st_union(c(us, as_mp(hs)))))))
+    region_rows[[3]] <- area_row(
+      area_id = "REGION-OTHER", layer = "region", area_type = "other_eez",
+      name = "Other EEZs (WCPFC; incl. other US EEZs e.g. Guam, CNMI, and land)", g = other
+    )
+  }
 
   areas <- dplyr::bind_rows(c(mon, ring, eez_rows, sector_rows, region_rows))
   areas <- sf::st_sf(areas, sf_column_name = "geometry")
@@ -406,7 +413,7 @@ build_zones <- function(mnm_old, mnm_new, eez, high_seas, wcpfc,
   areas <- dplyr::relocate(areas, area_km2, gfwr_resolution, .before = geometry)
 
   # Checks: unique ids; no overlaps within a layer; buffers never overlap monuments;
-  # the region layer covers the WCPFC area
+  # the region layer covers the WCPFC area (only when wcpfc is given)
   stopifnot(!anyDuplicated(areas$area_id))
   for (ly in unique(areas$layer)) {
     a <- areas[areas$layer == ly, ]
@@ -415,8 +422,10 @@ build_zones <- function(mnm_old, mnm_new, eez, high_seas, wcpfc,
   }
   mb <- areas[areas$layer %in% c("monument", "buffer"), ]
   stopifnot(abs(sum(mb$area_km2) - area_km2(pl(sf::st_union(sf::st_geometry(mb))))) / sum(mb$area_km2) < 1e-4)
-  reg <- sum(areas$area_km2[areas$layer == "region"])
-  stopifnot(abs(reg - area_km2(geom(wcpfc))) / reg < 1e-3)
+  if (!is.null(wcpfc)) {
+    reg <- sum(areas$area_km2[areas$layer == "region"])
+    stopifnot(abs(reg - area_km2(geom(wcpfc))) / reg < 1e-3)
+  }
 
   areas
 }
