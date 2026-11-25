@@ -8,6 +8,24 @@
 # the preliminary 0.01 deg cache) and the daily chart of the reopened band (it read daily API reports).
 # This file is NOT sourced by pipeline 00, so nothing here affects the preliminary pipeline.
 
+# Map extent and name of Wake (the preliminary figures had no Wake map: no US fishing there). Added here
+# so pipeline 00 (which does not source this file) is unaffected. Guarded because the report chapters
+# source this file without functions_figures_gg.R.
+if (exists("gg_unit_ext")) gg_unit_ext$WK <- list(x = c(162.5, 171.5), y = c(15, 23.5))
+if (exists("gg_unit_name")) gg_unit_name[["WK"]] <- "Wake"
+
+# Map extents of the monument units as a BigQuery array of STRUCT(code, xmin, xmax, ymin, ymax), for
+# sql/report_transit_grid_us.sql. Extents crossing the antimeridian (lon < -180) are split in two.
+report_extents_sql <- function(ext = gg_unit_ext, pad = 0.2) {
+  rows <- unlist(lapply(names(ext), function(k) {
+    x <- ext[[k]]$x + c(-pad, pad); y <- ext[[k]]$y + c(-pad, pad)
+    parts <- if (x[1] < -180) list(c(x[1] + 360, 180), c(-180, x[2])) else list(x)
+    vapply(parts, function(p) sprintf("STRUCT('%s' AS code, %.2f AS xmin, %.2f AS xmax, %.2f AS ymin, %.2f AS ymax)",
+                                      k, p[1], p[2], y[1], y[2]), character(1))
+  }))
+  paste0("[", paste(rows, collapse = ", "), "]")
+}
+
 # ---- Downloads ----------------------------------------------------------------------
 
 # Last-modified time of a BigQuery table (free metadata call). Downloads depend on it, so they run
@@ -43,6 +61,52 @@ read_band_daily_csv <- function(path) {
   readr::read_csv(path, show_col_types = FALSE, col_types = readr::cols(
     ssvid = "c", area_id = "c", date = "D", fishing_hours = "d", hours = "d"
   ))
+}
+
+# MMSIs of the downloaded tables (CSV paths) as a BigQuery array literal, for sql/report_vessel_identity.sql
+report_ssvid_list_sql <- function(paths) {
+  ids <- sort(unique(unlist(lapply(paths, function(p) {
+    readr::read_csv(p, show_col_types = FALSE, col_types = readr::cols(.default = "c"))$ssvid
+  }))))
+  ids <- ids[grepl("^[0-9]+$", ids)]
+  paste0("[", paste0("'", ids, "'", collapse = ", "), "]")
+}
+
+read_vessel_identity_csv <- function(path) {
+  readr::read_csv(path, show_col_types = FALSE, col_types = readr::cols(
+    ssvid = "c", vessel_record_id = "c", shipname = "c", n_shipname = "c", n_callsign = "c", imo = "c",
+    flag = "c", first_timestamp = "T", last_timestamp = "T", geartype = "c", source_code = "c",
+    is_fishing = "l", is_carrier = "l", multi_identity = "l", timestamp_overlap = "l", .default = "d"
+  ))
+}
+
+# Registry identity of each row, matched by MMSI AND time: the identity_core period of the same ssvid
+# whose first_timestamp - last_timestamp contains the row's time (`time_col`; `check_col`, e.g. the last
+# ping, is checked too). Adds reg_* columns and identity_match:
+#   "matched"  one identity covers the time;  "overlap"  several identities of the MMSI cover it (all
+#   names listed, separated by " / ");  "no registry match"  no identity of the MMSI covers the time.
+match_identity_by_time <- function(rows, ident, time_col, check_col = NULL) {
+  rows$..i <- seq_len(nrow(rows))
+  cand <- dplyr::inner_join(rows[, c("..i", "ssvid", time_col, check_col)], ident, by = "ssvid",
+                            relationship = "many-to-many")
+  t <- cand[[time_col]]
+  cand <- cand[t >= cand$first_timestamp & t <= cand$last_timestamp, ]
+  if (!is.null(check_col)) cand$check_covered <- cand[[check_col]] <= cand$last_timestamp
+  paste_u <- function(x) { x <- unique(x[!is.na(x)]); if (length(x)) paste(x, collapse = " / ") else NA_character_ }
+  agg <- cand |>
+    dplyr::group_by(..i) |>
+    dplyr::summarise(n_identities = dplyr::n_distinct(vessel_record_id, shipname, imo),
+                     reg_shipname = paste_u(shipname), reg_callsign = paste_u(n_callsign), reg_imo = paste_u(imo),
+                     reg_flag = paste_u(flag), reg_vessel_record_id = paste_u(vessel_record_id),
+                     reg_sources = paste_u(source_code),
+                     last_time_covered = if (is.null(check_col)) NA else all(check_covered),
+                     .groups = "drop")
+  out <- dplyr::left_join(rows, agg, by = "..i")
+  out$identity_match <- dplyr::case_when(is.na(out$n_identities) ~ "no registry match",
+                                         out$n_identities > 1 ~ "overlap", TRUE ~ "matched")
+  out$n_identities[is.na(out$n_identities)] <- 0L
+  out$..i <- NULL
+  out
 }
 
 # ---- BigQuery tables -> the preliminary analysis objects ---------------------------------
@@ -422,4 +486,246 @@ facts_table <- function(prelim, bq, labels) {
   d$bq <- sapply(d$key, function(k) num(bq[[k]]))
   d$diff <- d$bq - d$prelim
   d
+}
+
+# ---- Identity, monument fishing and transit tables ------------------------------------------
+
+# Final identifiers after match_identity_by_time(): the registry identity at that time when there is
+# one (first record if several), else the AIS-broadcast name / callsign / IMO from GFW's vessel summary.
+# Keeps the AIS name (ais_shipname), name_source ("registry" / "AIS") and, when several registry
+# records cover the time, the other records in identity_notes.
+finalize_identity <- function(d) {
+  first_of <- function(x) sub(" / .*$", "", x)
+  reg <- d$identity_match != "no registry match"
+  dplyr::mutate(d,
+    ais_shipname = shipname,
+    shipname = ifelse(reg, first_of(reg_shipname), shipname),
+    imo = ifelse(reg & !is.na(reg_imo), first_of(reg_imo), imo),
+    callsign = ifelse(reg & !is.na(reg_callsign), first_of(reg_callsign), callsign),
+    flag = ifelse(reg, first_of(reg_flag), "USA"),
+    name_source = ifelse(reg, "registry", ifelse(is.na(ais_shipname), NA, "AIS")),
+    identity_notes = ifelse(identity_match == "overlap", paste("Registry records:", reg_shipname), NA_character_)
+  )
+}
+
+read_monument_fishing_csv <- function(path) {
+  readr::read_csv(path, show_col_types = FALSE, col_types = readr::cols(
+    ssvid = "c", vessel_id = "c", shipname = "c", callsign = "c", imo = "c", trip_id = "c",
+    first_fishing_ping = "T", last_fishing_ping = "T", departure_time = "T", arrival_time = "T",
+    .default = readr::col_guess()))
+}
+read_transits_csv <- function(path) {
+  readr::read_csv(path, show_col_types = FALSE, col_types = readr::cols(
+    ssvid = "c", vessel_id = "c", shipname = "c", callsign = "c", imo = "c", trip_id = "c",
+    first_ping = "T", last_ping = "T", departure_time = "T", arrival_time = "T", .default = readr::col_guess()))
+}
+
+# Monument fishing rows with final identifiers and, for the same vessel, area and trip, the non-fishing
+# (transit) time inside the area from the transit table
+build_monument_fishing <- function(fishing, transits, ident) {
+  f <- finalize_identity(match_identity_by_time(fishing, ident, "first_fishing_ping", "last_fishing_ping"))
+  tr <- transits |>
+    dplyr::group_by(ssvid, area_id, trip_id) |>
+    dplyr::summarise(transit_hours_inside = sum(hours), transit_km_inside = 1.852 * sum(distance_nm),
+                     transit_hours_moving_inside = sum(hours_moving), .groups = "drop")
+  dplyr::left_join(f, tr, by = c("ssvid", "area_id", "trip_id")) |>
+    dplyr::mutate(dplyr::across(dplyr::starts_with("transit_"), ~ dplyr::coalesce(.x, 0)))
+}
+
+build_transits <- function(transits, ident) {
+  finalize_identity(match_identity_by_time(transits, ident, "first_ping", "last_ping"))
+}
+
+# Unit code (JO, JV, WK, HB, PK, RA, PM) and readable zone of each monument / buffer area
+report_unit_areas <- function(areas_all) {
+  a <- sf::st_drop_geometry(areas_all)
+  a <- a[a$layer %in% c("monument", "buffer"), c("area_id", "layer", "area_type", "monument", "site_code", "area_km2")]
+  a$zone <- dplyr::case_when(
+    a$area_type == "core" & a$monument == "PIHMNM" ~ "Monument 0-50 nm (2009)",
+    a$area_type == "expansion" & a$monument == "PIHMNM" ~ "Monument 50-200 nm band (2014)",
+    a$area_type == "core" & a$monument == "PMNM" ~ "Monument (2006)",
+    a$area_type == "expansion" & a$monument == "PMNM" ~ "Monument 2016 expansion",
+    a$area_type == "core" ~ "Monument",
+    a$area_type == "buffer_00_10km" ~ "0-10 km",
+    a$area_type == "buffer_10_25km" ~ "10-25 km",
+    a$area_type == "buffer_25_50km" ~ "25-50 km")
+  a
+}
+
+# Monument fishing table for one unit, formatted for the report
+report_fishing_table <- function(mf, unit_areas, code, status) {
+  ids <- unit_areas$area_id[unit_areas$site_code == code]
+  d <- mf[mf$area_id %in% ids & mf$area_status == status, ]
+  if (!nrow(d)) return(NULL)
+  zone <- stats::setNames(unit_areas$zone, unit_areas$area_id)
+  fmt_t <- function(x) ifelse(is.na(x), "", format(x, "%Y-%m-%d %H:%M", tz = "UTC"))
+  port <- function(p, iso) ifelse(is.na(p), "", paste0(tools::toTitleCase(tolower(p)), " (", iso, ")"))
+  d <- d[order(d$first_fishing_ping), ]
+  data.frame(
+    Area = unname(zone[d$area_id]),
+    Vessel = ifelse(is.na(d$shipname), "(unknown)", d$shipname),
+    MMSI = d$ssvid, IMO = ifelse(is.na(d$imo), "", d$imo),
+    Gear = unname(gg_gear[gear_group(d$vessel_class)]),
+    `First fishing ping (UTC)` = fmt_t(d$first_fishing_ping), `Last fishing ping (UTC)` = fmt_t(d$last_fishing_ping),
+    `Span (h)` = round(d$span_hours, 1), `Fishing h` = round(d$fishing_hours, 1),
+    `Transit h inside` = round(d$transit_hours_inside, 1),
+    Departure = paste(port(d$departure_port, d$departure_iso3), fmt_t(d$departure_time)),
+    Arrival = paste(port(d$arrival_port, d$arrival_iso3), fmt_t(d$arrival_time)),
+    check.names = FALSE)
+}
+
+# Transit summary for one unit: per monument part and buffer ring, 2015 - Sep 2026
+report_transit_summary <- function(tr, unit_areas, code) {
+  ua <- unit_areas[unit_areas$site_code == code, ]
+  d <- tr[tr$area_id %in% ua$area_id, ]
+  if (!nrow(d)) return(NULL)
+  s <- d |>
+    dplyr::group_by(area_id) |>
+    dplyr::summarise(hours = sum(hours), hours_moving = sum(hours_moving), km = 1.852 * sum(distance_nm),
+                     km_moving = 1.852 * sum(distance_nm_moving), vessels = dplyr::n_distinct(ssvid),
+                     trips = dplyr::n_distinct(trip_id), .groups = "drop") |>
+    dplyr::left_join(ua[, c("area_id", "zone")], by = "area_id")
+  ord <- c("Monument 0-50 nm (2009)", "Monument 50-200 nm band (2014)", "Monument (2006)", "Monument 2016 expansion",
+           "Monument", "0-10 km", "10-25 km", "25-50 km")
+  s <- s[order(match(s$zone, ord)), ]
+  data.frame(Area = s$zone, `Non-fishing hours` = round(s$hours), `Of which moving > 4 kn` = round(s$hours_moving),
+             `Distance (km)` = round(s$km), `Mean speed moving (kn)` = round(s$km_moving / 1.852 / pmax(s$hours_moving, 1e-9), 1),
+             Vessels = s$vessels, Trips = s$trips, check.names = FALSE)
+}
+
+# Most frequent departure -> arrival port pairs of the trips transiting a unit's monument areas
+report_transit_routes <- function(tr, unit_areas, code, n = 5) {
+  ids <- unit_areas$area_id[unit_areas$site_code == code & unit_areas$layer == "monument"]
+  d <- unique(tr[tr$area_id %in% ids, c("trip_id", "departure_port", "departure_iso3", "arrival_port", "arrival_iso3")])
+  if (!nrow(d)) return(NULL)
+  p <- function(x, iso) paste0(tools::toTitleCase(tolower(x)), " (", iso, ")")
+  r <- as.data.frame(table(Route = paste(p(d$departure_port, d$departure_iso3), "→", p(d$arrival_port, d$arrival_iso3))))
+  r <- r[order(-r$Freq), ][seq_len(min(n, nrow(r))), ]
+  names(r)[2] <- "Trips"
+  r
+}
+
+# ---- Figures for the new subsections ----------------------------------------------------
+
+# Fishing hours per 1,000 km2 per year inside a monument unit and in its 0-10 / 10-25 / 25-50 km buffer
+# rings (hours in the area / area of the area), by gear. Shows whether effort concentrates at the line.
+fig_bq_buffer_density <- function(hours, unit_areas, code, path) {
+  ua <- unit_areas[unit_areas$site_code == code, ]
+  h <- dplyr::filter(hours, period_type == "year", area_id %in% ua$area_id) |>
+    dplyr::mutate(gear = gear_group(geartype)) |>
+    dplyr::group_by(area_id, year, gear) |>
+    dplyr::summarise(hours = sum(fishing_hours), .groups = "drop") |>
+    dplyr::mutate(area_id = as.character(area_id), year = as.integer(year), gear = as.character(gear))
+  gears <- intersect(names(gg_gear), unique(h$gear)); if (!length(gears)) gears <- "longline"
+  grid <- expand.grid(area_id = ua$area_id, year = 2015:2026, gear = gears, stringsAsFactors = FALSE)
+  d <- dplyr::left_join(grid, h, by = c("area_id", "year", "gear")) |>
+    dplyr::mutate(hours = dplyr::coalesce(hours, 0)) |>
+    dplyr::left_join(ua[, c("area_id", "zone", "area_km2")], by = "area_id") |>
+    dplyr::mutate(density = 1000 * hours / area_km2, gear = factor(gg_gear[gear], levels = gg_gear))
+  zones <- c("Monument 0-50 nm (2009)", "Monument 50-200 nm band (2014)", "Monument (2006)", "Monument 2016 expansion",
+             "Monument", "0-10 km", "10-25 km", "25-50 km")
+  cols <- c(`Monument 0-50 nm (2009)` = "#7f1d14", `Monument 50-200 nm band (2014)` = gg_col$mon,
+            `Monument (2006)` = "#7f1d14", `Monument 2016 expansion` = gg_col$mon, Monument = gg_col$mon, gg_rings)
+  d$zone <- factor(d$zone, levels = intersect(zones, unique(d$zone)))
+  title <- sprintf("%s: fishing hours per 1,000 km² inside the monument and its buffer areas", gg_unit_name[[code]])
+  p <- ggplot2::ggplot(d, ggplot2::aes(year, density, colour = zone)) +
+    ggplot2::geom_line(linewidth = 0.9) + ggplot2::geom_point(size = 1.8) +
+    ggplot2::facet_wrap(~gear, ncol = 1, scales = "free_y", drop = TRUE) +
+    ggplot2::scale_colour_manual(values = cols[levels(d$zone)], name = NULL) +
+    ggplot2::scale_x_continuous(breaks = 2015:2026, labels = function(x) gg_year_labels(as.character(x))) +
+    ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0.02, 0.08))) +
+    ggplot2::labs(title = title, subtitle = "US fishing hours in each area / its area (km²), per year. Buffer areas: rings outside the monument boundary",
+                  x = NULL, y = "Hours per 1,000 km²") +
+    gg_theme(12) + ggplot2::theme(legend.position = "bottom", panel.grid.minor = ggplot2::element_blank())
+  if (sum(d$hours) == 0) p <- p + ggplot2::annotate("text", x = 2020.5, y = 0.5, label = "No US fishing in these areas, 2015 - Sep 2026", size = 5, colour = gg_col$ink2)
+  gg_save(p, path, 10, 3.2 + 2.4 * length(unique(d$gear)), dpi = 180, note = TRUE)
+}
+
+# US non-fishing (transit) hours per 0.1 deg cell around a monument unit, 2015 - Sep 2026
+fig_bq_transit_map <- function(grid, areas_all, wcpfc, high_seas, land, code, path) {
+  crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
+  e0 <- gg_unit_ext[[code]]
+  m <- grid |> dplyr::group_by(lon = lon_bin, lat = lat_bin) |> dplyr::summarise(h = sum(hours), .groups = "drop")
+  lon <- ifelse(m$lon > 0 & e0$x[1] < -179, m$lon - 360, m$lon)
+  m$lon <- lon
+  m <- m[m$lon >= e0$x[1] - 0.1 & m$lon <= e0$x[2] & m$lat >= e0$y[1] - 0.1 & m$lat <= e0$y[2] & m$h > 0, ]
+  br <- c(0, 1, 2.5, 5, 10, 25, 50, Inf); labs <- c("<1", "1-2.5", "2.5-5", "5-10", "10-25", "25-50", "50+")
+  cells <- gg_cells(m, 0.1, crs, 1); cells$k <- gg_cut(cells$v, br, labs)
+  purples <- c("#efe6f5", "#d8c3e6", "#bd9bd3", "#9e72bd", "#7f4ea3", "#5f3184", "#3d1a5c")
+  p <- gg_unit_map(cells, L, code, crs, fill_title = "US non-fishing hours per 0.1° cell, 2015 - Sep 2026",
+                   fill_labs = labs, fill_values = purples, fill_nrow = 1, line_nrow = 2) +
+    ggplot2::labs(title = sprintf("%s: US non-fishing presence (transits)", gg_unit_name[[code]]),
+                  subtitle = "Positions not classified as fishing, inside a trip (not in port), excluding positions after AIS gaps > 12 h") +
+    ggplot2::theme(legend.position = "bottom")
+  gg_save(p, path, 8.6, 8.2, dpi = 200, trim = TRUE)
+}
+
+# Where a fleet fishes, one map per gear (stacked), with the preliminary fleet-map styling. Separate maps
+# so neither gear hides the other (e.g. the large non-US purse seine fleet under the longline layer).
+fig_bq_fleet_map <- function(gear_bins, areas_all, wcpfc, high_seas, land, path, title, subtitle) {
+  crs <- gg_crs(0, -150)
+  L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
+  ext <- gg_ext(c(98, -128), c(-55, 52), crs)
+  cs <- gg_cell_size(0.1, crs, pad = 1)
+  gear_ramp <- function(col) grDevices::colorRampPalette(c("#f2f2f2", col, "#101010"))(11)[2:8]
+  one <- function(g, col, label, show_lines) {
+    x <- gg_clip_cells(dplyr::filter(gear_bins, gear == g), wcpfc)
+    x <- gg_cells(x, 0.1, crs, 1); x$k <- gg_cut(x$v, gg_tot_br, gg_tot_labs)
+    ggplot2::ggplot() +
+      ggplot2::geom_tile(data = x, ggplot2::aes(x, y, fill = k), width = cs[1], height = cs[2]) +
+      ggplot2::scale_fill_manual(values = stats::setNames(gear_ramp(col), gg_tot_labs), drop = TRUE,
+                                 guide = ggplot2::guide_legend(title = paste(label, "fishing hours per 0.1° cell"), nrow = 1,
+                                                               title.position = "top", order = 1)) +
+      gg_lines(L, ext, 0.6, wcpfc = TRUE, mon_names = FALSE) +
+      ggplot2::guides(colour = if (show_lines) ggplot2::guide_legend(nrow = 1, order = 9, override.aes = list(linewidth = 0.8)) else "none") +
+      ggplot2::scale_x_continuous(breaks = c(100, 120, 140, 160, 180, -160, -140)) +
+      ggplot2::coord_sf(crs = crs, xlim = ext$x, ylim = ext$y, expand = FALSE) +
+      ggplot2::labs(title = label, x = NULL, y = NULL) +
+      gg_theme(13) + ggplot2::theme(legend.position = "bottom", legend.box = "vertical", legend.box.just = "left",
+                                    legend.justification = "left", legend.key.spacing.x = grid::unit(8, "pt"))
+  }
+  p <- patchwork::wrap_plots(one("longline", gg_col$ll, "Drifting longline", FALSE),
+                             one("purse_seine", gg_col$ps, "Tuna purse seine", TRUE), ncol = 1) +
+    patchwork::plot_annotation(title = title, subtitle = subtitle,
+                               theme = ggplot2::theme(plot.title = ggplot2::element_text(face = "bold", size = 17),
+                                                      plot.subtitle = ggplot2::element_text(size = 13, colour = gg_col$ink2)))
+  gg_save(p, path, 9, 15.5, dpi = 180, trim = TRUE)
+}
+
+# Per monument unit: fishing tables (closed / open), transit summary and main routes, plus a few numbers
+# for the text. One list per unit code, read by the report chapters.
+build_unit_tables <- function(mf, tr, unit_areas, codes = c("JO", "JV", "WK", "HB", "PK", "RA", "PM")) {
+  stats::setNames(lapply(codes, function(code) {
+    ids <- unit_areas$area_id[unit_areas$site_code == code]
+    mon <- unit_areas$area_id[unit_areas$site_code == code & unit_areas$layer == "monument"]
+    f <- mf[mf$area_id %in% ids, ]
+    tm <- tr[tr$area_id %in% mon, ]
+    list(
+      closed = report_fishing_table(mf, unit_areas, code, "closed"),
+      open = report_fishing_table(mf, unit_areas, code, "open"),
+      transit = report_transit_summary(tr, unit_areas, code),
+      routes = report_transit_routes(tr, unit_areas, code),
+      n = list(
+        closed_rows = sum(f$area_status == "closed"), closed_vessels = dplyr::n_distinct(f$ssvid[f$area_status == "closed"]),
+        closed_hours = sum(f$fishing_hours[f$area_status == "closed"]),
+        open_rows = sum(f$area_status == "open"), open_vessels = dplyr::n_distinct(f$ssvid[f$area_status == "open"]),
+        open_hours = sum(f$fishing_hours[f$area_status == "open"]),
+        transit_hours = sum(tm$hours), transit_moving = sum(tm$hours_moving), transit_vessels = dplyr::n_distinct(tm$ssvid),
+        transit_trips = dplyr::n_distinct(tm$trip_id), transit_km = 1.852 * sum(tm$distance_nm)
+      )
+    )
+  }), codes)
+}
+
+# Full monument fishing table (all units, open and closed), for the appendix
+report_fishing_table_all <- function(mf, unit_areas) {
+  out <- lapply(c("closed", "open"), function(st) {
+    x <- lapply(c("JO", "JV", "WK", "HB", "PK", "RA", "PM"), function(k) {
+      t <- report_fishing_table(mf, unit_areas, k, st)
+      if (is.null(t)) return(NULL)
+      cbind(Unit = gg_unit_name[[k]], Status = st, t)
+    })
+    dplyr::bind_rows(x)
+  })
+  dplyr::bind_rows(out)
 }

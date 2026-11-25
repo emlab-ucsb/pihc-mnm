@@ -58,6 +58,18 @@ list(
   tar_target(name = fishing_score_threshold, 0.5),
   # Days of the daily chart of the reopened band (as the preliminary slide)
   tar_target(name = band_daily_dates, c("2025-04-15", "2025-08-15")),
+  # 2025 PIHMNM reopening (NMFS letter to court order) and Papahanaumokuakea 2016 expansion proclamation:
+  # when each monument area was open / closed to commercial fishing (Honolulu dates)
+  tar_target(name = reopening_dates, c("2025-04-25", "2025-08-08")),
+  tar_target(name = pmnm_expansion_closed, "2016-08-26"),
+  # Transits: positions after an AIS gap longer than this (h) are left out (they carry the whole gap);
+  # positions faster than this (knots) count as moving (transiting vs drifting / stopped)
+  tar_target(name = gap_hours, 12),
+  tar_target(name = transit_speed_knots, 4),
+  # Map grid cell size (degrees) and trip filters (as in ocean-ghg: 1 min to 3 years)
+  tar_target(name = pixel_size, 0.1),
+  tar_target(name = min_trip_duration_minutes, 1),
+  tar_target(name = max_trip_duration_days, 3 * 365),
 
   # BigQuery tables built by pipeline 01: last-modified times (free metadata, checked on every run) ----
   tar_target(name = ais_messages_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_ais_messages"),
@@ -120,6 +132,99 @@ list(
         billing_project = billing_project
       )
     },
+    format = "file"
+  ),
+  # All US fishing inside the monument areas, by vessel x area x trip x open / closed status, with the
+  # first / last fishing ping, the trip's ports and the vessel's name, callsign and IMO (ping table)
+  tar_file_read(
+    name = monument_fishing_us_csv,
+    command = "sql/report_monument_fishing_us.sql",
+    read = {
+      ais_messages_modified
+      zones_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     ais_messages_table = "pihcmnm_ais_messages", zones_table = "zones",
+                     fishing_score_threshold = fishing_score_threshold,
+                     reopening_start = reopening_dates[1], reopening_end = reopening_dates[2],
+                     pmnm_expansion_closed = pmnm_expansion_closed,
+                     min_trip_duration_minutes = min_trip_duration_minutes,
+                     max_trip_duration_days = max_trip_duration_days),
+        path = file.path(data_out_dir, "monument_fishing_us.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  # US non-fishing presence (transits) inside the monuments and buffer rings, by vessel x area x trip
+  # (ping table; positions in port and after long AIS gaps left out)
+  tar_file_read(
+    name = transits_by_area_us_csv,
+    command = "sql/report_transits_by_area_us.sql",
+    read = {
+      ais_messages_modified
+      zones_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     ais_messages_table = "pihcmnm_ais_messages", zones_table = "zones",
+                     gap_hours = gap_hours, transit_speed_knots = transit_speed_knots,
+                     min_trip_duration_minutes = min_trip_duration_minutes,
+                     max_trip_duration_days = max_trip_duration_days),
+        path = file.path(data_out_dir, "transits_by_area_us.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  # US non-fishing hours per 0.1 deg cell x year around each monument unit (transit maps)
+  tar_file_read(
+    name = transit_grid_us_csv,
+    command = "sql/report_transit_grid_us.sql",
+    read = {
+      ais_messages_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     ais_messages_table = "pihcmnm_ais_messages",
+                     gap_hours = gap_hours, transit_speed_knots = transit_speed_knots,
+                     pixel_size = pixel_size, extents_sql = report_extents_sql(),
+                     min_trip_duration_minutes = min_trip_duration_minutes,
+                     max_trip_duration_days = max_trip_duration_days),
+        path = file.path(data_out_dir, "transit_grid_us.csv.gz"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  # Foreign fishing hours per 0.1 deg cell x vessel class, 2015 - Sep 2026 (fleet-context map)
+  tar_file_read(
+    name = effort_grid_foreign_csv,
+    command = "sql/report_effort_grid_foreign.sql",
+    read = {
+      effort_grid_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     effort_grid_table = "pihcmnm_effort_grid"),
+        path = file.path(data_out_dir, "effort_grid_foreign.csv.gz"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  # Registry-matched identities (GFW pipe v5 identity_core) of the vessels in the monument fishing and
+  # transit tables, matched to each row by MMSI and time in R (match_identity_by_time())
+  tar_file_read(
+    name = vessel_identity_csv,
+    command = "sql/report_vessel_identity.sql",
+    read = download_bq_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(ssvid_list = report_ssvid_list_sql(c(monument_fishing_us_csv, transits_by_area_us_csv))),
+      path = file.path(data_out_dir, "vessel_identity.csv"),
+      billing_project = billing_project
+    ),
     format = "file"
   ),
   tar_target(name = effort_by_area_us, read_effort_by_area_csv(effort_by_area_us_csv)),
@@ -198,17 +303,49 @@ list(
   tar_target(fig09b_fleet_vessels, fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "bq_slide09b_fleet_vessels.png"), part = "vessels"), format = "file"),
 
+  # Vessels and trips inside the monuments, transits, buffers, foreign fleets (added for PIHC) ----
+  tar_target(name = vessel_identity, read_vessel_identity_csv(vessel_identity_csv)),
+  tar_target(name = transits_raw, read_transits_csv(transits_by_area_us_csv)),
+  tar_target(name = transits, build_transits(transits_raw, vessel_identity)),
+  tar_target(name = monument_fishing, build_monument_fishing(read_monument_fishing_csv(monument_fishing_us_csv),
+                                                             transits_raw, vessel_identity)),
+  tar_target(name = unit_areas, report_unit_areas(areas_all)),
+  tar_target(name = hours_units, dplyr::bind_rows(hours_wcpfc, hours_pm)),
+  tar_target(name = transit_grid, readr::read_csv(transit_grid_us_csv, show_col_types = FALSE)),
+  tar_target(name = gear_bins_foreign,
+             readr::read_csv(effort_grid_foreign_csv, show_col_types = FALSE) |>
+               dplyr::mutate(gear = gear_group(vessel_class)) |>
+               dplyr::group_by(gear, lon = lon_bin, lat = lat_bin) |>
+               dplyr::summarise(h = sum(fishing_hours), .groups = "drop")),
+  # One buffer-density figure and one transit map per monument unit (figures/bq_gfw_analysis/)
+  tar_map(
+    values = list(code = c("JO", "JV", "WK", "HB", "PK", "RA", "PM")),
+    tar_target(fig_buffer, fig_bq_buffer_density(hours_units, unit_areas, code,
+      file.path(images_dir, paste0("bq_buffer_density_", code, ".png"))), format = "file"),
+    tar_target(fig_transit, fig_bq_transit_map(transit_grid, areas_all, wcpfc_sf, high_seas_sf, land, code,
+      file.path(images_dir, paste0("bq_transit_map_", code, ".png"))), format = "file")
+  ),
+  tar_target(fig09c_fleet_foreign_map, fig_bq_fleet_map(gear_bins_foreign, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(images_dir, "bq_slide09c_fleet_foreign_map.png"),
+    title = "Where non-US fleets fish, Jan 2015 - Sep 2026",
+    subtitle = "Non-US vessels, fishing hours per 0.1° cell, WCPFC Convention Area"),
+    format = "file"),
+
   # Tables for the report ----
+  tar_target(name = unit_tables, build_unit_tables(monument_fishing, transits, unit_areas)),
+  tar_target(name = monument_fishing_table, report_fishing_table_all(monument_fishing, unit_areas)),
   tar_target(name = benchmark_table, facts_table(facts_prelim, facts_bq, report_fact_labels())),
   tar_target(name = coverage_table, report_coverage_table(effort_by_area_us)),
   tar_target(name = areas_table, report_areas_table(areas_all)),
 
   # Report: Quarto book (report/, as the bwbs report) -> docs/bq_gfw_analysis/ ----
   # The chapters load the targets above with tar_load() (store from _targets.yaml), so tar_quarto()
-  # re-renders when any of them changes.
+  # re-renders when any of them changes. The shared chapter helpers and report functions are tracked as
+  # extra files (tar_quarto() only tracks the .qmd sources and _quarto.yml).
   tar_quarto(
     name = report,
     path = "report",
+    extra_files = c("report/_common.R", "r/functions_report.R"),
     quiet = FALSE
   )
 )

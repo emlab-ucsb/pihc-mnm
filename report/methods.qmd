@@ -35,8 +35,23 @@ monument unit, the rest of the US EEZs, other EEZs and the high seas of the WCPF
    - **effort by area:** hours, fishing hours and distance per vessel, area and month, plus the WCPFC total
    - **effort grid:** hours and fishing hours per 0.1° cell, month, gear, flag group and monument area
 5. **Vessels** are counted as distinct MMSIs with fishing hours in the area and period.
-6. **Trips** behind the 2025 band hours come from the preliminary analysis (GFW port visits, matched to
-   the BigQuery vessels by MMSI), with the hours of each trip inside the band recomputed from BigQuery.
+6. **Trips** behind the 2025 band hours (Johnston daily chart) come from the preliminary analysis (GFW
+   port visits, matched to the BigQuery vessels by MMSI), with the hours of each trip inside the band
+   recomputed from BigQuery. All other trip information comes from GFW pipeline 5 voyages (@sec-data).
+7. **Fishing inside the monuments.** Every US fishing position inside a monument area (by its exact
+   coordinates) is listed by vessel, area and trip, with whether the area was **closed or open** at that
+   moment: closed for the PIHMNM cores, Rose Atoll and the 2006 Papahānaumokuākea monument during the
+   whole period, for the PIHMNM 50-200 nm band except during the 2025 reopening (April 25 - August 8,
+   2025), and for the 2016 Papahānaumokuākea expansion from the proclamation (August 26, 2016). For each
+   trip: the first and last fishing position inside the area, the time between them, the fishing hours, the
+   non-fishing hours inside the same area, and the trip's departure and arrival times and ports.
+8. **Buffer areas.** Fishing hours per year in the monument and in each buffer ring, divided by the area
+   of the monument part or ring (hours per 1,000 km²), to see whether effort concentrates next to the
+   boundary.
+9. **Transits.** Non-fishing presence inside the monuments and buffer rings: positions classified as not
+   fishing, inside a trip (so time in port is excluded), leaving out positions that follow an AIS gap
+   longer than 12 hours (they carry the hours of the whole gap). Hours, distance, vessels and trips, and
+   the part moving faster than 4 knots (transiting rather than drifting or stopped).
 
 | Metric | Definition |
 |:--|:--|
@@ -74,5 +89,8 @@ with the same functions, and the same numbers are computed with the same code fr
 - **Fishing effort is modelled**, not observed [@Kroodsma2018; @Turner2025]. These data say nothing about
   catch, revenue or species, and the report makes no such claims.
 - A port visit does not confirm a landing, and an encounter does not confirm a transshipment.
+- Fishing positions inside a closed area are **apparent fishing** detected from AIS by GFW's model, not
+  confirmed violations. A single fishing position counts, and a position that follows a long AIS gap
+  carries the hours of the whole gap, so short incursions and inflated hours are possible.
 - Presence hours include time in port and at anchor, and a position that follows a long AIS gap carries
   the hours of the whole gap.

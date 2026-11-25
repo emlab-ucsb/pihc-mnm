@@ -33,6 +33,17 @@ Flag, gear type, engine power and design speed come from GFW's vessel identity t
 `product_vessel_info_summary`). Vessels with unreliable identities (positions offset, or several vessels
 sharing one MMSI) are excluded. A vessel is identified by its MMSI (`ssvid`).
 
+### Trips, ports and registry identities
+
+- **Trips (port to port):** GFW pipeline 5 voyages (`voyages_c3`), built as in emLab's ocean-ghg and
+  ocean-ghg-ct-ers projects: both ends of the trip with port-visit confidence 3 or higher, only vessel
+  identities with broadcast identity data, both ports named (GFW `named_anchorages`), and trips between
+  1 minute and 3 years long. A trip runs from the end of one port visit to the start of the next.
+- **Vessel names and identifiers:** GFW pipeline 5 registry-matched identities (`identity_core`): the
+  vessel's registered name, IMO number, callsign and flag, with the period each identity was in use on AIS.
+  Each record in the report gets the identity that covers its time (same MMSI, and its time inside the
+  identity's period). Vessels without a registry match keep the name broadcast on AIS.
+
 ### Boundaries and analysis areas
 
 - **Monuments:** current boundaries from NOAA's Office for Coastal Management [@NOAAOCM2026], and the

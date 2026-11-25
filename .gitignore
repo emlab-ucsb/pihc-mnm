@@ -29,3 +29,9 @@ data/**/*.rds
 
 # Quarto report: build copies of the figures (originals in figures/bq_gfw_analysis/)
 report/images/
+
+# Pipeline 02 outputs (BigQuery downloads, figures, rendered report): rebuilt by _targets_02_report.R,
+# not tracked until they are final
+data/bq_gfw_analysis/
+figures/bq_gfw_analysis/
+docs/bq_gfw_analysis/
