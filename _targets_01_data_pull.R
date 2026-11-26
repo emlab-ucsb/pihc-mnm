@@ -46,12 +46,20 @@ list(
   tar_target(name = analysis_end, "2026-09-30"),
   # 2025 PIHMNM reopening window: NMFS letter to permit holders (Apr 25) to court order (Aug 8)
   tar_target(name = reopening_dates, c("2025-04-25", "2025-08-08")),
+  # 2016 Papahānaumokuākea expansion: commercial fishing closed from the proclamation
+  tar_target(name = pmnm_expansion_closed, "2016-08-26"),
   # Fishing = nnet_score above this (GFW publishes the score as 0 / 1, so any value in (0, 1) works)
   tar_target(name = fishing_score_threshold, 0.5),
   # Pings after an AIS gap longer than this (hours) are flagged: their hours cover the whole gap
   tar_target(name = gap_hours, 12),
   # Map grid cell size in degrees (as the preliminary maps and the ocean-ghg gridded queries)
   tar_target(name = pixel_size, 0.1),
+  # Trips (GFW voyages): durations kept, as in emLab's ocean-ghg trip tables
+  tar_target(name = min_trip_duration_minutes, 1),
+  tar_target(name = max_trip_duration_days, 1095),
+  # Trip distance: a step between consecutive kept positions longer than the position's own GFW hours by
+  # more than this (hours) means positions are missing in between (bridged)
+  tar_target(name = bridge_min_hours, 0.5),
 
   # Zone parameters ----
   tar_target(name = buffer_rings_km, c(10, 25, 50)),
@@ -190,6 +198,63 @@ list(
           reopening_end_md = format(as.Date(reopening_dates[2]), "%m-%d")
         ),
       bq_table_name = "pihcmnm_effort_grid",
+      bq_dataset = bq_dataset,
+      billing_project = billing_project,
+      bq_project = bq_project
+    )
+  ),
+
+  # Trips (port to port, GFW pipe v5 voyages) ----
+  # C. Trips: one row per trip of the fleet vessels (ports, times, coverage, distance with missing
+  #    stretches bridged, fishing), incl. trips with no positions so port visits are complete. For port use
+  #    (Q2, Q3), trip duration and distance, Q4.
+  tar_file_read(
+    name = pihcmnm_trips_bq,
+    command = "sql/pihcmnm_trips.sql",
+    read = run_gfw_query_and_save_table(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(
+          date_start = paste0("'", analysis_start, "'"),
+          date_end = paste0("'", analysis_end, "'"),
+          bq_project = bq_project,
+          bq_dataset = bq_dataset,
+          ais_messages_table = pihcmnm_ais_messages_bq$tableReference$tableId,
+          min_trip_duration_minutes = min_trip_duration_minutes,
+          max_trip_duration_days = max_trip_duration_days,
+          fishing_score_threshold = fishing_score_threshold,
+          gap_hours = gap_hours,
+          bridge_min_hours = bridge_min_hours
+        ),
+      bq_table_name = "pihcmnm_trips",
+      bq_dataset = bq_dataset,
+      billing_project = billing_project,
+      bq_project = bq_project
+    )
+  ),
+
+  # D. Trip effort by area: one row per trip x analysis area x monument status x reopening flag (hours,
+  #    fishing hours, distance, first / last fishing time). For pre-arrival effort (Q2, Q3) and which trips
+  #    fished where and when (e.g. the Johnston band while open or closed).
+  tar_file_read(
+    name = pihcmnm_trip_effort_by_area_bq,
+    command = "sql/pihcmnm_trip_effort_by_area.sql",
+    read = run_gfw_query_and_save_table(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(
+          date_start = paste0("'", analysis_start, "'"),
+          date_end = paste0("'", analysis_end, "'"),
+          bq_project = bq_project,
+          bq_dataset = bq_dataset,
+          ais_messages_table = pihcmnm_ais_messages_bq$tableReference$tableId,
+          trips_table = pihcmnm_trips_bq$tableReference$tableId,
+          zones_table = zones_bq$tableReference$tableId,
+          fishing_score_threshold = fishing_score_threshold,
+          gap_hours = gap_hours,
+          reopening_start = reopening_dates[1],
+          reopening_end = reopening_dates[2],
+          pmnm_expansion_closed = pmnm_expansion_closed
+        ),
+      bq_table_name = "pihcmnm_trip_effort_by_area",
       bq_dataset = bq_dataset,
       billing_project = billing_project,
       bq_project = bq_project

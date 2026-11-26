@@ -1,0 +1,99 @@
+# Pipeline 03: analyses for the public comment, from the BigQuery tables built by pipeline 01.
+#
+# Run (from repo root, on sequoia), after pipeline 01 has built the BigQuery tables:
+#   source ~/opt/R/4.6.1/env.sh && export TMPDIR=$HOME/scratch/tmp
+#   Rscript -e 'targets::tar_make(script = "_targets_03_public_comment.R", store = "<proj_dir>/data/_targets/03_public_comment")'
+#
+# 1. Downloads (small queries on the pipeline 01 tables) -> CSV in data/bq_gfw_public_comment/. They re-run
+#    when pipeline 01 rebuilds a table (last-modified times, free metadata checked on every run).
+# 2. Figures -> figures/bq_gfw_public_comment/ (bq_ prefix: BigQuery data).
+#
+# Johnston: the 2025 reopening trips of the Hawaii longline fleet that fished in the Johnston 50-200 nm band,
+# compared with the fleet's other trips (Honolulu to Honolulu): duration, distance, fishing, where they fished.
+# Nothing here changes pipelines 00-02.
+
+# Setup ----
+library(targets)
+library(tarchetypes)
+
+tar_source(c("r/functions.R", "r/functions_report.R", "r/functions_public_comment.R"))
+
+project_directory <- file.path(
+  get_data_directory_base(),
+  "projects/current-projects/pihc-mnm"
+)
+
+tar_config_set(
+  project = "03_public_comment",
+  script = "_targets_03_public_comment.R",
+  store = file.path(project_directory, "data/_targets/03_public_comment")
+)
+
+tar_option_set(
+  packages = c("dplyr", "tidyr", "readr", "bigrquery", "ggplot2", "patchwork"),
+  format = "rds"
+)
+
+options(scipen = 20) # helps with BigQuery downloads
+
+bq_project <- "emlab-gcp"
+billing_project <- "emlab-gcp"
+bq_dataset <- "pihc_mnm"
+
+data_out_dir <- "data/bq_gfw_public_comment" # downloaded CSVs (gitignored until final)
+figures_dir <- "figures/bq_gfw_public_comment" # figure PNGs (gitignored until final)
+
+list(
+  # Parameters ----
+  # 2025 PIHMNM reopening (NMFS letter to court order), Honolulu dates
+  tar_target(name = reopening_dates, c("2025-04-25", "2025-08-08")),
+
+  # BigQuery tables built by pipeline 01: last-modified times (free metadata, checked on every run) ----
+  tar_target(name = trips_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_trips"),
+             cue = tar_cue(mode = "always")),
+  tar_target(name = trip_effort_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_trip_effort_by_area"),
+             cue = tar_cue(mode = "always")),
+
+  # Downloads -> data/bq_gfw_public_comment/ ----
+  # Hawaii longline trips: US drifting longliners, Honolulu to Honolulu, one row per trip with duration,
+  # distance, coverage and fishing hours by area (Johnston band open / closed, buffers, Hawaii EEZ, ...)
+  tar_file_read(
+    name = hi_ll_trips_csv,
+    command = "sql/public_comment_hi_ll_trips.sql",
+    read = {
+      trips_modified
+      trip_effort_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, trips_table = "pihcmnm_trips",
+                     trip_effort_table = "pihcmnm_trip_effort_by_area"),
+        path = file.path(data_out_dir, "hi_ll_trips.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  tar_target(name = hi_ll_trips_raw, read_hi_ll_trips_csv(hi_ll_trips_csv)),
+
+  # Johnston: reopening trips vs the rest of the Hawaii longline fleet ----
+  # Trips used, comparison groups and well-measured trips: prepare_hi_ll_trips() (r/functions_public_comment.R)
+  tar_target(name = hi_ll_trips, prepare_hi_ll_trips(hi_ll_trips_raw, reopening_dates)),
+  # Vessel names of the trips with fishing inside the monuments (pipeline 02 download)
+  tar_target(name = monument_fishing_us_csv, "data/bq_gfw_analysis/monument_fishing_us.csv", format = "file"),
+  tar_target(name = trip_vessel_names, read_trip_vessel_names(monument_fishing_us_csv)),
+  tar_target(
+    name = fig_johnston_trips_boxplots,
+    fig_pc_johnston_trips_boxplots(hi_ll_trips, file.path(figures_dir, "bq_pc_johnston_trips_boxplots.png")),
+    format = "file"
+  ),
+  tar_target(
+    name = fig_hi_ll_trips_by_year,
+    fig_pc_hi_ll_trips_by_year(hi_ll_trips, file.path(figures_dir, "bq_pc_hi_ll_trips_by_year.png")),
+    format = "file"
+  ),
+  tar_target(
+    name = fig_johnston_trips_where,
+    fig_pc_johnston_trips_where(hi_ll_trips, trip_vessel_names, file.path(figures_dir, "bq_pc_johnston_trips_where.png")),
+    format = "file"
+  )
+)

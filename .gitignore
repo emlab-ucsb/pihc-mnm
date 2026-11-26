@@ -35,3 +35,6 @@ report/images/
 data/bq_gfw_analysis/
 figures/bq_gfw_analysis/
 docs/bq_gfw_analysis/
+# Public comment outputs (downloads and figures), not tracked until final
+data/bq_gfw_public_comment/
+figures/bq_gfw_public_comment/

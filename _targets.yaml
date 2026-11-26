@@ -9,3 +9,6 @@ main:
 02_report:
   script: _targets_02_report.R
   store: /home/emlab/projects/current-projects/pihc-mnm/data/_targets/02_report
+03_public_comment:
+  script: _targets_03_public_comment.R
+  store: /home/emlab/projects/current-projects/pihc-mnm/data/_targets/03_public_comment

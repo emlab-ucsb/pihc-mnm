@@ -71,7 +71,32 @@ Questions for the closed-period rows of the monument fishing tables:
 - Output: a class per trip (edge incursion / likely transit misclassified / sustained fishing inside) for the
   vessel tables and the public comment, with caveats.
 
-## 5. Smaller items
+## 5. Positions dropped by our cleaning (found 2026-11-25)
+
+Exploratory check of the 19 Johnston reopening trips (`~/scratch/tmp/explore_jo_trips_2025*`, ~4.2 GB billed
+in total): 5 trips have stretches of 37-538 h with no positions in `pihcmnm_ais_messages`, all around
+Johnston (12-19N, 163-169W, inside WCPFC). They are not AIS gaps (the next position has only minutes of
+`hours`), so GFW has positions there and one of our cleaning steps dropped them (likely the segment filters:
+`good_seg` / `proto_non_overlapping_first_timestamp`, or the speed filter). CAPT K (367699410), Apr 23 trip:
+93% of the trip missing. Fishing in those stretches is missing from our effort numbers too (possibly in the
+band), although our band total matches GFW's public API (1,165 vs 1,168 h), so GFW's products likely drop
+them as well. To do: find which filter drops them (segs_activity / messages for these vessels and dates,
+dry-run first) and how common this is across the fleet.
+
+Fleet-wide (2026-11-25, trips table, Hawaii longline trips Honolulu to Honolulu of 7 days or more): many trips
+have coverage < 0.5, mostly one long missing stretch (median 447 h) that ends only ~230 km from where it
+starts, with little fishing recorded. Part of it is fishing east of 150W (US longline effort in our table stops
+sharply at 150.1W), but half of these trips never get near 150W in our positions (farthest kept position a
+median 683 km from Honolulu). It is spread over 156 of 192 vessels and grows over time (21 trips in 2016, 615
+in 2025). Well-measured trips (coverage >= 0.5, little time near 150W) fall from 69% of trips in 2016 to 36%
+in 2025. To do first: locate the start / end of the missing stretches for a sample of these trips (our ping
+table, cheap) to tell exits east of 150W from positions dropped by the cleaning.
+
+Trip distances for those trips were filled by bridging between kept positions (straight line, or bridge
+hours x the trip's own speed, whichever is larger). The trips table should do the same and report the
+bridged hours per trip.
+
+## 6. Smaller items
 
 - Add the number of fishing pings to the monument fishing tables (makes single-ping cases obvious).
 - Helper listing targets with a real reason to re-run (from `tar_sitrep()`, since `tar_outdated()` flags
