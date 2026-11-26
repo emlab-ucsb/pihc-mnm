@@ -16,7 +16,8 @@
 library(targets)
 library(tarchetypes)
 
-tar_source(c("r/functions.R", "r/functions_report.R", "r/functions_public_comment.R"))
+tar_source(c("r/functions.R", "r/functions_figures_q1.R", "r/functions_figures_gg.R", "r/functions_report.R",
+             "r/functions_public_comment.R"))
 
 project_directory <- file.path(
   get_data_directory_base(),
@@ -30,7 +31,7 @@ tar_config_set(
 )
 
 tar_option_set(
-  packages = c("dplyr", "tidyr", "readr", "bigrquery", "ggplot2", "patchwork"),
+  packages = c("dplyr", "tidyr", "readr", "bigrquery", "ggplot2", "patchwork", "sf"),
   format = "rds"
 )
 
@@ -53,6 +54,8 @@ list(
              cue = tar_cue(mode = "always")),
   tar_target(name = trip_effort_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_trip_effort_by_area"),
              cue = tar_cue(mode = "always")),
+  tar_target(name = effort_grid_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_effort_grid"),
+             cue = tar_cue(mode = "always")),
 
   # Downloads -> data/bq_gfw_public_comment/ ----
   # Hawaii longline trips: US drifting longliners, Honolulu to Honolulu, one row per trip with duration,
@@ -74,6 +77,22 @@ list(
     format = "file"
   ),
   tar_target(name = hi_ll_trips_raw, read_hi_ll_trips_csv(hi_ll_trips_csv)),
+  # Drifting longline fishing hours per 1 degree cell x month x flag group (US / foreign / unknown), WCPFC
+  tar_file_read(
+    name = ll_grid_csv,
+    command = "sql/public_comment_ll_grid.sql",
+    read = {
+      effort_grid_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, effort_grid_table = "pihcmnm_effort_grid"),
+        path = file.path(data_out_dir, "ll_grid_1deg_month.csv.gz"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  tar_target(name = ll_grid_raw, read_ll_grid_csv(ll_grid_csv)),
 
   # Johnston: reopening trips vs the rest of the Hawaii longline fleet ----
   # Trips used, comparison groups and well-measured trips: prepare_hi_ll_trips() (r/functions_public_comment.R)
@@ -95,5 +114,24 @@ list(
     name = fig_johnston_trips_where,
     fig_pc_johnston_trips_where(hi_ll_trips, trip_vessel_names, file.path(figures_dir, "bq_pc_johnston_trips_where.png")),
     format = "file"
-  )
+  ),
+
+  # Longline grounds: US vs non-US longliners over time (draft figures) ----
+  # Comparison area and figures: r/functions_public_comment.R (pc_box: 160E - 150W, 25S - 45N)
+  tar_target(name = ll_grid, prepare_ll_grid(ll_grid_raw)),
+  tar_target(name = land, load_land()),
+  tar_target(name = eez_file, "data/boundaries/eez.gpkg", format = "file"),
+  tar_target(name = zones_file, "data/boundaries/zones_bq.gpkg", format = "file"),
+  tar_target(name = wcpfc_file, "data/boundaries/wcpfc.gpkg", format = "file"),
+  tar_target(name = map_layers, pc_map_layers(land, eez_file, zones_file, wcpfc_file)),
+  tar_target(name = fig_ll_hovmoller, fig_pc_ll_hovmoller(ll_grid, file.path(figures_dir, "bq_pc_ll_grounds_lat_lon_year.png")),
+             format = "file"),
+  tar_target(name = fig_ll_period_maps, fig_pc_ll_period_maps(ll_grid, map_layers, file.path(figures_dir, "bq_pc_ll_grounds_period_maps.png")),
+             format = "file"),
+  tar_target(name = fig_ll_change_map, fig_pc_ll_change_map(ll_grid, map_layers, file.path(figures_dir, "bq_pc_ll_grounds_change_map.png")),
+             format = "file"),
+  tar_target(name = fig_ll_overlap, fig_pc_ll_overlap(ll_grid, file.path(figures_dir, "bq_pc_ll_grounds_overlap.png")),
+             format = "file"),
+  tar_target(name = fig_ll_centroids, fig_pc_ll_centroids(ll_grid, map_layers, file.path(figures_dir, "bq_pc_ll_grounds_centroids.png")),
+             format = "file")
 )
