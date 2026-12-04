@@ -52,8 +52,33 @@ g_window_rect <- function() ggplot2::annotate("rect", xmin = gg_window[1], xmax 
 gg_window_front <- function() list(
   ggplot2::annotate("rect", xmin = as.Date("2025-04-01"), xmax = as.Date("2025-09-01"), ymin = -Inf, ymax = Inf, fill = "#5b8db8", alpha = 0.18))
 # trim = TRUE crops the white margins (ImageMagick), so figures placed side by side on a slide sit close together
+# ---- Public comment figures ----
+# pc_fig(expr, width): draws a figure for the public comment document. The overall title, subtitle and notes are left
+# out (the document caption describes them) and the figure is saved `width` inches wide (height scaled to keep its
+# shape) at 300 dpi, so that it prints at about its own size and the text keeps its point size. The figure functions
+# check gg_titles() for titles that are part of a panel; gg_save() does the rest.
+gg_titles <- function() isTRUE(getOption("pihc.fig_titles", TRUE))
+pc_width <- function() getOption("pihc.fig_width")
+pc_fig <- function(expr, width) {
+  op <- options(pihc.fig_titles = FALSE, pihc.fig_width = width)
+  on.exit(options(op))
+  expr
+}
+# Overall title, subtitle and caption out (a patchwork keeps its panel titles but loses the panel subtitles)
+gg_strip_titles <- function(p) {
+  if (inherits(p, "patchwork")) {
+    p <- p & ggplot2::labs(subtitle = NULL, caption = NULL)
+    p + patchwork::plot_annotation(title = NULL, subtitle = NULL, caption = NULL)
+  } else p + ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL)
+}
+
 gg_save <- function(p, path, w, h, dpi = 160, trim = FALSE, note = FALSE) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  if (!gg_titles()) {
+    p <- gg_strip_titles(p)
+    if (!is.null(pc_width())) { h <- h * pc_width() / w; w <- pc_width() }
+    dpi <- 300; note <- FALSE; trim <- TRUE
+  }
   if (note) {
     cap <- ggplot2::theme(plot.caption = ggplot2::element_text(size = 10, colour = gg_col$ink2, hjust = 0))
     p <- if (inherits(p, "patchwork")) p + patchwork::plot_annotation(caption = gg_2015_note, theme = cap)
@@ -258,18 +283,21 @@ fig_gg_where_map <- function(bins, red, areas_all, wcpfc, high_seas, land, path)
   rbr <- c(0, 1, 2.5, 5, 10, Inf); rlabs <- c("<1", "1-2.5", "2.5-5", "5-10", "10+")
   fine <- gg_cells(all, 0.1, crs); fine$k <- gg_cut(fine$v, br, labs)
   rc <- gg_cells(red, 0.1, crs); rc$k <- gg_cut(rc$v, rbr, rlabs)
+  lin <- gg_linear()
   main <- list(x = sf::st_bbox(L$wc)[c(1, 3)] + c(-1, 1) * dg, y = sf::st_bbox(L$wc)[c(2, 4)] + c(-1, 1) * dg)
   layers <- function(cells, res, e, lw = 1) {
     cs <- gg_cell_size(res, crs); rs <- gg_cell_size(0.1, crs)
     c(list(
       gg_ocean(L),
-      ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = k), width = cs[1], height = cs[2]),
-      ggplot2::scale_fill_manual(values = stats::setNames(gg_blues, labs), name = "US fishing hours per 0.1° cell, 2015-2026",
-                                 guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 1)),
+      ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = if (lin) v else k), width = cs[1], height = cs[2]),
+      if (lin) gg_linear_fill(gg_blues, 500, "US fishing hours per 0.1° cell, 2015-2026", order = 1)
+      else ggplot2::scale_fill_manual(values = stats::setNames(gg_blues, labs), name = "US fishing hours per 0.1° cell, 2015-2026",
+                                      guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 1)),
       ggnewscale::new_scale_fill(),
-      ggplot2::geom_tile(data = rc, ggplot2::aes(x, y, fill = k), width = rs[1], height = rs[2]),
-      ggplot2::scale_fill_manual(values = stats::setNames(gg_reds, rlabs), name = "Inside the reopened band, Apr 25 - Aug 8, 2025 (hours per 0.1° cell)",
-                                 guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 2))),
+      ggplot2::geom_tile(data = rc, ggplot2::aes(x, y, fill = if (lin) v else k), width = rs[1], height = rs[2]),
+      if (lin) gg_linear_fill(gg_reds, 10, "Inside the reopened band, Apr 25 - Aug 8, 2025 (hours per 0.1° cell)", order = 2)
+      else ggplot2::scale_fill_manual(values = stats::setNames(gg_reds, rlabs), name = "Inside the reopened band, Apr 25 - Aug 8, 2025 (hours per 0.1° cell)",
+                                      guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 2))),
       gg_lines(L, e, lw, nrow = 2))
   }
   inset_theme <- ggplot2::theme_void() + ggplot2::theme(legend.position = "none", plot.margin = ggplot2::margin(0, 0, 0, 0),
@@ -339,15 +367,52 @@ gg_unit_name <- c(JO = "Johnston", JV = "Jarvis", HB = "Howland & Baker", PK = "
                   PM = "Papahānaumokuākea")
 gg_unit_crs <- function(code) gg_crs(round(mean(gg_unit_ext[[code]]$y)), 180)
 
+# Maps on linear gradients (default) or on the classes: pipeline 00 (gfwr preliminary analysis) keeps the classes
+# with options(pihc.linear_maps = FALSE)
+gg_linear <- function() isTRUE(getOption("pihc.linear_maps", TRUE))
+
+# Linear continuous fill for the maps: a class palette as one gradient from 0 to `cap` (values above it squished into
+# the top colour, labelled "cap+"). mult rescales the labels (e.g. 1000 for the x10^-3 per-day units).
+# title_position: "top" (default) or "left" (title beside the bar, on the same row)
+gg_linear_fill <- function(cols, cap, name, mult = 1, order = 1, direction = "horizontal", aesthetics = "fill",
+                           guide = TRUE, title_position = "top") {
+  br <- pretty(c(0, cap), 4); br <- br[br <= cap]
+  lab <- function(x) { l <- format(x * mult, big.mark = ",", trim = TRUE, drop0trailing = TRUE, scientific = FALSE)
+                       ifelse(abs(x - cap) < 1e-12, paste0(l, "+"), l) }
+  g <- if (!guide) "none" else if (direction == "horizontal")
+    ggplot2::guide_colourbar(title.position = title_position, title.vjust = if (title_position == "left") 0.9 else 0.5,
+                             order = order, direction = "horizontal",
+                             barwidth = grid::unit(14, "lines"), barheight = grid::unit(0.8, "lines"))
+  else ggplot2::guide_colourbar(title.position = "top", order = order, direction = "vertical",
+                                barheight = grid::unit(5.5, "lines"), barwidth = grid::unit(0.9, "lines"))
+  ggplot2::scale_fill_gradientn(colours = cols, limits = c(0, cap), oob = scales::squish, breaks = br, labels = lab,
+                                name = name, guide = g, aesthetics = aesthetics)
+}
+# cap of the linear scale for a known class set: the top class break
+gg_cap_of <- function(labs) {
+  if (identical(labs, gg_int_labs)) return(list(cap = 0.1, mult = 1000))
+  if (all(labs %in% gg_tot_labs)) return(list(cap = 500, mult = 1))
+  stop("gg_unit_map: give fill_cap for these classes")
+}
+
+# linear = TRUE (default): cells$v on a linear gradient through fill_values (0 to fill_cap, see gg_linear_fill);
+# FALSE: the classes cells$k (fill_labs) as before
 gg_unit_map <- function(cells, L, code, crs, facet = FALSE, lw = 1.6, fill_nrow = 1, line_nrow = 1, base = 11, box = "vertical", mon_names = TRUE,
                         fill_title = gg_int_unit, fill_labs = gg_int_labs, fill_drop = TRUE,
-                        fill_values = gg_blues) {
-  e0 <- gg_unit_ext[[code]]; e <- gg_ext(e0$x, e0$y, crs); cs <- gg_cell_size(0.1, crs)
+                        fill_values = gg_blues, ext = NULL, linear = gg_linear(), fill_cap = NULL, fill_mult = NULL,
+                        fill_direction = "horizontal") {
+  e0 <- if (is.null(ext)) gg_unit_ext[[code]] else ext; e <- gg_ext(e0$x, e0$y, crs); cs <- gg_cell_size(0.1, crs)
   cells <- gg_in_ext(cells, e)
+  if (linear) {
+    cm <- if (is.null(fill_cap)) gg_cap_of(fill_labs) else list(cap = fill_cap, mult = if (is.null(fill_mult)) 1 else fill_mult)
+    if (!is.null(fill_mult)) cm$mult <- fill_mult
+  }
   ggplot2::ggplot() +
-    ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = k), width = cs[1], height = cs[2], show.legend = c(fill = TRUE, colour = FALSE)) +
-    ggplot2::scale_fill_manual(values = stats::setNames(fill_values, fill_labs), name = fill_title, drop = fill_drop,
-                               guide = ggplot2::guide_legend(nrow = fill_nrow, title.position = "top", order = 1)) +
+    (if (linear) ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2])
+     else ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = k), width = cs[1], height = cs[2], show.legend = c(fill = TRUE, colour = FALSE))) +
+    (if (linear) gg_linear_fill(fill_values, cm$cap, fill_title, cm$mult, 1, fill_direction)
+     else ggplot2::scale_fill_manual(values = stats::setNames(fill_values, fill_labs), name = fill_title, drop = fill_drop,
+                                     guide = ggplot2::guide_legend(nrow = fill_nrow, title.position = "top", order = 1))) +
     gg_lines(L, e, lw, rings = code, sectors = code == "RA", wcpfc = FALSE, nrow = line_nrow, mon_names = mon_names) +
     (if (facet) ggplot2::facet_wrap(~period)) +
     ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
@@ -373,8 +438,10 @@ gg_unit_map_all <- function(bins, L, code, crs, ...) {
 # by_period = TRUE (single-gear sites like Johnston): bars blue while closed, red in the reopening months, and the
 # reopening map panel shows the cells inside the band in red over the blue effort (as on the overview map)
 # red_map = TRUE: red reopening cells on the map (also for mixed-gear sites, whose bars keep the gear colours)
+# continuous = TRUE: the map cells on a continuous linear gradient (capped at cont_max hours per day per cell)
+# instead of the 7 classes
 fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, path, red = NULL, by_period = FALSE,
-                             red_map = by_period) {
+                             red_map = by_period, continuous = gg_linear(), cont_max = 0.1) {
   crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
   n_closed <- as.numeric(as.Date("2025-04-01") - as.Date("2015-01-01")); n_win <- as.numeric(diff(gg_window))
   cl <- c("Jan 2015 - Mar 2025 (closed)", "Apr 25 - Aug 8, 2025 (reopening)")
@@ -382,7 +449,12 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
     dplyr::mutate(gg_per_day_cells(bins, c(sprintf("Y%d", 2015:2024), "Jan2025toMar2025"), n_closed, code, crs), period = cl[1]),
     dplyr::mutate(gg_per_day_cells(bins, "W2025", n_win, code, crs), period = cl[2]))
   cells$period <- factor(cells$period, levels = cl)
-  map <- gg_unit_map(cells, L, code, crs, facet = TRUE, line_nrow = 1, base = 15, box = "horizontal", mon_names = FALSE) +
+  # through all 7 colours of the class palette, so the gradient keeps the same blues / reds as the class maps
+  cont_fill <- function(cols, name, order) gg_linear_fill(cols, cont_max, name, 1000, order)
+  # document version: shorter colour bar titles (both bars on one row), no legend for the boundary lines (in the caption)
+  map <- gg_unit_map(cells, L, code, crs, facet = TRUE, line_nrow = 1, base = 15, box = "horizontal", mon_names = FALSE,
+                     linear = continuous, fill_cap = cont_max, fill_mult = 1000,
+                     fill_title = if (gg_titles()) gg_int_unit else "US fishing, hours per day per 0.1° cell, ×10⁻³") +
     ggplot2::theme(legend.key.spacing.x = grid::unit(2, "pt"), legend.spacing.x = grid::unit(10, "pt"), legend.location = "plot",
                    legend.key.size = grid::unit(13, "pt"), legend.text = ggplot2::element_text(size = 12.5, margin = ggplot2::margin(l = 3, r = 1)),
                    legend.title = ggplot2::element_text(size = 15))
@@ -392,16 +464,20 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
     rc$period <- factor(cl[2], levels = cl)
     cs <- gg_cell_size(0.1, crs)
     map <- map + ggnewscale::new_scale_fill() +
-      ggplot2::geom_tile(data = rc, ggplot2::aes(x, y, fill = k), width = cs[1], height = cs[2]) +
-      ggplot2::scale_fill_manual(values = stats::setNames(reds7, gg_int_labs), drop = TRUE,
-                                 name = "Inside the band during the reopened period, ×10⁻³",
-                                 guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 2)) +
+      ggplot2::geom_tile(data = rc, ggplot2::aes(x, y, fill = if (continuous) v else k), width = cs[1], height = cs[2]) +
+      (if (continuous) cont_fill(reds7, if (gg_titles()) "Inside the band during the reopened period, ×10⁻³"
+                                      else "Inside the band during the reopening, ×10⁻³", 2)
+       else ggplot2::scale_fill_manual(values = stats::setNames(reds7, gg_int_labs), drop = TRUE,
+                                       name = "Inside the band during the reopened period, ×10⁻³",
+                                       guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 2))) +
       # both gradients side by side on one line, the boundary lines in a short block next to them
       ggplot2::guides(colour = ggplot2::guide_legend(nrow = 4, order = 9, override.aes = list(linewidth = 0.8))) +
       ggplot2::theme(legend.box = "horizontal", legend.box.just = "bottom", legend.spacing.x = grid::unit(12, "pt"),
                      legend.text = ggplot2::element_text(size = 11, margin = ggplot2::margin(l = 2, r = 1)),
                      legend.title = ggplot2::element_text(size = 13), legend.key.size = grid::unit(11, "pt"),
-                     legend.key.spacing.y = grid::unit(1, "pt"))
+                     legend.key.spacing.y = grid::unit(1, "pt")) +
+      (if (!gg_titles()) list(ggplot2::guides(colour = "none"),
+                              ggplot2::theme(legend.box = "horizontal", legend.box.just = "bottom", legend.spacing.x = grid::unit(24, "pt"))))
   }
   x <- dplyr::filter(d$band_month_site, site == code, gear %in% names(gg_gear)) |>
     dplyr::mutate(date = as.Date(paste0(month, "-01")), gear = factor(gg_gear[gear], levels = gg_gear))
@@ -418,7 +494,7 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
     ggplot2::geom_col(width = 26) + (if (by_period) list() else gg_window_front()) +
     ggplot2::scale_fill_manual(values = fill_vals, name = NULL) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.1)), labels = scales::label_comma()) +
-    ggplot2::labs(title = sprintf("%s: US fishing hours per month inside the 50-200 nm band", gg_unit_name[[code]]),
+    ggplot2::labs(title = if (gg_titles()) sprintf("%s: US fishing hours per month inside the 50-200 nm band", gg_unit_name[[code]]),
                   subtitle = paste0(if (by_period && all(x$gear_raw == "longline")) "Only drifting longliners fished in this band (no purse seiners). " else "",
                                     "Shaded: reopening months, Apr 25 - Aug 8, 2025 (April and August partial)"),
                   x = NULL, y = "Fishing hours") + gg_theme(15) + gg_bars_theme() +
@@ -432,7 +508,8 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
   e <- gg_ext(gg_unit_ext[[code]]$x, gg_unit_ext[[code]]$y, crs)
   W <- 12; panel_w <- (W - 0.9) / 2; map_h <- panel_w / (diff(e$x) / diff(e$y)); bars_h <- 1.9
   p <- patchwork::wrap_plots(bars, map, ncol = 1, heights = c(bars_h, map_h))
-  gg_save(p, path, W, bars_h + map_h + 2.9)
+  # document version: the legends are stacked under the maps, so more height
+  gg_save(p, path, W, bars_h + map_h + if (gg_titles()) 2.9 else 3.1)
 }
 
 # hours per year inside a monument, its rings and (optionally) the rest of its EEZ
@@ -503,8 +580,10 @@ fig_gg_hb_pk_maps <- function(bins, areas_all, wcpfc, high_seas, land, path) {
   m <- lapply(codes, function(code) {
     L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs[[code]])
     x <- cells[[code]]; x$k <- factor(as.character(x$k), levels = seen)
-    gg_unit_map(x, L, code, crs[[code]], fill_nrow = length(seen), line_nrow = 4, base = 12, fill_labs = seen,
-                fill_values = gg_blues[match(seen, labs)], fill_drop = FALSE,
+    gg_unit_map(x, L, code, crs[[code]], fill_nrow = length(seen), line_nrow = 4, base = 12,
+                fill_labs = if (gg_linear()) labs else seen,
+                fill_values = if (gg_linear()) gg_blues else gg_blues[match(seen, labs)], fill_drop = FALSE,
+                fill_direction = "vertical",
                 fill_title = "US fishing hours\nper 0.1° cell,\nJan 2015 - Sep 2026") +
       ggplot2::labs(title = gg_unit_name[[code]])
   })
@@ -543,8 +622,10 @@ fig_gg_rose_map <- function(bins, areas_all, wcpfc, high_seas, land, path) {
   cells <- gg_in_ext(cells, gg_ext(gg_unit_ext[["RA"]]$x, gg_unit_ext[["RA"]]$y, crs))
   seen <- labs[labs %in% unique(as.character(cells$k))]
   cells$k <- factor(as.character(cells$k), levels = seen)
-  p <- gg_unit_map(cells, L, "RA", crs, fill_nrow = length(seen), line_nrow = 4, fill_labs = seen,
-                   fill_values = gg_blues[match(seen, labs)], fill_drop = FALSE,
+  p <- gg_unit_map(cells, L, "RA", crs, fill_nrow = length(seen), line_nrow = 4,
+                   fill_labs = if (gg_linear()) labs else seen,
+                   fill_values = if (gg_linear()) gg_blues else gg_blues[match(seen, labs)], fill_drop = FALSE,
+                   fill_direction = "vertical",
                    fill_title = "US fishing hours\nper 0.1° cell,\nJan 2015 - Sep 2026") +
     ggplot2::labs(title = "Rose Atoll: all dates, Jan 2015 - Sep 2026") +
     ggplot2::theme(legend.position = "right", legend.justification = c(0, 0.5)) +
@@ -674,6 +755,7 @@ fig_gg_fleet <- function(d, gear_bins, areas_all, wcpfc, high_seas, land, path, 
     x <- gg_clip_cells(dplyr::filter(gear_bins, gear == g), wcpfc)
     x <- gg_cells(x, 0.1, crs, 1); x$k <- gg_cut(x$v, gg_tot_br, gg_tot_labs); x
   }
+  lin <- gg_linear()
   # one ramp per gear, built from the gear colours
   gear_ramp <- function(col) grDevices::colorRampPalette(c("#f2f2f2", col, "#101010"))(11)[2:8]
   oranges <- gear_ramp(gg_col$ps)
@@ -682,13 +764,14 @@ fig_gg_fleet <- function(d, gear_bins, areas_all, wcpfc, high_seas, land, path, 
   leg <- function(title, ord) ggplot2::guide_legend(title = title, nrow = 1, title.position = "left", order = ord,
                                                      override.aes = list(alpha = a))
   map <- ggplot2::ggplot() +
-    ggplot2::geom_tile(data = ps, ggplot2::aes(x, y, fill = k), width = cs[1], height = cs[2], alpha = a) +
-    ggplot2::scale_fill_manual(values = stats::setNames(oranges, gg_tot_labs), drop = TRUE,
-                               guide = leg("Tuna purse seine", 2)) +
+    ggplot2::geom_tile(data = ps, ggplot2::aes(x, y, fill = if (lin) v else k), width = cs[1], height = cs[2], alpha = a) +
+    (if (lin) gg_linear_fill(oranges, 500, "Tuna purse seine", order = 2)
+     else ggplot2::scale_fill_manual(values = stats::setNames(oranges, gg_tot_labs), drop = TRUE, guide = leg("Tuna purse seine", 2))) +
     ggnewscale::new_scale_fill() +
-    ggplot2::geom_tile(data = ll, ggplot2::aes(x, y, fill = k), width = cs[1], height = cs[2], alpha = a) +
-    ggplot2::scale_fill_manual(values = stats::setNames(gear_ramp(gg_col$ll), gg_tot_labs), drop = TRUE,
-                               guide = leg("Drifting longline", 1)) +
+    ggplot2::geom_tile(data = ll, ggplot2::aes(x, y, fill = if (lin) v else k), width = cs[1], height = cs[2], alpha = a) +
+    (if (lin) gg_linear_fill(gear_ramp(gg_col$ll), 500, "Drifting longline", order = 1)
+     else ggplot2::scale_fill_manual(values = stats::setNames(gear_ramp(gg_col$ll), gg_tot_labs), drop = TRUE,
+                                     guide = leg("Drifting longline", 1))) +
     gg_lines(L, ext, 0.8, wcpfc = TRUE, mon_names = FALSE) +
     ggplot2::guides(colour = ggplot2::guide_legend(nrow = 1, order = 9, override.aes = list(linewidth = 0.8))) +
     ggplot2::scale_x_continuous(breaks = c(120, 140, 160, 180, -160, -140)) +
@@ -713,6 +796,7 @@ fig_gg_fleet <- function(d, gear_bins, areas_all, wcpfc, high_seas, land, path, 
     gg_theme(11) + gg_bars_theme() + ggplot2::theme(legend.position = "inside", legend.position.inside = c(0.99, 0.98),
                                                     legend.justification = c(1, 1), legend.background = ggplot2::element_blank())
   p1 <- p1 + ggplot2::theme(text = ggplot2::element_text(size = 15))
+  if (!gg_titles()) p1 <- p1 + ggplot2::theme(legend.position = "top", legend.justification = "left", legend.direction = "horizontal")
   gg_save(p1, path, 8.2, 4.6, dpi = 200, trim = TRUE, note = TRUE)
 }
 
@@ -778,6 +862,7 @@ fig_gg_title_map <- function(bins, areas_all, wcpfc, high_seas, land, path, hatc
   cells$k <- gg_cut(cells$v, gg_tot_br, gg_tot_labs)
   cells <- gg_in_ext(cells, e)
   cs <- gg_cell_size(0.1, crs)
+  lin <- gg_linear()
   # each monument as one outline (core + expansion dissolved, no inner lines)
   old <- sf::sf_use_s2(FALSE); on.exit(suppressMessages(sf::sf_use_s2(old)), add = TRUE)
   m <- L$mon[L$mon$area_type %in% c("core", "expansion"), ]
@@ -792,8 +877,8 @@ fig_gg_title_map <- function(bins, areas_all, wcpfc, high_seas, land, path, hatc
     hl <- suppressWarnings(sf::st_intersection(ln, sf::st_union(mon)))
   }
   p <- ggplot2::ggplot() +
-    ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = k), width = cs[1], height = cs[2], show.legend = FALSE) +
-    ggplot2::scale_fill_manual(values = stats::setNames(gg_blues, gg_tot_labs)) +
+    ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = if (lin) v else k), width = cs[1], height = cs[2], show.legend = FALSE) +
+    (if (lin) gg_linear_fill(gg_blues, 500, NULL, guide = FALSE) else ggplot2::scale_fill_manual(values = stats::setNames(gg_blues, gg_tot_labs))) +
     ggplot2::geom_sf(data = L$land, fill = "#dcd7cc", colour = "#b3a994", linewidth = 0.3) +
     ggplot2::geom_sf(data = L$hs, fill = NA, colour = gg_col$hs, linewidth = 0.35) +
     ggplot2::geom_sf(data = L$eez, fill = NA, colour = gg_col$eez, linewidth = 0.45) +

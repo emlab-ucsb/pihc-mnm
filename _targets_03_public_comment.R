@@ -6,7 +6,8 @@
 #
 # 1. Downloads (small queries on the pipeline 01 tables) -> CSV in data/bq_gfw_public_comment/. They re-run
 #    when pipeline 01 rebuilds a table (last-modified times, free metadata checked on every run).
-# 2. Figures -> figures/bq_gfw_public_comment/ (bq_ prefix: BigQuery data).
+# 2. Figures -> figures/public_comment/working/ (with titles, bq_ prefix: BigQuery data), and the figures of the
+#    public comment document -> figures/public_comment/ (no titles, sized for the page, see pc_fig()).
 #
 # Johnston: the 2025 reopening trips of the Hawaii longline fleet that fished in the Johnston 50-200 nm band,
 # compared with the fleet's other trips (Honolulu to Honolulu): duration, distance, fishing, where they fished.
@@ -42,7 +43,8 @@ billing_project <- "emlab-gcp"
 bq_dataset <- "pihc_mnm"
 
 data_out_dir <- "data/bq_gfw_public_comment" # downloaded CSVs (gitignored until final)
-figures_dir <- "figures/bq_gfw_public_comment" # figure PNGs (gitignored until final)
+figures_dir <- "figures/public_comment/working" # working figure PNGs, with titles (gitignored until final)
+pc_dir <- "figures/public_comment" # figures of the public comment document (gitignored until final)
 
 list(
   # Parameters ----
@@ -106,6 +108,13 @@ list(
     format = "file"
   ),
   tar_target(
+    name = fig_johnston_trips_boxplots_waves_same_vessels,
+    fig_pc_johnston_trips_boxplots_waves(hi_ll_trips, reopening_dates,
+                                         file.path(figures_dir, "bq_pc_johnston_trips_boxplots_waves_same_vessels.png"),
+                                         reopening_vessels_only = TRUE, add_outside_window = TRUE),
+    format = "file"
+  ),
+  tar_target(
     name = fig_hi_ll_trips_by_year,
     fig_pc_hi_ll_trips_by_year(hi_ll_trips, file.path(figures_dir, "bq_pc_hi_ll_trips_by_year.png")),
     format = "file"
@@ -128,8 +137,27 @@ list(
              format = "file"),
   tar_target(name = fig_ll_period_maps, fig_pc_ll_period_maps(ll_grid, map_layers, file.path(figures_dir, "bq_pc_ll_grounds_period_maps.png")),
              format = "file"),
-  tar_target(name = fig_ll_change_map, fig_pc_ll_change_map(ll_grid, map_layers, file.path(figures_dir, "bq_pc_ll_grounds_change_map.png")),
-             format = "file"),
+  # Change maps (longline, purse seine) from the pipeline 02 yearly 1 degree grid (all flags, whole WCPFC): same cells
+  # as the fleet effort figure of the report
+  tar_target(name = grid_1deg_year_csv, "data/bq_gfw_analysis/effort_grid_1deg_year_fleets.csv.gz", format = "file"),
+  tar_target(name = fig_ps_change_map, fig_pc_gear_change_map(grid_1deg_year_csv, map_layers,
+    file.path(figures_dir, "bq_pc_ps_grounds_change_map.png"), gear = "purse_seine",
+    ext = list(lon = c(136, -141), lat = c(-17, 13)), width = 13, height = 5.6), format = "file"),
+  tar_target(name = fig_change_maps, fig_pc_change_maps(grid_1deg_year_csv, map_layers,
+    file.path(figures_dir, "bq_pc_grounds_change_maps.png")), format = "file"),
+  # Public comment document figures made here (figures/public_comment/, numbered as in the document; the others come
+  # from pipeline 02): no titles, drawn at the printed size (pc_fig(width), width in inches)
+  tar_target(name = pc_fig04_trips, pc_fig(fig_pc_johnston_trips_boxplots(hi_ll_trips,
+    file.path(pc_dir, "fig04_reopening_trips.png")), width = 6.5), format = "file"),
+  tar_target(name = pc_fig05_trips_same_vessels, pc_fig(fig_pc_johnston_trips_boxplots_waves(hi_ll_trips, reopening_dates,
+    file.path(pc_dir, "fig05_reopening_trips_same_vessels.png"), reopening_vessels_only = TRUE, add_outside_window = TRUE),
+    width = 6.5), format = "file"),
+  tar_target(name = pc_fig15_change_maps, pc_fig(fig_pc_change_maps(grid_1deg_year_csv, map_layers,
+    file.path(pc_dir, "fig15_grounds_change_maps.png")), width = 6.3), format = "file"),
+  # from the WCPFC-wide yearly grid (not the box-cropped ll_grid), so it shows the same cells as the fleet effort figure
+  tar_target(name = fig_ll_change_map, fig_pc_gear_change_map(grid_1deg_year_csv, map_layers,
+    file.path(figures_dir, "bq_pc_ll_grounds_change_map.png"), gear = "longline",
+    ext = list(lon = c(160, -150), lat = c(-25, 45)), width = 12, height = 9), format = "file"),
   tar_target(name = fig_ll_overlap, fig_pc_ll_overlap(ll_grid, file.path(figures_dir, "bq_pc_ll_grounds_overlap.png")),
              format = "file"),
   tar_target(name = fig_ll_centroids, fig_pc_ll_centroids(ll_grid, map_layers, file.path(figures_dir, "bq_pc_ll_grounds_centroids.png")),

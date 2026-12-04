@@ -11,7 +11,7 @@ hh <- function(x) {
 nn <- function(x) if (is.null(x) || length(x) == 0 || is.na(x)) "n/a" else format(round(x), big.mark = ",")
 pc <- function(x, d = 1) if (is.null(x) || length(x) == 0 || is.na(x)) "n/a" else paste0(formatC(x, format = "f", digits = d), "%")
 pre <- function(x, fmt = hh) paste0("(preliminary: ", fmt(x), ")")
-# Figures are built by pipeline 02 in figures/bq_gfw_analysis/. Quarto only copies images inside the book
+# Figures are built by pipeline 02 in figures/preliminary_analysis/bq/. Quarto only copies images inside the book
 # folder, so each one is copied to report/images/ (gitignored build copy) and included from there.
 # tar_quarto() runs the chapters from the repo root, so paths are built with here::here().
 copy_fig <- function(path) {

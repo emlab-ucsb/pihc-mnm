@@ -27,14 +27,14 @@ CLAUDE.local.md
 # Large data: keep raw/large files in Nextcloud, never commit files > 49 MB
 data/**/*.rds
 
-# Quarto report: build copies of the figures (originals in figures/bq_gfw_analysis/)
+# Quarto report: build copies of the figures (originals in figures/preliminary_analysis/bq/)
 report/images/
 
 # Pipeline 02 outputs (BigQuery downloads, figures, rendered report): rebuilt by _targets_02_report.R,
 # not tracked until they are final
 data/bq_gfw_analysis/
-figures/bq_gfw_analysis/
+figures/preliminary_analysis/bq/
 docs/bq_gfw_analysis/
 # Public comment outputs (downloads and figures), not tracked until final
 data/bq_gfw_public_comment/
-figures/bq_gfw_public_comment/
+figures/public_comment/

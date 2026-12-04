@@ -73,6 +73,28 @@ pc_theme <- function(base_size = 11) {
                    panel.grid.minor = ggplot2::element_blank())
 }
 
+# Document version of the trip boxplots (pc_fig): all panels in one row, the legend in one row with short labels,
+# text sized for the page
+pc_boxplot_doc <- function(p, values, short, scales = "free_y") {
+  # short panel names (the caption says which trips each panel uses), no trip counts under the boxes
+  short_panel <- c(`Trip duration (days)` = "Duration (days)", `Distance travelled (km)` = "Distance (km)",
+                   `Farthest from Honolulu (km)` = "Farthest (km)", `Fishing hours per trip` = "Fishing hours",
+                   `Share of fishing in the band (%)` = "In the band (%)",
+                   `Share of the trip's fishing in the band (%)` = "In the band (%)")
+  lab <- function(x) { k <- sub("\n.*$", "", x); ifelse(k %in% names(short_panel), short_panel[k], x) }
+  p$layers <- Filter(function(l) !inherits(l$geom, "GeomText"), p$layers)
+  p + ggplot2::facet_wrap(~ panel, scales = scales, nrow = 1, labeller = ggplot2::as_labeller(lab)) +
+    ggplot2::scale_fill_manual(values = values, labels = short, name = NULL) +
+    ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1)) +
+    pc_theme(10) +
+    ggplot2::theme(axis.text.x = ggplot2::element_blank(), panel.grid.major.x = ggplot2::element_blank(),
+                   legend.position = "bottom", legend.justification = "center",
+                   strip.text = ggplot2::element_text(face = "bold", size = 9),
+                   axis.text.y = ggplot2::element_text(size = 9), legend.text = ggplot2::element_text(size = 9.5),
+                   legend.key.size = grid::unit(10, "pt"), legend.key.spacing.x = grid::unit(3, "pt"),
+                   legend.margin = ggplot2::margin(0, 0, 0, 0))
+}
+
 # Box statistics computed here (whiskers at the 5th and 95th percentiles), so that a few extreme trips do not
 # stretch the axes: geom_boxplot(stat = "identity")
 pc_box_stats <- function(long, ...) {
@@ -116,8 +138,102 @@ fig_pc_johnston_trips_boxplots <- function(d, path) {
     pc_theme() +
     ggplot2::theme(axis.text.x = ggplot2::element_blank(), panel.grid.major.x = ggplot2::element_blank(),
                    legend.position = "bottom")
-  ggplot2::ggsave(path, p, width = 12, height = 5.5, dpi = 150, bg = "white")
-  path
+  # document version: one row of panels and a one-row legend, drawn at the printed size
+  if (!gg_titles()) p <- pc_boxplot_doc(p, pc_group_fill, c(A = "Reopening trips in the Johnston band",
+                                                           B = "Other 2025 trips, same dates", C = "Same dates, 2016-2024"))
+  gg_save(p, path, if (gg_titles()) 12 else 6.5, if (gg_titles()) 5.5 else 2.9, dpi = 150)
+}
+
+# Same boxplots with group A split into two waves: trips that left Honolulu before the reopening start (the
+# opening burst, 8 trips, Apr 8-24) and trips that left after it (11 trips). Points for both waves.
+# reopening_vessels_only = TRUE: groups B and C keep only the trips of the vessels that fished in the Johnston
+# band during the reopening (their other 2025 trips and their 2016-2024 trips on the same dates).
+# add_outside_window = TRUE: two more groups, D = 2025 trips that do not overlap the reopening dates, E = 2016-2024
+# trips that do not overlap the same dates (month-day).
+fig_pc_johnston_trips_boxplots_waves <- function(d, reopening_dates, path, reopening_vessels_only = FALSE,
+                                                 add_outside_window = FALSE) {
+  r0 <- as.Date(reopening_dates[1])
+  reopening_year <- as.integer(format(r0, "%Y"))
+  g <- d |>
+    dplyr::mutate(group = dplyr::case_when(
+      group == "A" & dep < r0 ~ "A1",
+      group == "A" ~ "A2",
+      !is.na(group) ~ group,
+      add_outside_window & !in_window & year == reopening_year ~ "D",
+      add_outside_window & !in_window & year >= 2016 & year < reopening_year ~ "E",
+      TRUE ~ NA_character_
+    )) |>
+    dplyr::filter(!is.na(group))
+  if (reopening_vessels_only) {
+    reopening_ssvids <- unique(g$ssvid[g$group %in% c("A1", "A2")])
+    g <- dplyr::filter(g, ssvid %in% reopening_ssvids)
+  }
+  n_a1 <- sum(g$group == "A1")
+  n_a2 <- sum(g$group == "A2")
+  labels <- c(
+    A1 = sprintf("Reopening trips, first wave (left Honolulu before %s, %d trips)", format(r0, "%b %d"), n_a1),
+    A2 = sprintf("Reopening trips, later (left on or after %s, %d trips)", format(r0, "%b %d"), n_a2),
+    B = pc_group_labels[["B"]], C = pc_group_labels[["C"]],
+    D = "2025 trips outside the reopening dates", E = "2016-2024 trips outside the same dates"
+  )
+  if (reopening_vessels_only) {
+    n_v <- length(reopening_ssvids)
+    labels[["B"]] <- sprintf("Other trips during the 2025 reopening dates, same %d vessels", n_v)
+    labels[["C"]] <- sprintf("Trips during the same dates in 2016-2024, same %d vessels", n_v)
+    labels[["D"]] <- sprintf("2025 trips outside the reopening dates, same %d vessels", n_v)
+    labels[["E"]] <- sprintf("2016-2024 trips outside the same dates, same %d vessels", n_v)
+  }
+  fill <- c(A1 = "#c0392b", A2 = "#ec9488", B = pc_group_fill[["B"]], D = "grey88", C = pc_group_fill[["C"]],
+            E = "#b9cfdd")
+  group_levels <- intersect(c("A1", "A2", "B", "D", "C", "E"), unique(g$group))
+  labels <- labels[group_levels]
+  fill <- fill[group_levels]
+  long <- dplyr::bind_rows(
+    dplyr::transmute(g, group, panel = "Trip duration (days)\nall trips", v = days),
+    dplyr::transmute(dplyr::filter(g, reliable), group, panel = "Distance travelled (km)\nwell-measured trips", v = distance_km),
+    dplyr::transmute(dplyr::filter(g, reliable), group, panel = "Farthest from Honolulu (km)\nwell-measured trips", v = max_km_from_departure),
+    dplyr::transmute(dplyr::filter(g, reliable), group, panel = "Fishing hours per trip\nwell-measured trips", v = fishing_hours),
+    dplyr::transmute(dplyr::filter(g, group %in% c("A1", "A2"), reliable, fishing_hours > 0), group,
+                     panel = if (gg_titles()) "Share of the trip's fishing in the band (%)\nwell-measured reopening trips"
+                             else "Share of fishing in the band (%)\nwell-measured reopening trips",
+                     v = 100 * fishing_hours_jo_band_open / fishing_hours)
+  ) |>
+    dplyr::mutate(panel = factor(panel, levels = unique(panel)), group = factor(group, levels = group_levels))
+  st <- pc_box_stats(long, panel, group)
+  set.seed(1)
+  p <- ggplot2::ggplot(st, ggplot2::aes(group, fill = group)) +
+    ggplot2::geom_boxplot(ggplot2::aes(ymin = ymin, lower = lower, middle = middle, upper = upper, ymax = ymax),
+                          stat = "identity", width = 0.6, alpha = 0.8) +
+    ggplot2::geom_jitter(data = dplyr::filter(long, group %in% c("A1", "A2")), ggplot2::aes(group, v), width = 0.12,
+                         height = 0, size = 1.3, colour = "grey15", inherit.aes = FALSE) +
+    # document version: the number of trips alone under each box (the caption says what it is)
+    ggplot2::geom_text(ggplot2::aes(group, 0, label = if (gg_titles()) paste0("n = ", scales::comma(n)) else scales::comma(n)),
+                       vjust = 1.6, size = 2.8,
+                       colour = "grey30") +
+    ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(mult = c(0.12, 0.05))) +
+    ggplot2::scale_fill_manual(values = fill, labels = labels, name = NULL) +
+    ggplot2::guides(fill = ggplot2::guide_legend(ncol = 2)) +
+    ggplot2::expand_limits(y = 0) +
+    ggplot2::facet_wrap(~ panel, scales = "free", nrow = 1) +
+    ggplot2::labs(x = NULL, y = NULL,
+                  title = paste("Hawaii longline trips during the 2025 reopening (first wave and later trips) vs other trips",
+                                if (reopening_vessels_only) "of the same vessels" else ""),
+                  subtitle = paste("US drifting longliners, Honolulu to Honolulu, trips of 2 days or more (BigQuery, GFW AIS). Same dates = trips overlapping Apr 25 - Aug 8.",
+                                   "Boxes: median and 25th-75th percentiles, whiskers: 5th-95th percentiles. Points: the reopening trips.",
+                                   "Well-measured = AIS positions for at least half of the trip and no long stretch east of 150W (outside the WCPFC area, not in the AIS data).",
+                                   sep = "\n")) +
+    pc_theme() +
+    ggplot2::theme(axis.text.x = ggplot2::element_blank(), panel.grid.major.x = ggplot2::element_blank(),
+                   legend.position = "bottom")
+  # document version: one row of panels and a one-row legend with short labels (no trip counts under the boxes,
+  # they would overlap), drawn at the printed size
+  if (!gg_titles()) {
+    short <- c(A1 = "First wave", A2 = "Later", B = "2025 same dates", D = "2025 other",
+               C = "2016-24 same dates", E = "2016-24 other")[group_levels]
+    p <- pc_boxplot_doc(p, fill, short, scales = "free")
+  }
+  gg_save(p, path, if (!gg_titles()) 6.5 else if (add_outside_window) 16 else 14,
+          if (!gg_titles()) 2.9 else if (add_outside_window) 6.4 else 6, dpi = 150)
 }
 
 # Duration (all trips) and distance (well-measured trips) by year of departure, 2016 on, the reopening trips
@@ -241,7 +357,8 @@ fig_pc_ll_hovmoller <- function(g, path) {
     dplyr::summarise(h = sum(fishing_hours), .groups = "drop_last") |>
     dplyr::mutate(share = 100 * h / sum(h)) |>
     dplyr::ungroup()
-  fill <- ggplot2::scale_fill_viridis_c(option = "magma", direction = -1, trans = "sqrt", limits = c(0, NA),
+  # linear scale (as all the BigQuery report maps)
+  fill <- ggplot2::scale_fill_viridis_c(option = "magma", direction = -1, limits = c(0, NA),
                                         name = "Share of the fleet's fishing hours that year (%)")
   lat <- share(lat1 + 0.5)
   lon <- share(lon360 + 0.5)
@@ -289,12 +406,13 @@ fig_pc_ll_period_maps <- function(g, L, path) {
   cs <- gg_cell_size(1, pc_crs)
   one <- function(f, pal) {
     x <- gg_cells(dplyr::filter(d, fleet == f), 1, pc_crs)
+    # linear scale (as all the BigQuery report maps), capped at the fleet's 99th percentile cell (above: top colour)
+    q <- stats::quantile(x$v, 0.99, names = FALSE); cap <- max(pretty(c(0, q), 4)[pretty(c(0, q), 4) <= q])
     ggplot2::ggplot() +
       ggplot2::geom_tile(data = x, ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2]) +
       pc_map_geoms(L) +
       ggplot2::facet_wrap(~ period, nrow = 1) +
-      ggplot2::scale_fill_gradientn(colours = pal, trans = "log10", labels = scales::label_comma(),
-                                    name = paste0(f, "\nfishing hours per year")) +
+      gg_linear_fill(pal, cap, paste0(f, "\nfishing hours per year"), direction = "vertical") +
       ggplot2::labs(x = NULL, y = NULL) + gg_theme(9) +
       ggplot2::theme(legend.position = "right", legend.key.height = ggplot2::unit(1.2, "cm"))
   }
@@ -309,12 +427,95 @@ fig_pc_ll_period_maps <- function(g, L, path) {
 #    Cells with less than `min_h` hours per year in both periods: fleet absent (non-US absent counts as "less").
 pc_bivar <- c(`1-1` = "#e8e8e8", `2-1` = "#ace4e4", `3-1` = "#5ac8c8", `1-2` = "#dfb0d6", `2-2` = "#a5add3",
               `3-2` = "#5698b9", `1-3` = "#be64ac", `2-3` = "#8c62aa", `3-3` = "#3b4994")
-fig_pc_ll_change_map <- function(g, L, path, early = 2016:2019, late = 2022:2025, ratio = 1.5, min_h = 10) {
+# Change map of one gear from the pipeline 02 download (data/bq_gfw_analysis/effort_grid_1deg_year_fleets.csv.gz:
+# fishing hours per 1 degree cell and year, all flags, whole WCPFC), so the cells match the US fishing grounds of the
+# fleet effort figure (us_grounds_cells(), fig_bq_fleet_effort()). ext: map frame (lon, lat).
+fig_pc_gear_change_map <- function(grid_path, L, path, gear = c("longline", "purse_seine"), ext, width, height) {
+  gear <- match.arg(gear)
+  g <- read_effort_grid_1deg_year(grid_path) |>
+    dplyr::filter(gear == !!gear, flag_group %in% c("USA", "foreign")) |>
+    dplyr::mutate(fleet = ifelse(flag_group == "USA", pc_fleets[["USA"]], pc_fleets[["foreign"]]))
+  L$ext <- gg_ext(ext$lon, ext$lat, pc_crs)
+  fig_pc_ll_change_map(g, L, path, gear = if (gear == "longline") "longliners" else "purse seiners", width = width, height = height)
+}
+
+# Both gears in one figure with one shared legend: longline (tall frame) left, purse seine (wide frame) right on top of
+# the legend. Grid and cells as fig_pc_gear_change_map().
+# k_pc, h_pc: layout constants of the document version (longline panel width factor, extra height for the panel
+# titles), tuned so that both maps share one scale at the printed size
+fig_pc_change_maps <- function(grid_path, L, path, early = 2016:2020, late = 2021:2025, ratio = 1.5, min_h = 10,
+                               k_pc = 1.06, h_pc = 0.12, leg_top = 0, leg_shift = -24,
+                               # same east edge as the purse seine frame (right-aligned, same scale), west edge cut to the data
+                               ext_ll = list(lon = c(159.5, -141), lat = c(-25, 45)),
+                               # purse seine frame cropped east-west to its cells (138E - 144W)
+                               ext_ps = list(lon = c(136, -141), lat = c(-17, 13))) {
+  one <- function(gr, ext) {
+    g <- read_effort_grid_1deg_year(grid_path) |>
+      dplyr::filter(gear == gr, flag_group %in% c("USA", "foreign")) |>
+      dplyr::mutate(fleet = ifelse(flag_group == "USA", pc_fleets[["USA"]], pc_fleets[["foreign"]]))
+    L$ext <- gg_ext(ext$lon, ext$lat, pc_crs)
+    pc_change_map_parts(g, L, early, late, ratio, min_h)
+  }
+  ll <- one("longline", ext_ll); ps <- one("purse_seine", ext_ps)
+  lab <- function(pt, ttl) pt$map + ggplot2::labs(
+    title = ttl, subtitle = sprintf("Dark blue: %d cells, %s%% of US fishing hours in %d-%d", pt$cells, pt$pct, min(early), max(early))) +
+    ggplot2::theme(plot.title = ggplot2::element_text(face = "bold", size = 12),
+                   plot.subtitle = ggplot2::element_text(size = 9.5, colour = gg_col$ink2))
+  # left column: shared legend (top) and purse seine map (bottom); right: the tall longline map
+  # smaller legend box, larger text
+  leg <- pc_change_legend(base = if (gg_titles()) 13 else 9) +
+    ggplot2::labs(title = if (gg_titles()) "Change between the two periods") +
+    ggplot2::theme(plot.title = ggplot2::element_text(face = "bold", size = 12))
+  # short key to the colours discussed in the text, next to the legend
+  key <- data.frame(y = 4:1, col = pc_bivar[c("1-3", "3-3", "3-1", "1-1")],
+                    txt = c("Both fleets fished less", "US fished less,\nnon-US fished more",
+                            "Both fleets fished more", "US fished more,\nnon-US less or none"))
+  keyp <- ggplot2::ggplot(key) +
+    ggplot2::geom_tile(ggplot2::aes(0, y, fill = I(col)), width = 0.5, height = 0.7) +
+    ggplot2::geom_text(ggplot2::aes(0.45, y, label = txt), hjust = 0, size = 4.2, lineheight = 0.9, colour = gg_col$ink) +
+    ggplot2::coord_cartesian(xlim = c(-0.3, 5), ylim = c(0.4, 4.6), expand = FALSE) +
+    ggplot2::theme_void()
+  # same map scale in both panels (same projection): panel widths and heights proportional to the projected frames;
+  # the legend takes the height left above the purse seine map
+  e_ll <- gg_ext(ext_ll$lon, ext_ll$lat, pc_crs); e_ps <- gg_ext(ext_ps$lon, ext_ps$lat, pc_crs)
+  w_ll <- diff(e_ll$x); h_ll <- diff(e_ll$y); w_ps <- diff(e_ps$x); h_ps <- diff(e_ps$y)
+  # top row: legend and colour key in the space west of the longline frame, longline map right-aligned with the purse
+  # seine map; bottom row: purse seine map. Same east edge and the same scale in both maps.
+  # legend: only the 3 x 3 box (the colour key `keyp` is not drawn)
+  # document version: a spacer above the legend box, so its top lines up with the top of the longline map
+  side <- if (gg_titles()) patchwork::wrap_plots(leg, patchwork::plot_spacer(), ncol = 1, heights = c(0.7, 2.05))
+          else patchwork::wrap_plots(patchwork::plot_spacer(),
+                                     leg + ggplot2::theme(plot.margin = ggplot2::margin(t = leg_shift, r = 4, b = 4, l = 4)),
+                                     patchwork::plot_spacer(), ncol = 1,
+                                     heights = c(leg_top + 0.001, 0.62, 2.13 - leg_top))
+  # k: extra width for the longline panel, to make up for its latitude labels (same absolute width as in the wider
+  # purse seine panel), so both maps end up at the same scale
+  # document version (pc_fig): drawn at the printed width, so the label widths take a different share of the rows
+  k <- if (gg_titles()) 1.045 else k_pc
+  top <- patchwork::wrap_plots(side, lab(ll, "Drifting longline"), nrow = 1, widths = c(w_ps - k * w_ll, k * w_ll))
+  p <- patchwork::wrap_plots(top, lab(ps, "Purse seine"), ncol = 1, heights = c(h_ll, h_ps)) +
+    patchwork::plot_annotation(
+      title = "Change in US and non-US fishing in the US fishing grounds",
+      subtitle = sprintf(paste("Each one-degree cell where the US fleet of each gear fished at least %d h a year in %d-%d or %d-%d: change in US vs non-US",
+                               "fishing hours per year between the two periods (more = x%.1f or above, less = below 1/%.1f). GFW AIS (BigQuery).",
+                               "Longline within 160°E-150°W and 25°S-45°N. East of the WCPFC boundary (dashed line) there are no data.", sep = "\n"),
+                         min_h, min(early), max(early), min(late), max(late), ratio, ratio),
+      theme = gg_theme(11))
+  W <- if (gg_titles()) 13 else pc_width()
+  H <- W * (h_ll + h_ps) / w_ps + if (gg_titles()) 1.9 else h_pc # + titles
+  gg_save(p, path, W, H, dpi = 150)
+  path
+}
+
+# gear: "longliners" (default) or "purse seiners", for the titles; g needs fleet = pc_fleets[["USA"]] for the US rows
+# Parts of a change map (map, legend, numbers of the dark blue cells), shared by the one-gear and two-gear figures
+pc_change_map_parts <- function(g, L, early = 2016:2020, late = 2021:2025, ratio = 1.5, min_h = 10) {
   d <- g |>
     dplyr::filter(year %in% c(early, late)) |>
     dplyr::mutate(per = ifelse(year %in% early, "e", "l"), f = ifelse(fleet == pc_fleets[["USA"]], "us", "fo")) |>
     dplyr::group_by(f, per, lon = lon1, lat = lat1) |>
-    dplyr::summarise(h = sum(fishing_hours) / length(early), .groups = "drop") |>
+    # hours per year in each period (the two periods can differ in length)
+    dplyr::summarise(h = sum(fishing_hours) / ifelse(per[1] == "e", length(early), length(late)), .groups = "drop") |>
     tidyr::pivot_wider(names_from = c(f, per), values_from = h, values_fill = 0)
   for (k in c("us_e", "us_l", "fo_e", "fo_l")) if (!k %in% names(d)) d[[k]] <- 0
   cls <- function(e, l) dplyr::case_when(pmax(e, l) < min_h ~ NA_integer_, l > ratio * e ~ 3L, l < e / ratio ~ 1L, TRUE ~ 2L)
@@ -331,6 +532,10 @@ fig_pc_ll_change_map <- function(g, L, path, early = 2016:2019, late = 2022:2025
     pc_map_geoms(L) +
     ggplot2::scale_fill_manual(values = pc_bivar) +
     ggplot2::labs(x = NULL, y = NULL) + gg_theme(10)
+  list(map = map, leg = pc_change_legend(), cells = nrow(hi), pct = round(100 * sum(hi$us_e) / sum(d$us_e)))
+}
+
+pc_change_legend <- function(base = 9) {
   leg_d <- expand.grid(fo = 1:3, usd = 1:3) |> dplyr::mutate(key = paste0(fo, "-", usd))
   leg <- ggplot2::ggplot(leg_d, ggplot2::aes(fo, usd, fill = key)) +
     ggplot2::geom_tile(show.legend = FALSE) +
@@ -338,17 +543,25 @@ fig_pc_ll_change_map <- function(g, L, path, early = 2016:2019, late = 2022:2025
     ggplot2::scale_x_continuous(breaks = 1:3, labels = c("less\nor none", "similar", "more"), expand = c(0, 0)) +
     ggplot2::scale_y_continuous(breaks = 1:3, labels = c("more", "similar", "less"), expand = c(0, 0)) +
     ggplot2::labs(x = "Non-US effort  →", y = "US effort  →") +
-    ggplot2::coord_equal() + gg_theme(9) + ggplot2::theme(panel.grid = ggplot2::element_blank())
-  sub <- sprintf(paste("Each cell where US longliners fished (at least %d h a year in one period): change in US vs non-US fishing hours per year,",
+    ggplot2::coord_equal() + gg_theme(base) + ggplot2::theme(panel.grid = ggplot2::element_blank())
+}
+
+fig_pc_ll_change_map <- function(g, L, path, early = 2016:2020, late = 2021:2025, ratio = 1.5, min_h = 10,
+                                 gear = "longliners", width = 12, height = 9) {
+  pt <- pc_change_map_parts(g, L, early, late, ratio, min_h)
+  map <- pt$map; leg <- pt$leg
+  sub <- sprintf(paste("Each cell where US %s fished (at least %d h a year in one period): change in US vs non-US fishing hours per year,",
                        "%d-%d vs %d-%d (more = x%.1f or above, less = below 1/%.1f).",
                        "Dark blue: US effort fell while non-US effort rose (%d cells, %s%% of US fishing hours in %d-%d).",
-                       "Drifting longliners, GFW AIS (BigQuery). East of 150W (dashed line) there are no data.", sep = "\n"),
-                 min_h, min(early), max(early), min(late), max(late), ratio, ratio, nrow(hi),
-                 round(100 * sum(hi$us_e) / sum(d$us_e)), min(early), max(early))
+                       "%s, GFW AIS (BigQuery). East of the WCPFC boundary (dashed line) there are no data.", sep = "\n"),
+                 gear, min_h, min(early), max(early), min(late), max(late), ratio, ratio, pt$cells,
+                 pt$pct, min(early), max(early),
+                 if (gear == "longliners") "Drifting longliners" else "Purse seiners")
   p <- (map | leg) + patchwork::plot_layout(widths = c(5, 1)) +
-    patchwork::plot_annotation(title = "Change in US and non-US longline fishing in the US fishing grounds", subtitle = sub,
+    patchwork::plot_annotation(title = sprintf("Change in US and non-US %s fishing in the US fishing grounds",
+                                               if (gear == "longliners") "longline" else "purse seine"), subtitle = sub,
                                theme = gg_theme(11))
-  ggplot2::ggsave(path, p, width = 12, height = 9, dpi = 150, bg = "white")
+  ggplot2::ggsave(path, p, width = width, height = height, dpi = 150, bg = "white")
   path
 }
 

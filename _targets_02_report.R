@@ -9,7 +9,7 @@
 #    effort by area for US vessels, US fishing hours per 0.1 deg cell (gzipped), and daily US fishing in
 #    the reopened band in 2025. They re-run when pipeline 01 rebuilds a table (last-modified times).
 # 2. The CSVs are reshaped into the objects the preliminary figure functions read (r/functions_report.R),
-#    and the figures are drawn with the same functions -> figures/bq_gfw_analysis/.
+#    and the figures are drawn with the same functions -> figures/preliminary_analysis/bq/.
 # 3. The same facts are computed from the preliminary objects (pipeline 00 store, read-only) and from the
 #    BigQuery ones, and the Quarto book in report/ (same layout as the ocean-ghg-bwbs report) is rendered
 #    with tar_quarto() to docs/bq_gfw_analysis/.
@@ -50,7 +50,9 @@ billing_project <- "emlab-gcp"
 bq_dataset <- "pihc_mnm"
 
 data_out_dir <- "data/bq_gfw_analysis" # downloaded CSVs, versioned in the repo
-images_dir <- "figures/bq_gfw_analysis" # figure PNGs for the report, versioned in the repo
+images_dir <- "figures/preliminary_analysis/bq" # report figures: BigQuery versions of the preliminary analysis (gitignored)
+pc_working_dir <- "figures/public_comment/working" # public comment figures made here, with titles (gitignored)
+pc_dir <- "figures/public_comment" # public comment figures for the document: no titles, sized for the page (gitignored)
 prelim_store <- file.path(project_directory, "data/_targets/00_gfwr_preliminary_analysis")
 
 list(
@@ -214,6 +216,38 @@ list(
     },
     format = "file"
   ),
+  # Fishing hours per year x vessel class x flag group (US / foreign / unknown), WCPFC (fleet effort trends)
+  tar_file_read(
+    name = effort_year_fleets_csv,
+    command = "sql/report_effort_year_fleets.sql",
+    read = {
+      effort_grid_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     effort_grid_table = "pihcmnm_effort_grid"),
+        path = file.path(data_out_dir, "effort_year_fleets.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  # Fishing hours per year x 1 degree cell x vessel class x flag group, WCPFC (fleet trends in the US grounds)
+  tar_file_read(
+    name = effort_grid_1deg_year_csv,
+    command = "sql/report_effort_grid_1deg_year_fleets.sql",
+    read = {
+      effort_grid_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     effort_grid_table = "pihcmnm_effort_grid"),
+        path = file.path(data_out_dir, "effort_grid_1deg_year_fleets.csv.gz"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
   # Registry-matched identities (GFW pipe v5 identity_core) of the vessels in the monument fishing and
   # transit tables, matched to each row by MMSI and time in R (match_identity_by_time())
   tar_file_read(
@@ -273,7 +307,7 @@ list(
   tar_target(name = facts_prelim, compute_report_facts(prelim$q1_data, prelim$hours_wcpfc, prelim$vessels,
                                                        prelim$reopening_check, prelim$hours_hi_pmnm, prelim_band_trips)),
 
-  # Figures (same functions and file names as the preliminary slides) -> figures/bq_gfw_analysis/ ----
+  # Figures (same functions and file names as the preliminary slides) -> figures/preliminary_analysis/bq/ ----
   tar_target(fig00_title_map, fig_gg_title_map(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "bq_slide00_title_map.png"), hatch = TRUE), format = "file"),
   tar_target(fig01_band_month, fig_gg_band_month(q1_data, file.path(images_dir, "bq_slide01_band_month.png")), format = "file"),
@@ -300,6 +334,9 @@ list(
   tar_target(fig08b_pmnm_bars, fig_gg_pmnm_bars(hours_pm, file.path(images_dir, "bq_slide08b_papahanaumokuakea_bars.png")), format = "file"),
   tar_target(fig09a_fleet_map, fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "bq_slide09a_fleet_map.png"), part = "map"), format = "file"),
+  # Fleet effort trends: US vs non-US fishing hours per year in the US fishing grounds of each gear
+  tar_target(fig09d_fleet_effort, fig_bq_fleet_effort(effort_grid_1deg_year_csv,
+    file.path(pc_working_dir, "bq_fleet_effort.png")), format = "file"),
   tar_target(fig09b_fleet_vessels, fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "bq_slide09b_fleet_vessels.png"), part = "vessels"), format = "file"),
 
@@ -307,6 +344,36 @@ list(
   tar_target(name = vessel_identity, read_vessel_identity_csv(vessel_identity_csv)),
   tar_target(name = transits_raw, read_transits_csv(transits_by_area_us_csv)),
   tar_target(name = transits, build_transits(transits_raw, vessel_identity)),
+  # Ping-level tracks around the fishing inside the monuments while closed: every position of each vessel from 24 h
+  # before to 24 h after its closed-area fishing on a trip, with the signed distance to the monument boundary
+  tar_target(name = closed_fishing_windows, closed_fishing_windows_sql(monument_fishing, window_hours = 24)),
+  tar_target(
+    name = closed_fishing_pings_us_csv,
+    {
+      ais_messages_modified
+      zones_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file("sql/report_closed_fishing_pings_us.sql") |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     ais_messages_table = "pihcmnm_ais_messages", zones_table = "zones",
+                     fishing_score_threshold = fishing_score_threshold,
+                     reopening_start = reopening_dates[1], reopening_end = reopening_dates[2],
+                     pmnm_expansion_closed = pmnm_expansion_closed, window_hours = 24,
+                     windows_sql = closed_fishing_windows$windows, dates_sql = closed_fishing_windows$dates),
+        path = file.path(data_out_dir, "closed_fishing_pings_us.csv.gz"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  tar_target(name = closed_fishing_pings, read_closed_fishing_pings_csv(closed_fishing_pings_us_csv)),
+  tar_target(name = closed_fishing_distance, closed_fishing_distance_table(closed_fishing_pings)),
+  tar_target(fig_closed_fishing_distance, fig_bq_closed_fishing_distance(closed_fishing_pings,
+    file.path(pc_working_dir, "bq_closed_fishing_distance.png")), format = "file"),
+  tar_target(fig_closed_fishing_speed, fig_bq_closed_fishing_speed(closed_fishing_pings,
+    file.path(pc_working_dir, "bq_closed_fishing_speed.png")), format = "file"),
+  tar_target(fig_closed_fishing_speed_map, fig_bq_closed_fishing_speed_map(closed_fishing_pings, areas_all, wcpfc_sf,
+    high_seas_sf, land, file.path(pc_working_dir, "bq_closed_fishing_speed_map.png")), format = "file"),
   tar_target(name = monument_fishing, build_monument_fishing(read_monument_fishing_csv(monument_fishing_us_csv),
                                                              transits_raw, vessel_identity)),
   tar_target(name = unit_areas, report_unit_areas(areas_all)),
@@ -317,7 +384,50 @@ list(
                dplyr::mutate(gear = gear_group(vessel_class)) |>
                dplyr::group_by(gear, lon = lon_bin, lat = lat_bin) |>
                dplyr::summarise(h = sum(fishing_hours), .groups = "drop")),
-  # One buffer-density figure and one transit map per monument unit (figures/bq_gfw_analysis/)
+  # US fishing inside the monuments while closed (figures/public_comment/working/)
+  tar_target(fig_closed_fishing_map, fig_bq_closed_fishing_overview(effort_grid_us, monument_fishing, areas_all, wcpfc_sf,
+    high_seas_sf, land, file.path(pc_working_dir, "bq_closed_fishing_map.png")), format = "file"),
+  tar_target(fig_closed_fishing_context_map, fig_bq_closed_fishing_overview(effort_grid_us, monument_fishing, areas_all,
+    wcpfc_sf, high_seas_sf, land, file.path(pc_working_dir, "bq_closed_fishing_context_map.png"), context = TRUE),
+    format = "file"),
+  tar_target(fig_closed_fishing_transit_map, fig_bq_closed_fishing_map(effort_grid_us, monument_fishing, areas_all,
+    wcpfc_sf, high_seas_sf, land, file.path(pc_working_dir, "bq_closed_fishing_transit_map.png"), transit = transit_grid,
+    transit_continuous = TRUE, transit_log = FALSE),
+    format = "file"),
+  # Buffer-ring fishing intensity (outside the monuments only): all units pooled, and one panel per unit x gear
+  # with enough fishing (figures/public_comment/working/)
+  tar_target(fig_buffer_density_all, fig_bq_buffer_density_all(hours_units, unit_areas,
+    file.path(pc_working_dir, "bq_buffer_density_all.png")), format = "file"),
+  tar_target(fig_buffer_density_units, fig_bq_buffer_density_units(hours_units, unit_areas,
+    file.path(pc_working_dir, "bq_buffer_density_units.png")), format = "file"),
+  # Public comment document figures (figures/public_comment/, numbered as in the document): no titles, drawn at the
+  # printed size (pc_fig(width): `width` in inches, text keeps its point size). Figures 4, 5 and 15: pipeline 03.
+  tar_target(pc_fig02_johnston, pc_fig(fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JO",
+    file.path(pc_dir, "fig02_johnston_band.png"), red = red_cells, by_period = TRUE), width = 8.4), format = "file"),
+  tar_target(pc_fig03_johnston_daily, pc_fig(fig_bq_unit_daily(band_daily, band_trips, "PIHMNM-JO-expansion",
+    band_daily_dates[1], band_daily_dates[2], file.path(pc_dir, "fig03_johnston_daily.png")), width = 6.4), format = "file"),
+  tar_target(pc_fig06_buffer_all, pc_fig(fig_bq_buffer_density_all(hours_units, unit_areas,
+    file.path(pc_dir, "fig06_buffer_density_all.png")), width = 7), format = "file"),
+  tar_target(pc_fig07_buffer_units, pc_fig(fig_bq_buffer_density_units(hours_units, unit_areas,
+    file.path(pc_dir, "fig07_buffer_density_units.png")), width = 7), format = "file"),
+  tar_target(pc_fig08_closed, pc_fig(fig_bq_closed_fishing_overview(effort_grid_us, monument_fishing, areas_all, wcpfc_sf,
+    high_seas_sf, land, file.path(pc_dir, "fig08_closed_fishing.png")), width = 7.5), format = "file"),
+  tar_target(pc_fig09_closed_distance, pc_fig(fig_bq_closed_fishing_distance(closed_fishing_pings,
+    file.path(pc_dir, "fig09_closed_fishing_distance.png")), width = 7), format = "file"),
+  tar_target(pc_fig10_closed_transit, pc_fig(fig_bq_closed_fishing_map(effort_grid_us, monument_fishing, areas_all,
+    wcpfc_sf, high_seas_sf, land, file.path(pc_dir, "fig10_closed_fishing_transit.png"), transit = transit_grid,
+    transit_continuous = TRUE, transit_log = FALSE), width = 7), format = "file"),
+  tar_target(pc_fig11_closed_speed, pc_fig(fig_bq_closed_fishing_speed(closed_fishing_pings,
+    file.path(pc_dir, "fig11_closed_fishing_speed.png")), width = 7), format = "file"),
+  tar_target(pc_fig12_closed_speed_map, pc_fig(fig_bq_closed_fishing_speed_map(closed_fishing_pings, areas_all, wcpfc_sf,
+    high_seas_sf, land, file.path(pc_dir, "fig12_closed_fishing_speed_map.png")), width = 7.5), format = "file"),
+  tar_target(pc_fig13_fleet_vessels, pc_fig(fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(pc_dir, "fig13_fleet_vessels.png"), part = "vessels"), width = 7), format = "file"),
+  tar_target(pc_fig14_fleet_effort, pc_fig(fig_bq_fleet_effort(effort_grid_1deg_year_csv,
+    file.path(pc_dir, "fig14_fleet_effort.png")), width = 7), format = "file"),
+  tar_target(pc_fig01_jarvis, pc_fig(fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JV",
+    file.path(pc_dir, "fig01_jarvis_band.png"), red = red_cells, red_map = TRUE), width = 8.4), format = "file"),
+  # One buffer-density figure and one transit map per monument unit (figures/preliminary_analysis/bq/)
   tar_map(
     values = list(code = c("JO", "JV", "WK", "HB", "PK", "RA", "PM")),
     tar_target(fig_buffer, fig_bq_buffer_density(hours_units, unit_areas, code,

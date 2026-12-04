@@ -30,9 +30,9 @@ knitr::kable(monument_fishing_table, row.names = FALSE)
 | Boundaries | `r/01_boundaries.R` → `data/boundaries/` |
 | AIS positions (BigQuery) | `_targets_01_data_pull.R`, `sql/pihcmnm_ais_messages.sql` → `emlab-gcp.pihc_mnm.pihcmnm_ais_messages` |
 | Effort tables (BigQuery) | `sql/pihcmnm_effort_by_area.sql`, `sql/pihcmnm_effort_grid.sql` → `pihcmnm_effort_by_area`, `pihcmnm_effort_grid` |
-| Downloads, figures and this report | `_targets_02_report.R` → `data/bq_gfw_analysis/`, `figures/bq_gfw_analysis/`, `docs/bq_gfw_analysis/` |
+| Downloads, figures and this report | `_targets_02_report.R` → `data/bq_gfw_analysis/`, `figures/preliminary_analysis/bq/`, `docs/bq_gfw_analysis/` |
 | Fishing inside the monuments, transits, identities | `sql/report_monument_fishing_us.sql`, `sql/report_transits_by_area_us.sql`, `sql/report_transit_grid_us.sql`, `sql/report_vessel_identity.sql` → `data/bq_gfw_analysis/` |
-| Preliminary analysis | `_targets_00_gfwr_preliminary_analysis.R` → `figures/gfwr_preliminary_analysis/`, `slides/` |
+| Preliminary analysis | `_targets_00_gfwr_preliminary_analysis.R` → `figures/preliminary_analysis/gfwr/`, `slides/` |
 
 : Pipelines and outputs {#tbl-pipelines}
 

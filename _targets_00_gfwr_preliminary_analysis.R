@@ -27,6 +27,8 @@ library(targets)
 library(tarchetypes)
 
 tar_source(c("r/functions.R", "r/functions_gfwr.R", "r/functions_figures_q1.R", "r/functions_figures_gg.R"))
+# the preliminary analysis keeps its class maps (the BigQuery report maps are linear, see gg_linear())
+options(pihc.linear_maps = FALSE)
 
 project_directory <- file.path(
   get_data_directory_base(),
@@ -46,7 +48,7 @@ tar_option_set(
 
 gfwr_cache_dir <- file.path(project_directory, "data/gfwr_cache/q1_us_dll_tps_highres")
 gfwr_output_dir <- "data/gfwr_preliminary_analysis" # small summary CSVs, versioned in the repo (raw pulls stay in Nextcloud)
-images_dir <- "figures/gfwr_preliminary_analysis" # figure PNGs for the slides, versioned in the repo
+images_dir <- "figures/preliminary_analysis/gfwr" # figure PNGs for the slides, versioned in the repo
 
 list(
   # Parameters ----
@@ -185,7 +187,7 @@ list(
   tar_target(name = red_cells, build_red_cells(pull_grid, gfwr_cache_dir, areas_all)),
   tar_target(name = gear_bins, build_gear_bins(pull_grid)),
 
-  # Slides: figures (ggplot2 PNGs in figures/gfwr_preliminary_analysis/; each target is the file path) ----
+  # Slides: figures (ggplot2 PNGs in figures/preliminary_analysis/gfwr/; each target is the file path) ----
   tar_target(slide00_title_map, fig_gg_title_map(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "gfwr_slide00_title_map.png"), hatch = TRUE), format = "file"),
   tar_target(slide01_band_month, fig_gg_band_month(q1_data, file.path(images_dir, "gfwr_slide01_band_month.png")), format = "file"),
