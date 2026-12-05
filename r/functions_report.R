@@ -294,9 +294,9 @@ fig_bq_unit_daily <- function(daily, trips, area, from, to, path) {
     ggplot2::scale_x_date(breaks = mids, labels = format(mids, "%b"), minor_breaks = starts, expand = c(0, 0),
                           limits = c(as.Date(from) - 0.5, as.Date(to) + 0.5), guide = ggplot2::guide_axis(minor.ticks = TRUE)) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.06))) +
-    ggplot2::labs(title = "US fishing hours per day inside the band", subtitle = "Shaded: reopening, Apr 25 - Aug 8, 2025",
-                  x = NULL, y = NULL) +
-    gg_theme(19) + ggplot2::theme(panel.grid.minor = ggplot2::element_blank(), panel.grid.major.x = ggplot2::element_blank(),
+    ggplot2::labs(title = "US apparent fishing hours per day inside the band", subtitle = "Shaded: reopening, Apr 25 - Aug 8, 2025",
+                  x = NULL, y = "Apparent fishing hours per day") +
+    gg_theme(19) + ggplot2::theme(axis.title.y = ggplot2::element_text(size = 15), panel.grid.minor = ggplot2::element_blank(), panel.grid.major.x = ggplot2::element_blank(),
                                   plot.title.position = "plot", axis.ticks.length.x = grid::unit(0, "pt"),
                                   axis.minor.ticks.length.x = grid::unit(6, "pt"),
                                   # legend inside the shaded reopening area (its right edge, Aug 8, is about 7% from the axis end)
@@ -304,7 +304,8 @@ fig_bq_unit_daily <- function(daily, trips, area, from, to, path) {
                                   legend.justification = c(1, 1),
                                   legend.direction = "horizontal", legend.background = ggplot2::element_blank(),
                                   legend.key.size = grid::unit(14, "pt"), legend.text = ggplot2::element_text(size = 15))
-  gg_save(p, path, 6.4, 3.45)
+  # document version: wider (same height)
+  gg_save(p, path, if (gg_titles()) 6.4 else 8, 3.45)
 }
 
 # ---- Numbers for the report (computed the same way for both analyses) ----------------------
@@ -423,7 +424,7 @@ compute_report_facts <- function(q1, hw, vessels, reopening, hpm, trips) {
 
 # Labels of the facts shown in the benchmark tables (same order as the report sections)
 report_fact_labels <- function() c(
-  band_w_h = "Band, 2025 window: fishing hours", band_w_v = "Band, 2025 window: US vessels",
+  band_w_h = "Band, 2025 window: apparent fishing hours", band_w_v = "Band, 2025 window: US vessels",
   jo_w_h = "Johnston band, 2025 window: hours", jo_w_v = "Johnston band, 2025 window: vessels",
   jv_w_h = "Jarvis band, 2025 window: hours", jv_w_v = "Jarvis band, 2025 window: vessels",
   wk_w_h = "Wake band, 2025 window: hours", band_w_ps_v = "Band, 2025 window: purse seiners",
@@ -473,9 +474,9 @@ report_coverage_table <- function(a) {
   data.frame(
     Year = ifelse(yrs == 2026, "2026 (Jan-Sep)", ifelse(yrs == 2015, "2015*", as.character(yrs))),
     `Drifting longliners` = sapply(yrs, function(y) pick(ll, y, "vessels")),
-    `Longline fishing hours` = sapply(yrs, function(y) pick(ll, y, "fishing_hours")),
+    `Longline apparent fishing hours` = sapply(yrs, function(y) pick(ll, y, "fishing_hours")),
     `Tuna purse seiners` = sapply(yrs, function(y) pick(ps, y, "vessels")),
-    `Purse seine fishing hours` = sapply(yrs, function(y) pick(ps, y, "fishing_hours")),
+    `Purse seine apparent fishing hours` = sapply(yrs, function(y) pick(ps, y, "fishing_hours")),
     `AIS positions` = sapply(yrs, function(y) sum(s$pings[s$year == y])),
     check.names = FALSE
   )
@@ -645,14 +646,14 @@ fig_bq_buffer_density <- function(hours, unit_areas, code, path) {
   cols <- c(`Monument 0-50 nm (2009)` = "#7f1d14", `Monument 50-200 nm band (2014)` = gg_col$mon,
             `Monument (2006)` = "#7f1d14", `Monument 2016 expansion` = gg_col$mon, Monument = gg_col$mon, gg_rings)
   d$zone <- factor(d$zone, levels = intersect(zones, unique(d$zone)))
-  title <- sprintf("%s: fishing hours per 1,000 km² inside the monument and its buffer areas", gg_unit_name[[code]])
+  title <- sprintf("%s: apparent fishing hours per 1,000 km² inside the monument and its buffer areas", gg_unit_name[[code]])
   p <- ggplot2::ggplot(d, ggplot2::aes(year, density, colour = zone)) +
     ggplot2::geom_line(linewidth = 0.9) + ggplot2::geom_point(size = 1.8) +
     ggplot2::facet_wrap(~gear, ncol = 1, scales = "free_y", drop = TRUE) +
     ggplot2::scale_colour_manual(values = cols[levels(d$zone)], name = NULL) +
     ggplot2::scale_x_continuous(breaks = 2015:2026, labels = function(x) gg_year_labels(as.character(x))) +
     ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0.02, 0.08))) +
-    ggplot2::labs(title = title, subtitle = "US fishing hours in each area / its area (km²), per year. Buffer areas: rings outside the monument boundary",
+    ggplot2::labs(title = title, subtitle = "US apparent fishing hours in each area / its area (km²), per year. Buffer areas: rings outside the monument boundary",
                   x = NULL, y = "Hours per 1,000 km²") +
     gg_theme(12) + ggplot2::theme(legend.position = "bottom", panel.grid.minor = ggplot2::element_blank())
   if (sum(d$hours) == 0) p <- p + ggplot2::annotate("text", x = 2020.5, y = 0.5, label = "No US fishing in these areas, 2015 - Sep 2026", size = 5, colour = gg_col$ink2)
@@ -683,22 +684,29 @@ ring_density_plot <- function(d, title, subtitle) {
                                 labels = function(x) gg_year_labels(as.character(x))) +
     ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0.02, 0.08))) +
     ggplot2::expand_limits(y = 0) +
-    ggplot2::labs(title = title, subtitle = subtitle, x = NULL, y = "Fishing hours per 1,000 km²") +
+    ggplot2::labs(title = title, subtitle = subtitle, x = NULL, y = "Apparent fishing hours per 1,000 km²") +
     gg_theme(12) + ggplot2::theme(legend.position = "bottom", panel.grid.minor = ggplot2::element_blank(),
                                   plot.margin = ggplot2::margin(5.5, if (gg_titles()) 5.5 else 16, 5.5, 5.5))
 }
 
 # All monument units together: US fishing hours per 1,000 km2 per year in each buffer ring, pooled over every
 # unit (hours in all the units' rings at that distance / their total area), by gear.
-fig_bq_buffer_density_all <- function(hours, unit_areas, path) {
+# sites: the units to pool (site codes), NULL = all 7. PIHMNM only: c("JO", "JV", "WK", "HB", "PK").
+fig_bq_buffer_density_all <- function(hours, unit_areas, path, sites = NULL) {
   r <- buffer_ring_hours(hours, unit_areas)
+  if (!is.null(sites)) r <- dplyr::filter(r, site_code %in% sites)
+  n_units <- length(unique(r$site_code))
+  unit_list <- c(JO = "Johnston", JV = "Jarvis", WK = "Wake", HB = "Howland & Baker", PK = "Kingman & Palmyra",
+                 RA = "Rose Atoll", PM = "Papahānaumokuākea")
   d <- r |>
     dplyr::group_by(gear, zone, year) |>
     dplyr::summarise(density = 1000 * sum(hours) / sum(area_km2), .groups = "drop") |>
     dplyr::mutate(gear = factor(gg_gear[gear], levels = gg_gear))
-  p <- ring_density_plot(d, "US fishing intensity just outside the monuments, all monument units together",
-                         paste("Fishing hours in the buffer rings of all 7 monument units / total ring area, per year.",
-                               "Units: Johnston, Jarvis, Wake, Howland & Baker, Kingman & Palmyra, Rose Atoll, Papahānaumokuākea", sep = "\n")) +
+  p <- ring_density_plot(d, sprintf("US fishing intensity just outside the monuments, %s together",
+                                     if (is.null(sites)) "all monument units" else sprintf("%d monument units", n_units)),
+                         paste(sprintf("Apparent fishing hours in the buffer rings of %d monument units / total ring area, per year.", n_units),
+                               paste("Units:", paste(unit_list[names(unit_list) %in% unique(r$site_code)], collapse = ", ")),
+                               sep = "\n")) +
     ggplot2::facet_wrap(~gear, ncol = 1, scales = "free_y")
   gg_save(p, path, 10, 7.6, dpi = 180, note = TRUE)
 }
@@ -717,7 +725,7 @@ fig_bq_buffer_density_units <- function(hours, unit_areas, path, min_hours = 500
                   panel = paste0(gg_unit_name[site_code], ": ", tolower(gg_gear[gear])))
   d$panel <- factor(d$panel, levels = unique(d$panel[order(d$gear, d$site_code)]))
   p <- ring_density_plot(d, "US fishing intensity just outside each monument",
-                         sprintf("Fishing hours in each buffer ring / its area, per year. Only units and gears with at least %s fishing hours in the rings in 2016 - Sep 2026",
+                         sprintf("Apparent fishing hours in each buffer ring / its area, per year. Only units and gears with at least %s apparent fishing hours in the rings in 2016 - Sep 2026",
                                  scales::comma(min_hours))) +
     ggplot2::facet_wrap(~panel, ncol = 2, scales = "free_y")
   gg_save(p, path, 12, 2.4 + 2.8 * ceiling(nlevels(d$panel) / 2), dpi = 180, note = TRUE)
@@ -817,7 +825,7 @@ fig_bq_closed_fishing_map <- function(grid, monument_fishing, areas_all, wcpfc, 
       ggplot2::geom_sf(data = L$mon, fill = NA, colour = gg_col$ink, linewidth = 0.5) +
       ggplot2::geom_sf(data = L$land, fill = gg_col$land, colour = gg_col$land_line, linewidth = 0.1) +
       ggplot2::scale_fill_manual(values = stats::setNames(blues, labs), limits = labs, drop = FALSE,
-                                 name = "US fishing hours per 0.1° cell, Jan 2015 - Sep 2026, while closed",
+                                 name = "US apparent fishing hours per 0.1° cell, Jan 2015 - Sep 2026, while closed",
                                  guide = ggplot2::guide_legend(nrow = 1, title.position = "left")) +
       ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
       ggplot2::scale_x_continuous(breaks = if (code == "PM") c(180, -175, -170, -165, -160) else scales::breaks_pretty(4)) +
@@ -899,7 +907,7 @@ outside_fishing_layers <- function(grid, mon, crs, e, shift = FALSE, res = 0.1) 
   d <- d[!sf::st_is_empty(d), ]
   # own fill and colour scale (with a legend), then fresh scales for the layers drawn on top
   list(ggplot2::geom_sf(data = d, ggplot2::aes(fill = v, colour = v), linewidth = 0.1),
-       gg_linear_fill(unname(greys), 100, "US fishing hours per 0.1° cell, Jan 2015 - Sep 2026, outside the monuments",
+       gg_linear_fill(unname(greys), 100, "US apparent fishing hours per 0.1° cell, Jan 2015 - Sep 2026, outside the monuments",
                       order = 2, aesthetics = c("fill", "colour")),
        ggnewscale::new_scale_fill(), ggnewscale::new_scale_colour())
 }
@@ -952,7 +960,7 @@ fig_bq_closed_fishing_overview <- function(grid, monument_fishing, areas_all, wc
     ggplot2::geom_col(ggplot2::aes(month + 14, h), width = 26, fill = gg_blues[4]) +
     ggplot2::facet_wrap(~area, ncol = 1, scales = "free_y") +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.15)), breaks = scales::breaks_pretty(if (gg_titles()) 3 else 2)) +
-    ggplot2::labs(x = NULL, y = "Fishing hours per month") +
+    ggplot2::labs(x = NULL, y = "Apparent fishing hours per month") +
     gg_theme(12) + gg_bars_theme() + gg_month_axis() +
     # document version: strip titles at the size of the map titles below
     ggplot2::theme(strip.text = ggplot2::element_text(hjust = 0, face = "bold", size = if (gg_titles()) 11.5 else 9.5))
@@ -974,9 +982,21 @@ fig_bq_closed_fishing_overview <- function(grid, monument_fishing, areas_all, wc
     # linear gradient from 0 to the top class (10 h, or 100 h with the outside fishing as context), fill and outline
     ggplot2::ggplot() + under +
       ggplot2::geom_sf(data = cells, ggplot2::aes(fill = v, colour = v), linewidth = 0.15) +
-      gg_linear_fill(reds, utils::tail(br[is.finite(br)], 1), "US fishing hours per 0.1° cell, Jan 2015 - Sep 2026, while closed",
+      gg_linear_fill(reds, utils::tail(br[is.finite(br)], 1),
+                     if (gg_titles()) "US apparent fishing hours per 0.1° cell, Jan 2015 - Sep 2026, while closed"
+                     else "US apparent fishing hours per 0.1° cell while closed",
                      title_position = if (gg_titles()) "top" else "left",
                      order = 1, aesthetics = c("fill", "colour")) +
+      # document version: colour bar as in the Johnston figure (framed, ticks, title on the left), so the top label
+      # (10+) is not cut at the page edge
+      (if (!gg_titles()) list(
+        ggplot2::guides(fill = ggplot2::guide_colourbar(
+          title.position = "left", title.vjust = 0.9, direction = "horizontal", order = 1,
+          barwidth = grid::unit(11, "lines"), barheight = grid::unit(0.8, "lines"),
+          theme = ggplot2::theme(legend.frame = ggplot2::element_rect(colour = "black", linewidth = 0.4),
+                                 legend.ticks = ggplot2::element_line(colour = "black", linewidth = 0.4)))),
+        ggplot2::theme(legend.title = ggplot2::element_text(margin = ggplot2::margin(r = 10)),
+                       legend.text = ggplot2::element_text(margin = ggplot2::margin(t = 6))))) +
       ggplot2::geom_sf(data = L$mon, fill = NA, colour = gg_col$ink, linewidth = 0.5) +
       ggplot2::geom_sf(data = L$land, fill = gg_col$land, colour = gg_col$land_line, linewidth = 0.1) +
       ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
@@ -1058,26 +1078,24 @@ fig_bq_closed_fishing_distance <- function(p, path) {
     dplyr::group_by(monument) |>
     dplyr::mutate(share = 100 * cumsum(hours) / sum(hours)) |>
     dplyr::ungroup()
-  all <- cf |> dplyr::arrange(dist_boundary_km) |> dplyr::mutate(share = 100 * cumsum(hours) / sum(hours))
   lab <- cf |> dplyr::group_by(monument) |> dplyr::summarise(h = sum(hours), .groups = "drop") |>
     dplyr::mutate(l = sprintf("%s (%s h)", monument, scales::comma(h, 1)))
   cols <- c(Johnston = "#c0392b", Jarvis = gg_col$ps, `Rose Atoll` = "#7f4ea3", `Papahānaumokuākea` = gg_col$ll)
   p <- ggplot2::ggplot(cum, ggplot2::aes(dist_boundary_km, share, colour = monument)) +
-    ggplot2::annotate("rect", xmin = 0, xmax = 2, ymin = -Inf, ymax = Inf, fill = gg_col$shade) +
-    # label written vertically inside the 0-2 km band, high enough to clear the lines (all below ~25% there)
-    ggplot2::annotate("text", x = 1, y = 97, label = "within 2 km", angle = 90, hjust = 1, vjust = 0.5, size = 3.4,
+    ggplot2::annotate("rect", xmin = 0, xmax = 2, ymin = -Inf, ymax = Inf, fill = "#c9d9e6") +
+    ggplot2::geom_vline(xintercept = 2, linetype = "22", colour = gg_col$ink2, linewidth = 0.4) +
+    # label written vertically just right of the 2 km line, high enough to clear the lines
+    ggplot2::annotate("text", x = 2, y = 97, label = "within 2 km", angle = 90, hjust = 1, vjust = 1.4, size = 3.4,
                       colour = gg_col$ink2) +
     ggplot2::geom_step(linewidth = 0.9) +
-    ggplot2::geom_step(data = all, ggplot2::aes(dist_boundary_km, share), colour = gg_col$ink, linewidth = 0.9,
-                       linetype = "22", inherit.aes = FALSE) +
     ggplot2::scale_colour_manual(values = cols, labels = stats::setNames(lab$l, as.character(lab$monument)), name = NULL) +
     ggplot2::scale_x_continuous(breaks = c(0, 25, 50, 100, 150, 200), expand = ggplot2::expansion(c(0, 0.02))) +
     ggplot2::scale_y_continuous(breaks = seq(0, 100, 25), labels = function(x) paste0(x, "%"), expand = c(0, 0)) +
     ggplot2::coord_cartesian(ylim = c(0, 100)) +
     ggplot2::labs(title = "How far inside the boundary the fishing while closed happened",
-                  subtitle = paste("Share of each monument's fishing hours while closed fished within a given distance of its outer boundary",
-                                   "(exact AIS positions). Dashed: all four monuments together.", sep = "\n"),
-                  x = "Distance inside the monument's outer boundary (km)", y = "Cumulative share of hours") +
+                  subtitle = paste("Share of each monument's apparent fishing hours while closed fished within a given distance of its outer boundary",
+                                   "(exact AIS positions).", sep = "\n"),
+                  x = "Distance inside the monument's outer boundary (km)", y = "Cumulative share of apparent fishing hours") +
     gg_theme(12) + ggplot2::theme(legend.position = "bottom", panel.grid.minor = ggplot2::element_blank())
   gg_save(p, path, 10, 6.2, dpi = 180)
 }
@@ -1171,7 +1189,7 @@ fig_bq_closed_fishing_speed_map <- function(p, areas_all, wcpfc, high_seas, land
       # oob squish: shares of exactly 100% can come out a hair above it in floating point
       ggplot2::scale_fill_gradientn(colours = cols, limits = c(0, 100), oob = scales::squish, breaks = seq(25, 100, 25),
                                     labels = function(z) paste0(z, "%"), aesthetics = c("fill", "colour"),
-                                    name = "Share of the cell's fishing hours below transit speeds (longline < 5.5 kn, purse seine < 5 kn)",
+                                    name = "Share of the cell's apparent fishing hours below transit speeds (longline < 5.5 kn, purse seine < 5 kn)",
                                     guide = ggplot2::guide_colourbar(title.position = "top", order = 2, barwidth = grid::unit(22, "lines"),
                                                                      barheight = grid::unit(0.8, "lines"))) +
       ggnewscale::new_scale_fill() + ggnewscale::new_scale_colour() +
@@ -1202,7 +1220,7 @@ fig_bq_closed_fishing_speed_map <- function(p, areas_all, wcpfc, high_seas, land
          ggplot2::theme(legend.box = "horizontal", legend.box.just = "bottom", legend.spacing.x = grid::unit(4, "pt"))) +
     patchwork::plot_annotation(
       title = "Fishing inside the monuments while closed, by speed",
-      subtitle = paste("Each 0.1° cell coloured by the share of its fishing hours at speeds below which these vessels rarely transit (blue)",
+      subtitle = paste("Each 0.1° cell coloured by the share of its apparent fishing hours at speeds below which these vessels rarely transit (blue)",
                        "(light: little, dark: all). Orange: cells with all their fishing at transit speeds (0%). Positions with a speed and no AIS gap > 12 h, as in the speed figure. Cells cut to the monument boundary.",
                        sep = "\n"),
       theme = ggplot2::theme(plot.title = ggplot2::element_text(size = 15, face = "bold"),
@@ -1231,11 +1249,12 @@ us_grounds_cells <- function(g, early = 2016:2020, late = 2021:2025, min_h = 10)
 # pc_box in r/functions_public_comment.R): it leaves out the South Pacific albacore grounds east of New Zealand
 # (38-46S), fished by US trollers / pole-and-line vessels that GFW classifies as drifting longliners.
 ll_box <- list(lon = c(160, 210), lat = c(-25, 45))
-read_effort_grid_1deg_year <- function(path) {
+# box = FALSE: no longline box (maps that show every cell in their frame)
+read_effort_grid_1deg_year <- function(path, box = TRUE) {
   readr::read_csv(path, show_col_types = FALSE) |>
     dplyr::mutate(gear = gear_group(vessel_class), lon360 = ifelse(lon1 < 0, lon1 + 360, lon1)) |>
     dplyr::filter(gear %in% names(gg_gear),
-                  gear != "longline" | (lon360 >= ll_box$lon[1] & lon360 < ll_box$lon[2] &
+                  !box | gear != "longline" | (lon360 >= ll_box$lon[1] & lon360 < ll_box$lon[2] &
                                           lat1 >= ll_box$lat[1] & lat1 < ll_box$lat[2])) |>
     dplyr::select(-lon360)
 }
@@ -1260,18 +1279,22 @@ fig_bq_fleet_effort <- function(grid_path, path, early = 2016:2020, late = 2021:
   yr <- function(x) gg_year_labels(as.character(x))
   one <- function(gr, col) {
     x <- dplyr::filter(d, gear == gr)
-    us <- dplyr::filter(x, fleet == "US")
+    # label over each US bar: US share of all (US + non-US) apparent fishing hours that year
+    us <- x |> dplyr::group_by(year) |> dplyr::mutate(pct = 100 * h / sum(h)) |> dplyr::ungroup() |>
+      dplyr::filter(fleet == "US")
     ttl <- if (!gg_titles()) gg_gear[[gr]] else
       sprintf("%s: the %s one-degree cells where US %s fished (%s%% of their hours in those years)", gg_gear[[gr]],
               n$n[n$gear == gr], if (gr == "longline") "longliners" else "purse seiners", cov$pct[cov$gear == gr])
     ggplot2::ggplot(x, ggplot2::aes(factor(year), h / 1000, fill = fleet)) +
       ggplot2::geom_col(width = 0.75) +
-      ggplot2::geom_text(data = us, ggplot2::aes(factor(year), h / 1000, label = scales::comma(h / 1000, 1)),
-                         vjust = -0.4, size = 3, colour = col) +
+      ggplot2::geom_text(data = us, ggplot2::aes(factor(year), h / 1000, label = paste0(round(pct), "%")),
+                         # bold, and a darker shade of the purse seine yellow so it reads on white
+                         vjust = -0.4, size = 3, fontface = "bold",
+                         colour = if (gr == "purse_seine") "#a87900" else col) +
       ggplot2::scale_fill_manual(values = c(`Non-US` = "#c9ced3", US = col), name = NULL) +
       ggplot2::scale_x_discrete(labels = yr) +
       ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0, 0.06))) +
-      ggplot2::labs(title = ttl, x = NULL, y = "Fishing hours (thousands)") +
+      ggplot2::labs(title = ttl, x = NULL, y = "Apparent fishing hours (thousands)") +
       gg_theme(12) + gg_bars_theme() +
       # document version: legend above the panel on the right, the panel title on the same row on the left
       (if (!gg_titles()) ggplot2::theme(legend.position = "top", legend.justification = "right", legend.direction = "horizontal",
@@ -1284,10 +1307,10 @@ fig_bq_fleet_effort <- function(grid_path, path, early = 2016:2020, late = 2021:
   }
   p <- patchwork::wrap_plots(one("longline", gg_col$ll), one("purse_seine", gg_col$ps), ncol = 1) +
     patchwork::plot_annotation(
-      title = "Fishing hours per year in the US fishing grounds, US and non-US fleets",
+      title = "Apparent fishing hours per year in the US fishing grounds, US and non-US fleets",
       subtitle = sprintf(paste("US fishing grounds: one-degree cells where the US fleet of each gear fished at least %s hours a year on average",
                                "in %s-%s or in %s-%s (as in the change maps). WCPFC Convention Area, longline within 160°E-150°W and 25°S-45°N.",
-                               "Numbers: US fishing hours (thousands). Vessels with unknown flag left out.", sep = "\n"),
+                               "Numbers: US share of all apparent fishing hours that year. Vessels with unknown flag left out.", sep = "\n"),
                          min_h, min(early), max(early), min(late), max(late)),
       theme = ggplot2::theme(plot.title = ggplot2::element_text(face = "bold", size = 15),
                              plot.subtitle = ggplot2::element_text(size = 11.5, colour = gg_col$ink2)))
@@ -1327,7 +1350,7 @@ fig_bq_fleet_map <- function(gear_bins, areas_all, wcpfc, high_seas, land, path,
     x <- gg_cells(x, 0.1, crs, 1)
     ggplot2::ggplot() +
       ggplot2::geom_tile(data = x, ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2]) +
-      gg_linear_fill(gear_ramp(col), 500, paste(label, "fishing hours per 0.1° cell"), order = 1) +
+      gg_linear_fill(gear_ramp(col), 500, paste(label, "apparent fishing hours per 0.1° cell"), order = 1) +
       gg_lines(L, ext, 0.6, wcpfc = TRUE, mon_names = FALSE) +
       ggplot2::guides(colour = if (show_lines) ggplot2::guide_legend(nrow = 1, order = 9, override.aes = list(linewidth = 0.8)) else "none") +
       ggplot2::scale_x_continuous(breaks = c(100, 120, 140, 160, 180, -160, -140)) +

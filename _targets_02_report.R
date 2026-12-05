@@ -403,11 +403,11 @@ list(
   # Public comment document figures (figures/public_comment/, numbered as in the document): no titles, drawn at the
   # printed size (pc_fig(width): `width` in inches, text keeps its point size). Figures 4, 5 and 15: pipeline 03.
   tar_target(pc_fig02_johnston, pc_fig(fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JO",
-    file.path(pc_dir, "fig02_johnston_band.png"), red = red_cells, by_period = TRUE), width = 8.4), format = "file"),
+    file.path(pc_dir, "fig02_johnston_band.png"), red = red_cells, by_period = TRUE, single_colour = TRUE), width = 8.4), format = "file"),
   tar_target(pc_fig03_johnston_daily, pc_fig(fig_bq_unit_daily(band_daily, band_trips, "PIHMNM-JO-expansion",
-    band_daily_dates[1], band_daily_dates[2], file.path(pc_dir, "fig03_johnston_daily.png")), width = 6.4), format = "file"),
+    band_daily_dates[1], band_daily_dates[2], file.path(pc_dir, "fig03_johnston_daily.png")), width = 8), format = "file"),
   tar_target(pc_fig06_buffer_all, pc_fig(fig_bq_buffer_density_all(hours_units, unit_areas,
-    file.path(pc_dir, "fig06_buffer_density_all.png")), width = 7), format = "file"),
+    file.path(pc_dir, "fig06_buffer_density_all.png"), sites = c("JO", "JV", "WK")), width = 7), format = "file"),
   tar_target(pc_fig07_buffer_units, pc_fig(fig_bq_buffer_density_units(hours_units, unit_areas,
     file.path(pc_dir, "fig07_buffer_density_units.png")), width = 7), format = "file"),
   tar_target(pc_fig08_closed, pc_fig(fig_bq_closed_fishing_overview(effort_grid_us, monument_fishing, areas_all, wcpfc_sf,
@@ -438,7 +438,7 @@ list(
   tar_target(fig09c_fleet_foreign_map, fig_bq_fleet_map(gear_bins_foreign, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "bq_slide09c_fleet_foreign_map.png"),
     title = "Where non-US fleets fish, Jan 2015 - Sep 2026",
-    subtitle = "Non-US vessels, fishing hours per 0.1° cell, WCPFC Convention Area"),
+    subtitle = "Non-US vessels, apparent fishing hours per 0.1° cell, WCPFC Convention Area"),
     format = "file"),
 
   # Tables for the report ----

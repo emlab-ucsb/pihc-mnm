@@ -157,7 +157,8 @@ gg_visible <- function(g, e) {
 }
 gg_ocean <- function(L) ggplot2::geom_sf(data = L$wc, fill = gg_col$ocean, colour = NA)
 # the shared map lines; only the ones visible in extent `e` are drawn and listed in the legend
-gg_lines <- function(L, e, lw = 1, rings = NULL, sectors = FALSE, wcpfc = TRUE, nrow = 1, mon_names = TRUE) {
+# monuments_only = TRUE: only the monument boundaries (no buffer rings, EEZ, high seas or WCPFC lines)
+gg_lines <- function(L, e, lw = 1, rings = NULL, sectors = FALSE, wcpfc = TRUE, nrow = 1, mon_names = TRUE, monuments_only = FALSE) {
   a <- L$a
   sets <- list(
     `10/25/50 km buffer areas` = if (!is.null(rings)) list(d = a[a$layer == "buffer" & a$site_code %in% rings, ], w = 0.25, lt = "solid", col = gg_col$ring),
@@ -167,6 +168,7 @@ gg_lines <- function(L, e, lw = 1, rings = NULL, sectors = FALSE, wcpfc = TRUE, 
     Monuments = list(d = L$mon, w = 0.45, lt = "solid", col = gg_col$ink),
     `WCPFC Convention Area` = if (wcpfc) list(d = L$wc, w = 0.4, lt = "solid", col = gg_col$wcpfc))
   sets <- Filter(Negate(is.null), sets)
+  if (monuments_only) sets <- sets["Monuments"]
   for (k in names(sets)) sets[[k]]$d <- gg_visible(sets[[k]]$d, e)
   sets <- Filter(function(s) nrow(s$d) > 0, sets)
   labs <- stats::setNames(names(sets), names(sets))
@@ -208,7 +210,7 @@ fig_gg_band_month <- function(d, path) {
       ggplot2::scale_fill_manual(values = gg_gear_col, name = NULL, drop = FALSE) +
       ggplot2::labs(title = ttl, x = NULL, y = ylab) + gg_theme(17) + gg_bars_theme() + gg_month_axis()
   }
-  p1 <- base(h, "US fishing hours inside the reopened 50-200 nm band, per month", "Fishing hours", scales::label_comma(1)) +
+  p1 <- base(h, "US apparent fishing hours inside the reopened 50-200 nm band, per month", "Apparent fishing hours", scales::label_comma(1)) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.12)), labels = scales::label_comma()) +
     ggplot2::annotate("text", x = as.Date("2024-12-01"), y = Inf, label = "Reopening, Apr 25 - Aug 8, 2025\n(shaded: Apr-Aug, April and August partial)", hjust = 1, vjust = 1.3, size = 4.6, colour = gg_col$ink2)
   p2 <- base(v, "US vessels fishing inside the reopened 50-200 nm band, per month", "Vessels", function(x) x) +
@@ -236,7 +238,7 @@ fig_gg_share_where <- function(d, reopening, hours_w2025, trips, path, part = c(
     ggplot2::annotate("label", x = as.Date("2025-01-01"), y = max(sh$pct) * 0.97, label = win_lab, hjust = 1, vjust = 1,
                       size = 4.3, colour = gg_col$ink, fill = "white", label.size = 0, lineheight = 1.05) +
     ggplot2::scale_y_continuous(labels = function(x) paste0(x, "%"), expand = ggplot2::expansion(c(0, 0.08))) +
-    ggplot2::labs(title = "Share of US fishing hours inside PIHMNM, per month",
+    ggplot2::labs(title = "Share of US apparent fishing hours inside PIHMNM, per month",
                   subtitle = "Hours inside PIHMNM / all US hours in the WCPFC Convention Area\n(both gears). Shaded: the 2025 reopening", x = NULL, y = NULL) +
     gg_theme(15) + gg_bars_theme() + gg_month_axis()
   units <- c(`PIHMNM-JO-expansion` = "Johnston", `PIHMNM-JV-expansion` = "Jarvis", `PIHMNM-WK-expansion` = "Wake")
@@ -252,7 +254,7 @@ fig_gg_share_where <- function(d, reopening, hours_w2025, trips, path, part = c(
     ggplot2::scale_y_discrete(limits = rev) +
     ggplot2::scale_x_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0, 0.6)), breaks = c(0, 500, 1000)) +
     ggplot2::labs(title = "Where it happened: Apr 25 - Aug 8, 2025",
-                  subtitle = "US hours, vessels and trips (from Hawaiʻi)\ninside each 50-200 nm band (all drifting longline)", x = "Fishing hours", y = NULL) +
+                  subtitle = "US hours, vessels and trips (from Hawaiʻi)\ninside each 50-200 nm band (all drifting longline)", x = "Apparent fishing hours", y = NULL) +
     gg_theme(15) + ggplot2::theme(panel.grid.major.y = ggplot2::element_blank(), panel.grid.minor = ggplot2::element_blank())
   g <- function(x) sapply(ms, function(m) val(x, month = m))
   monm <- g(d$dom_month$mon); k <- names(gg_area)
@@ -267,8 +269,8 @@ fig_gg_share_where <- function(d, reopening, hours_w2025, trips, path, part = c(
                       label = sprintf("PIHMNM, May 2025: %s h", scales::comma(val(d$dom_month$mon, month = "2025-05")))) +
     ggplot2::scale_fill_manual(values = gg_area, breaks = k, name = NULL, guide = ggplot2::guide_legend(nrow = 1)) +
     ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0, 0.05))) +
-    ggplot2::labs(title = "US fishing hours per month, by where they happened",
-                  subtitle = "WCPFC Convention Area split into areas that don't overlap (both gears). Shaded: the 2025 reopening", x = NULL, y = "Fishing hours") +
+    ggplot2::labs(title = "US apparent fishing hours per month, by where they happened",
+                  subtitle = "WCPFC Convention Area split into areas that don't overlap (both gears). Shaded: the 2025 reopening", x = NULL, y = "Apparent fishing hours") +
     gg_theme(15) + gg_bars_theme() + gg_month_axis()
   if (part == "top") return(gg_save(patchwork::wrap_plots(p1, p2, widths = c(1.45, 1)), path, 14, 4.6, trim = TRUE, note = TRUE))
   gg_save(p3, path, 14, 6.2, trim = TRUE, note = TRUE)
@@ -290,8 +292,8 @@ fig_gg_where_map <- function(bins, red, areas_all, wcpfc, high_seas, land, path)
     c(list(
       gg_ocean(L),
       ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = if (lin) v else k), width = cs[1], height = cs[2]),
-      if (lin) gg_linear_fill(gg_blues, 500, "US fishing hours per 0.1° cell, 2015-2026", order = 1)
-      else ggplot2::scale_fill_manual(values = stats::setNames(gg_blues, labs), name = "US fishing hours per 0.1° cell, 2015-2026",
+      if (lin) gg_linear_fill(gg_blues, 500, "US apparent fishing hours per 0.1° cell, 2015-2026", order = 1)
+      else ggplot2::scale_fill_manual(values = stats::setNames(gg_blues, labs), name = "US apparent fishing hours per 0.1° cell, 2015-2026",
                                       guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 1)),
       ggnewscale::new_scale_fill(),
       ggplot2::geom_tile(data = rc, ggplot2::aes(x, y, fill = if (lin) v else k), width = rs[1], height = rs[2]),
@@ -359,7 +361,7 @@ gg_tot_labs <- c("<2.5", "2.5-10", "10-25", "25-100", "100-250", "250-500", "500
 gg_int_br <- c(0, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, Inf)
 # labels in thousandths of an hour (the legend titles carry the x10^-3 factor)
 gg_int_labs <- c("<2.5", "2.5-5", "5-10", "10-25", "25-50", "50-100", "100+")
-gg_int_unit <- "US fishing hours per day per 0.1° cell, ×10⁻³"
+gg_int_unit <- "US apparent fishing hours per day per 0.1° cell, ×10⁻³"
 gg_unit_ext <- list(JO = list(x = c(-176.5, -162.5), y = c(10.5, 23)), JV = list(x = c(-165, -155), y = c(-5, 4)),
                     HB = list(x = c(-179.95, -172.3), y = c(-3.7, 4.9)), PK = list(x = c(-166.5, -158.5), y = c(2, 10.5)),
                     RA = list(x = c(-174.3, -164.7), y = c(-18.2, -9.5)), PM = list(x = c(-183, -159.5), y = c(17.8, 33)))
@@ -400,7 +402,7 @@ gg_cap_of <- function(labs) {
 gg_unit_map <- function(cells, L, code, crs, facet = FALSE, lw = 1.6, fill_nrow = 1, line_nrow = 1, base = 11, box = "vertical", mon_names = TRUE,
                         fill_title = gg_int_unit, fill_labs = gg_int_labs, fill_drop = TRUE,
                         fill_values = gg_blues, ext = NULL, linear = gg_linear(), fill_cap = NULL, fill_mult = NULL,
-                        fill_direction = "horizontal") {
+                        fill_direction = "horizontal", fill_title_position = "top", monuments_only = FALSE) {
   e0 <- if (is.null(ext)) gg_unit_ext[[code]] else ext; e <- gg_ext(e0$x, e0$y, crs); cs <- gg_cell_size(0.1, crs)
   cells <- gg_in_ext(cells, e)
   if (linear) {
@@ -410,10 +412,11 @@ gg_unit_map <- function(cells, L, code, crs, facet = FALSE, lw = 1.6, fill_nrow 
   ggplot2::ggplot() +
     (if (linear) ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2])
      else ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = k), width = cs[1], height = cs[2], show.legend = c(fill = TRUE, colour = FALSE))) +
-    (if (linear) gg_linear_fill(fill_values, cm$cap, fill_title, cm$mult, 1, fill_direction)
+    (if (linear) gg_linear_fill(fill_values, cm$cap, fill_title, cm$mult, 1, fill_direction, title_position = fill_title_position)
      else ggplot2::scale_fill_manual(values = stats::setNames(fill_values, fill_labs), name = fill_title, drop = fill_drop,
                                      guide = ggplot2::guide_legend(nrow = fill_nrow, title.position = "top", order = 1))) +
-    gg_lines(L, e, lw, rings = code, sectors = code == "RA", wcpfc = FALSE, nrow = line_nrow, mon_names = mon_names) +
+    gg_lines(L, e, lw, rings = code, sectors = code == "RA", wcpfc = FALSE, nrow = line_nrow, mon_names = mon_names,
+             monuments_only = monuments_only) +
     (if (facet) ggplot2::facet_wrap(~period)) +
     ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
     ggplot2::scale_x_continuous(breaks = if (code == "PM") c(180, -175, -170, -165, -160) else scales::breaks_pretty(4)) +
@@ -440,8 +443,11 @@ gg_unit_map_all <- function(bins, L, code, crs, ...) {
 # red_map = TRUE: red reopening cells on the map (also for mixed-gear sites, whose bars keep the gear colours)
 # continuous = TRUE: the map cells on a continuous linear gradient (capped at cont_max hours per day per cell)
 # instead of the 7 classes
+# single_colour = TRUE (public comment): one blue palette only. Bars in one blue with no legend (the shading marks the
+# reopening), no red cells on the map (red_map ignored), and only the monument boundaries on the map
 fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, path, red = NULL, by_period = FALSE,
-                             red_map = by_period, continuous = gg_linear(), cont_max = 0.1) {
+                             red_map = by_period, continuous = gg_linear(), cont_max = 0.1, single_colour = FALSE) {
+  if (single_colour) red_map <- FALSE
   crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
   n_closed <- as.numeric(as.Date("2025-04-01") - as.Date("2015-01-01")); n_win <- as.numeric(diff(gg_window))
   cl <- c("Jan 2015 - Mar 2025 (closed)", "Apr 25 - Aug 8, 2025 (reopening)")
@@ -454,7 +460,8 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
   # document version: shorter colour bar titles (both bars on one row), no legend for the boundary lines (in the caption)
   map <- gg_unit_map(cells, L, code, crs, facet = TRUE, line_nrow = 1, base = 15, box = "horizontal", mon_names = FALSE,
                      linear = continuous, fill_cap = cont_max, fill_mult = 1000,
-                     fill_title = if (gg_titles()) gg_int_unit else "US fishing, hours per day per 0.1° cell, ×10⁻³") +
+                     fill_title_position = if (single_colour) "left" else "top", monuments_only = single_colour,
+                     fill_title = if (gg_titles()) gg_int_unit else "US apparent fishing, hours per day per 0.1° cell, ×10⁻³") +
     ggplot2::theme(legend.key.spacing.x = grid::unit(2, "pt"), legend.spacing.x = grid::unit(10, "pt"), legend.location = "plot",
                    legend.key.size = grid::unit(13, "pt"), legend.text = ggplot2::element_text(size = 12.5, margin = ggplot2::margin(l = 3, r = 1)),
                    legend.title = ggplot2::element_text(size = 15))
@@ -479,6 +486,18 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
       (if (!gg_titles()) list(ggplot2::guides(colour = "none"),
                               ggplot2::theme(legend.box = "horizontal", legend.box.just = "bottom", legend.spacing.x = grid::unit(24, "pt"))))
   }
+  # document version: no legend for the boundary lines (in the caption), also without the red cells
+  if (!gg_titles()) map <- map + ggplot2::guides(colour = "none")
+  # single_colour: the colour bar title on the left of the bar (one line), labels further from the bar, centred
+  # under the two map panels
+  if (single_colour) map <- map +
+    ggplot2::guides(fill = ggplot2::guide_colourbar(title.position = "left", title.vjust = 0.9, direction = "horizontal",
+                                                    barwidth = grid::unit(12, "lines"), barheight = grid::unit(0.8, "lines"),
+                                                    theme = ggplot2::theme(legend.frame = ggplot2::element_rect(colour = "black", linewidth = 0.4),
+                                                                           legend.ticks = ggplot2::element_line(colour = "black", linewidth = 0.4)))) +
+    ggplot2::theme(legend.location = "panel", legend.justification.bottom = "center",
+                   legend.title = ggplot2::element_text(size = 13, margin = ggplot2::margin(r = 10)),
+                   legend.text = ggplot2::element_text(size = 11, margin = ggplot2::margin(t = 6)))
   x <- dplyr::filter(d$band_month_site, site == code, gear %in% names(gg_gear)) |>
     dplyr::mutate(date = as.Date(paste0(month, "-01")), gear = factor(gg_gear[gear], levels = gg_gear))
   x$gear_raw <- names(gg_gear)[match(as.character(x$gear), gg_gear)]
@@ -486,19 +505,21 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
     x$gear <- factor(ifelse(x$date >= as.Date("2025-04-01") & x$date <= as.Date("2025-08-01"), "Reopening", "Band closed"),
                      levels = c("Band closed", "Reopening"))
     fill_vals <- c(`Band closed` = gg_blues[4], Reopening = gg_col$mon)
+    if (single_colour) fill_vals[] <- gg_blues[4]
   } else fill_vals <- gg_gear_col
   # by_period: shading behind the bars, so the red is the same red as the daily chart
   shade <- if (by_period) list(ggplot2::annotate("rect", xmin = as.Date("2025-04-01"), xmax = as.Date("2025-09-01"),
                                                  ymin = -Inf, ymax = Inf, fill = gg_col$shade)) else list()
   bars <- ggplot2::ggplot(x, ggplot2::aes(date + 14, hours, fill = gear)) + shade +
     ggplot2::geom_col(width = 26) + (if (by_period) list() else gg_window_front()) +
-    ggplot2::scale_fill_manual(values = fill_vals, name = NULL) +
+    ggplot2::scale_fill_manual(values = fill_vals, name = NULL, guide = if (single_colour) "none" else "legend") +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.1)), labels = scales::label_comma()) +
-    ggplot2::labs(title = if (gg_titles()) sprintf("%s: US fishing hours per month inside the 50-200 nm band", gg_unit_name[[code]]),
+    ggplot2::labs(title = if (gg_titles()) sprintf("%s: US apparent fishing hours per month inside the 50-200 nm band", gg_unit_name[[code]]),
                   subtitle = paste0(if (by_period && all(x$gear_raw == "longline")) "Only drifting longliners fished in this band (no purse seiners). " else "",
                                     "Shaded: reopening months, Apr 25 - Aug 8, 2025 (April and August partial)"),
-                  x = NULL, y = "Fishing hours") + gg_theme(15) + gg_bars_theme() +
+                  x = NULL, y = if (single_colour) "Apparent fishing hours" else "Apparent fishing\nhours") + gg_theme(15) + gg_bars_theme() +
     gg_month_axis() +
+    (if (single_colour) ggplot2::theme(axis.title.y = ggplot2::element_text(size = 11))) +
     ggplot2::theme(legend.position = "inside", legend.position.inside = c(0.01, 0.97), legend.justification = c(0, 1),
                    legend.background = ggplot2::element_blank(), legend.direction = "horizontal") +
     # 2015 note right under the monthly chart (its axis has the 2015* label)
@@ -506,7 +527,7 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
     ggplot2::theme(plot.caption = ggplot2::element_text(size = 10, colour = gg_col$ink2, hjust = 0), plot.caption.position = "plot")
   # size the figure so the two map panels span the same width as the monthly chart
   e <- gg_ext(gg_unit_ext[[code]]$x, gg_unit_ext[[code]]$y, crs)
-  W <- 12; panel_w <- (W - 0.9) / 2; map_h <- panel_w / (diff(e$x) / diff(e$y)); bars_h <- 1.9
+  W <- 12; panel_w <- (W - 0.9) / 2; map_h <- panel_w / (diff(e$x) / diff(e$y)); bars_h <- if (single_colour) 2.3 else 1.9
   p <- patchwork::wrap_plots(bars, map, ncol = 1, heights = c(bars_h, map_h))
   # document version: the legends are stacked under the maps, so more height
   gg_save(p, path, W, bars_h + map_h + if (gg_titles()) 2.9 else 3.1)
@@ -555,7 +576,7 @@ gg_unit_bars <- function(y, title, subtitle, split_year = NULL) {
                        vjust = 0, size = 3, fontface = "bold", na.rm = TRUE) +
     ggplot2::scale_fill_manual(values = cols, name = NULL, drop = FALSE) +
     ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0, 0.1))) +
-    ggplot2::labs(title = title, subtitle = subtitle, x = NULL, y = "Fishing hours") +
+    ggplot2::labs(title = title, subtitle = subtitle, x = NULL, y = "Apparent fishing hours") +
     gg_theme(11) + gg_bars_theme() + ggplot2::theme(legend.position = "bottom")
   p
 }
@@ -584,7 +605,7 @@ fig_gg_hb_pk_maps <- function(bins, areas_all, wcpfc, high_seas, land, path) {
                 fill_labs = if (gg_linear()) labs else seen,
                 fill_values = if (gg_linear()) gg_blues else gg_blues[match(seen, labs)], fill_drop = FALSE,
                 fill_direction = "vertical",
-                fill_title = "US fishing hours\nper 0.1° cell,\nJan 2015 - Sep 2026") +
+                fill_title = "US apparent fishing hours\nper 0.1° cell,\nJan 2015 - Sep 2026") +
       ggplot2::labs(title = gg_unit_name[[code]])
   })
   # one shared legend on the right, one item per row
@@ -596,7 +617,7 @@ fig_gg_hb_pk_maps <- function(bins, areas_all, wcpfc, high_seas, land, path) {
 fig_gg_hb_pk_bars <- function(d, path) {
   b <- lapply(c("HB", "PK"), function(code) {
     y <- gg_unit_year(d$zone_y, code, rest_eez = TRUE)
-    gg_unit_bars(y, sprintf("%s: US fishing hours per year", gg_unit_name[[code]]), gg_inside_txt(y))
+    gg_unit_bars(y, sprintf("%s: US apparent fishing hours per year", gg_unit_name[[code]]), gg_inside_txt(y))
   })
   p <- patchwork::wrap_plots(b, ncol = 1, guides = "collect") &
     ggplot2::theme(legend.position = "right", legend.direction = "vertical", legend.justification = c(0, 0.5))
@@ -626,7 +647,7 @@ fig_gg_rose_map <- function(bins, areas_all, wcpfc, high_seas, land, path) {
                    fill_labs = if (gg_linear()) labs else seen,
                    fill_values = if (gg_linear()) gg_blues else gg_blues[match(seen, labs)], fill_drop = FALSE,
                    fill_direction = "vertical",
-                   fill_title = "US fishing hours\nper 0.1° cell,\nJan 2015 - Sep 2026") +
+                   fill_title = "US apparent fishing hours\nper 0.1° cell,\nJan 2015 - Sep 2026") +
     ggplot2::labs(title = "Rose Atoll: all dates, Jan 2015 - Sep 2026") +
     ggplot2::theme(legend.position = "right", legend.justification = c(0, 0.5)) +
     ggplot2::geom_label(data = lab, ggplot2::aes(X, Y, label = name, colour = I(gg_sector_col[area_id])), fill = "white",
@@ -635,7 +656,7 @@ fig_gg_rose_map <- function(bins, areas_all, wcpfc, high_seas, land, path) {
 }
 fig_gg_rose_plots <- function(d, path) {
   y <- gg_unit_year(d$zone_y, "RA")
-  bars <- gg_unit_bars(y, "Rose Atoll: US fishing hours per year, monument and buffer areas", gg_inside_txt(y))
+  bars <- gg_unit_bars(y, "Rose Atoll: US apparent fishing hours per year, monument and buffer areas", gg_inside_txt(y))
   # sectors per year; the south-east sector excludes the Rose Atoll monument (shown in the bars above)
   s <- dplyr::filter(d$zone_y, layer == "as_sector" | area_id == "RAMNM-RA-core") |> dplyr::group_by(area_id, year) |>
     dplyr::summarise(hours = sum(fishing_hours), .groups = "drop") |>
@@ -649,7 +670,7 @@ fig_gg_rose_plots <- function(d, path) {
     ggplot2::geom_line(linewidth = 0.9) + ggplot2::geom_point(size = 1.8) +
     ggplot2::scale_colour_manual(values = unname(gg_sector_col), name = NULL) +
     ggplot2::scale_y_continuous(labels = scales::label_comma(), limits = c(0, NA), expand = ggplot2::expansion(c(0, 0.08))) +
-    ggplot2::labs(title = "American Samoa EEZ: US fishing hours per year by sector", subtitle = "All gears, whole sectors", x = NULL, y = "Fishing hours") +
+    ggplot2::labs(title = "American Samoa EEZ: US apparent fishing hours per year by sector", subtitle = "All gears, whole sectors", x = NULL, y = "Apparent fishing hours") +
     gg_theme(11) + ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
   side <- ggplot2::theme(legend.position = "right", legend.direction = "vertical", legend.justification = c(0, 0.5))
   gg_save(patchwork::wrap_plots(bars + side + ggplot2::guides(fill = ggplot2::guide_legend(ncol = 1)), sec + side,
@@ -700,7 +721,7 @@ fig_gg_pmnm_map <- function(bins, pulls, areas_all, wcpfc, high_seas, land, path
 fig_gg_pmnm_bars <- function(pm_hours, path) {
   hy <- dplyr::filter(pm_hours, period_type == "year")
   y <- gg_unit_year(hy, "PM", yrs = 2015:2026)
-  bars <- gg_unit_bars(y, "US longline fishing hours per year: monument and buffer areas",
+  bars <- gg_unit_bars(y, "US longline apparent fishing hours per year: monument and buffer areas",
                        sub("^Red numbers", "Numbers", gg_inside_txt(y, "the monument", 2015)), split_year = 2016) +
     ggplot2::guides(fill = ggplot2::guide_legend(nrow = 2)) +
     # 2016 monument bar (year 2, first of 4 dodged bars): all of it Feb-Aug, before the Aug 26 proclamation
@@ -723,9 +744,9 @@ fig_gg_pmnm_bars <- function(pm_hours, path) {
                       size = 3.8, colour = gg_col$ink2, lineheight = 1) +
     ggplot2::scale_fill_manual(values = c(`Before the expansion` = gg_col$mon, `After the expansion` = gg_blues[4]), name = NULL) +
     ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0, 0.1))) +
-    ggplot2::labs(title = "US longline fishing hours per month inside the 2016 expansion",
+    ggplot2::labs(title = "US longline apparent fishing hours per month inside the 2016 expansion",
                   subtitle = if (only_ll) "Only drifting longliners fished in this area (no purse seiners)" else NULL,
-                  x = NULL, y = "Fishing hours") +
+                  x = NULL, y = "Apparent fishing hours") +
     gg_theme(11) + gg_bars_theme() + gg_month_axis() +
     ggplot2::theme(legend.position = "inside", legend.position.inside = c(0.99, 0.62), legend.justification = c(1, 1),
                    legend.background = ggplot2::element_blank(), legend.direction = "horizontal")
@@ -777,7 +798,7 @@ fig_gg_fleet <- function(d, gear_bins, areas_all, wcpfc, high_seas, land, path, 
     ggplot2::scale_x_continuous(breaks = c(120, 140, 160, 180, -160, -140)) +
     ggplot2::coord_sf(crs = crs, xlim = ext$x, ylim = ext$y, expand = FALSE) +
     ggplot2::labs(title = "Where the two US fleets fish, Jan 2015 - Sep 2026",
-                  subtitle = "US fishing hours per 0.1° cell, inside the WCPFC Convention Area", x = NULL, y = NULL) +
+                  subtitle = "US apparent fishing hours per 0.1° cell, inside the WCPFC Convention Area", x = NULL, y = NULL) +
     gg_theme(14) + ggplot2::theme(legend.position = "bottom", legend.box = "vertical", legend.box.just = "left",
                                   legend.justification = "left", legend.spacing.y = grid::unit(8, "pt"),
                                   legend.key.spacing.x = grid::unit(10, "pt"), legend.title = ggplot2::element_text(margin = ggplot2::margin(r = 12)))
@@ -838,7 +859,7 @@ fig_gg_unit_daily <- function(paths, trips, from, to, path) {
     ggplot2::scale_x_date(breaks = mids, labels = format(mids, "%b"), minor_breaks = starts, expand = c(0, 0),
                           limits = c(as.Date(from) - 0.5, as.Date(to) + 0.5), guide = ggplot2::guide_axis(minor.ticks = TRUE)) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.06))) +
-    ggplot2::labs(title = "US fishing hours per day inside the band", subtitle = "Shaded: reopening, Apr 25 - Aug 8, 2025",
+    ggplot2::labs(title = "US apparent fishing hours per day inside the band", subtitle = "Shaded: reopening, Apr 25 - Aug 8, 2025",
                   x = NULL, y = NULL) +
     gg_theme(19) + ggplot2::theme(panel.grid.minor = ggplot2::element_blank(), panel.grid.major.x = ggplot2::element_blank(),
                                   plot.title.position = "plot", axis.ticks.length.x = grid::unit(0, "pt"),
