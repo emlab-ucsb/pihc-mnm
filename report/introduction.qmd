@@ -1,0 +1,14 @@
+# Introduction {#sec-intro .unnumbered}
+
+::: {.callout-important title="To fill: introduction"}
+- **Context:** the monuments (PIHMNM, Rose Atoll, Papahānaumokuākea 2016 expansion), the policy timeline (2025
+  proclamation and reopening, court ruling, proposed reopening, WESPAC recommendations, 2026 proclamation) and why
+  PIHC asked for this analysis. The "About this report" text of the executive summary could move here.
+- **Questions and parts:** the four SOW questions and components, and where each is answered (Part I: questions 1
+  and 4, Part II: question 2, Part III: question 3 and potential transshipment). The questions table of the
+  executive summary (@tbl-questions) could move here.
+- **Study area:** map of the monuments and comparison zones (rings, other US EEZs, American Samoa sectors, WCPFC
+  Convention Area, high seas).
+- **Data in brief and caveats:** GFW AIS data, January 2015 - September 2026, trends from 2016, no catch, revenue
+  or species claims (details in [Data and methods](data.qmd)).
+:::

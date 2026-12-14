@@ -1,0 +1,82 @@
+# The 2025 reopening: supporting figures and trip list {#sec-app-reopening}
+
+```{r}
+#| label: setup-app-reopening
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(c("facts_bq", "fig01_band_month", "fig02a_share_where", "fig05_jarvis"), store = report_store)
+f <- facts_bq
+# Supplementary lists of the public comment (pipeline 03), copied next to the book so they can be downloaded
+supp_dir <- "data/bq_gfw_public_comment/supplementary"
+supp <- function(file) {
+  dir.create(here::here("report", "supplementary"), showWarnings = FALSE)
+  file.copy(here::here(supp_dir, file), here::here("report", "supplementary", file), overwrite = TRUE)
+  read.csv(here::here(supp_dir, file), colClasses = c(ssvid = "character", imo = "character"))
+}
+supp_cols <- c(Vessel = "shipname", MMSI = "ssvid", Area = "area_id", Departure = "departure_port",
+               `Departure time` = "departure_time", Arrival = "arrival_port", `Arrival time` = "arrival_time",
+               `Fishing h inside` = "fishing_hours_inside", `Fishing h inside (conservative)` = "fishing_hours_inside_conservative",
+               `Fishing h outside` = "fishing_hours_outside", `AIS coverage %` = "ais_coverage_pct")
+supp_table <- function(x) {
+  x <- x[, supp_cols]
+  names(x) <- names(supp_cols)
+  for (k in c("Departure time", "Arrival time")) x[[k]] <- substr(x[[k]], 1, 10)
+  x
+}
+```
+
+## US fishing inside the reopened area per month
+
+```{r}
+#| label: fig-app-band-month
+#| fig-cap: "US fishing hours (top) and vessels (bottom) inside the reopened 50-200 nm area (Johnston, Jarvis and Wake), per month, January 2015 - September 2026. Shaded: the months of the 2025 reopening."
+fig(fig01_band_month)
+```
+
+- **`r hh(f$band_w_h)` hours** of US fishing inside the reopened area from April 25 to August 8, 2025, all
+  drifting longline, by `r nn(f$band_w_v)` vessels. Peak in May 2025: `r hh(f$band_may25_h)` hours from
+  `r nn(f$band_may25_v)` vessels.
+- **At most `r hh(f$band_closed_max_h)` hours** in any month while the area was closed (2015-2024), from at
+  most `r nn(f$band_closed_max_v)` vessels. Only `r nn(f$band_closed_months)` of 120 months had any fishing.
+- **`r hh(f$band_after_h)` hours** inside the area after the court order, September 2025 - September 2026.
+
+## The reopening in relative terms
+
+```{r}
+#| label: fig-app-share-where
+#| fig-cap: "Left: share of US fishing hours inside PIHMNM, per month (both gears, out of all US fishing hours in the WCPFC Convention Area). Right: US fishing hours, vessels and trips inside each part of the reopened area during the reopening."
+fig(fig02a_share_where)
+```
+
+Almost all of the reopening effort at Johnston was in the south-east of the 50-200 nm area, next to grounds the
+longline fleet already fished (`r hh(f$jo_w_h)` hours). At Jarvis, `r nn(f$jv_w_v)` longliner fished
+`r hh(f$jv_w_h)` hours at the northern edge of the area. At Wake, there were `r hh(f$wk_w_h)` hours of US
+fishing during the reopening.
+
+## Jarvis Island {#sec-app-jarvis}
+
+```{r}
+#| label: fig-app-jarvis
+#| fig-cap: "Jarvis Island: US fishing per 0.1° cell and US fishing hours per month in the monument and its buffer areas, by gear."
+fig(fig05_jarvis)
+```
+
+- **`r hh(f$jv_w_h)` hours** from `r nn(f$jv_w_v)` drifting longliner inside the monument during the 2025
+  reopening, on a single trip to and from Honolulu.
+- **At most `r hh(f$jv_closed_max_h)` hours** in any month while the 50-200 nm area was closed (2015-2024),
+  `r pc(f$jv_closed_ps_share, 0)` of it by tuna purse seiners.
+- **Purse seine grounds:** `r pc(f$jv_buf_ps_share, 0)` of US fishing hours in the Jarvis 0-50 km rings in
+  2015-2026 were tuna purse seine.
+
+## Vessels and trips of the reopening {#sec-app-reopening-list}
+
+The trips of US vessels that fished inside the PIHMNM during the 2025 reopening (the public comment's
+supplementary list, [download CSV](supplementary/reopening_2025_vessels_trips.csv)). Conservative hours keep
+only positions with a known speed, no AIS gap over 12 hours, and a speed below 5.5 knots (longliners) or 5
+knots (purse seiners), a lower bound that leaves out positions that could be transit.
+
+```{r}
+#| label: tbl-app-reopening-list
+#| tbl-cap: "US vessels and trips with fishing inside the PIHMNM 50-200 nm area during the 2025 reopening. Fishing hours inside and outside the area on the same trip, and AIS coverage of the trip."
+knitr::kable(supp_table(supp("reopening_2025_vessels_trips.csv")), row.names = FALSE, digits = 1)
+```

@@ -1,0 +1,13 @@
+# Fishing in and around PIHMNM, Rose Atoll and Papahānaumokuākea {#sec-part-monuments}
+
+{{< include _overview.qmd >}}
+
+{{< include _reopening.qmd >}}
+
+{{< include _papahanaumokuakea.qmd >}}
+
+{{< include _boundaries.qmd >}}
+
+{{< include _closed_areas.qmd >}}
+
+{{< include _fleet_trends.qmd >}}

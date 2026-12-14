@@ -40,9 +40,9 @@ md_tbl <- function(x, caption, label) {
 # 2016 Papahānaumokuākea expansion before its proclamation. Howland & Baker, Kingman & Palmyra and Rose Atoll
 # were closed throughout.
 unit_open_period <- list(
-  JO = c("the 50-200 nm band", "during the 2025 reopening (April 25 - August 8, 2025)"),
-  JV = c("the 50-200 nm band", "during the 2025 reopening (April 25 - August 8, 2025)"),
-  WK = c("the 50-200 nm band", "during the 2025 reopening (April 25 - August 8, 2025)"),
+  JO = c("the 50-200 nm area", "during the 2025 reopening (April 25 - August 8, 2025)"),
+  JV = c("the 50-200 nm area", "during the 2025 reopening (April 25 - August 8, 2025)"),
+  WK = c("the 50-200 nm area", "during the 2025 reopening (April 25 - August 8, 2025)"),
   PM = c("the 2016 expansion", "before the proclamation of August 26, 2016"))
 unit_sections <- function(code, name, ut, fig_buffer, fig_transit, prefix = "") {
   h3 <- function(x) paste0("### ", prefix, if (nzchar(prefix)) tolower(substr(x, 1, 1)) else substr(x, 1, 1), substr(x, 2, nchar(x)))

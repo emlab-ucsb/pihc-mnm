@@ -1,74 +1,104 @@
-# Introduction {.unnumbered}
+# Executive summary {.unnumbered}
 
 ```{r}
 #| label: setup-index
 #| include: false
 source(here::here("report", "_common.R"))
-targets::tar_load(c("facts_bq", "facts_prelim", "fig00_title_map"), store = report_store)
+targets::tar_load(c("facts_bq", "fig00_title_map"), store = report_store)
 f <- facts_bq
-p <- facts_prelim
 ```
 
-## Executive Summary {.unnumbered}
+::: {.callout-warning title="Draft for internal review"}
+This draft follows the structure of the SOW in three parts (@sec-overview to @sec-trends, @sec-pago-pago and
+@sec-other-ports), keeps the text of the public comment (@sec-reopening, @sec-boundaries, @sec-closed and
+@sec-trends) and moves all supporting figures and tables to the appendices. Boxes like this one mark
+missing items and points to discuss. They are collected in [Open items](open_items.qmd) and will be removed from the final
+report.
+:::
 
-### Motivation
+The Environmental Markets Lab (emLab) at the University of California, Santa Barbara (UCSB) prepared this
+analysis for the Pacific Islands Heritage Coalition (PIHC). These are provisional results, subject to revision
+with further data, quality control, or methodological refinement.
 
-The Pacific Islands Heritage Marine National Monument (PIHMNM, formerly the Pacific Remote Islands MNM)
-protects about 490,000 square miles of open ocean around Johnston Atoll, Jarvis Island, Wake Island,
-Howland & Baker and Kingman Reef & Palmyra Atoll. Between April 25 and August 8, 2025, the 50-200 nm band
-added to the monument in 2014 around Johnston, Jarvis and Wake was reopened to commercial fishing,
-until a Hawaiʻi federal court ruled that fishing there had to stop. NMFS is now formally proposing to
-reopen it, citing the cost of the closures to US fishing and to the tuna cannery in Pago Pago, American
-Samoa. The Pacific Islands Heritage Coalition (PIHC) asked emLab for an independent, public-data
-assessment of how the monuments (PIHMNM, Rose Atoll and the 2016 expansion of Papahānaumokuākea) relate
-to US longline and purse seine fishing.
-
-### Methods summary
-
-We use Global Fishing Watch (GFW) AIS data in BigQuery at the level of individual AIS positions
-(pings): every position of US drifting longliners and purse seiners inside the WCPFC Convention Area,
-January 2015 - September 2026, cleaned as in emLab's ocean-ghg project. Each position is placed in the
-analysis areas by its exact coordinates: monument cores and expansions, 10/25/50 km buffer areas, US
-EEZs, American Samoa sectors, high seas and other EEZs. Fishing hours are the hours of positions GFW
-classifies as fishing.
-
-This report repeats, figure by figure and in the same order, the preliminary analysis presented to PIHC
-in November 2026, which used GFW's public API. It is a **benchmark**: every number is shown next to its
-preliminary value (@sec-results, @sec-appendix), before the final analysis builds on the BigQuery data.
-
-### Key findings
-
-- **`r hh(f$band_w_h)` hours** of US longline fishing took place inside the reopened 50-200 nm band during
-  the reopening (Apr 25 - Aug 8, 2025), by **`r nn(f$band_w_v)` US drifting longliners**
-  (`r nn(f$jo_w_v)` at Johnston, `r nn(f$jv_w_v)` at Jarvis). **No purse seiners** fished in the band.
-- In any month while the band was closed (2015-2024) there were at most **`r hh(f$band_closed_max_h)` hours**,
-  and only `r nn(f$band_closed_months)` of 120 months had any fishing.
-- The reopening was **`r pc(f$share_w)` of all US fishing hours** in the WCPFC Convention Area during
-  those months (`r pc(f$share_may25)` in May 2025, the peak).
-- **`r hh(f$band_after_h)` hours** of US fishing inside the band from September 2025 to September 2026,
-  after the court order.
-- The BigQuery results reproduce the preliminary analysis closely: `r hh(f$band_w_h)` vs
-  `r hh(p$band_w_h)` hours and `r nn(f$band_w_v)` vs `r nn(p$band_w_v)` vessels in the band during the
-  reopening. Yearly fleet sizes differ because the two analyses count vessels differently
-  (@sec-discussion).
+- **2025 temporary reopening.** Between April 25 and August 8, 2025, 11 US drifting longliners fished about
+  1,140 hours inside the reopened 50-200 nm area around Johnston Atoll on 19 trips. No fishing was detected
+  around Wake, and a single longliner fished 25 hours around Jarvis. Together, this was only about
+  `r pc(f$share_w)` of all US fishing effort in the Western and Central Pacific over the same period. No US purse
+  seiners fished in the reopened areas.
+- **Fishing was concentrated at the start of the reopening.** During the temporary reopening, most fishing
+  effort inside the Johnston Atoll monument (57% of the hours) took place on only 8 trips during the first 12
+  days of the reopening. Later trips fished far less inside the monument (a median of 31 hours per trip, against
+  110), and most of the later effort came from two vessels that did not take part in the first wave. This is
+  consistent with interest in the area fading after the first two weeks.
+- **Longer trips for similar fishing effort.** Trips fishing in the Johnston Atoll monument during the
+  temporary reopening were about 4 days longer and covered about 1,300 km more. This could mean higher
+  operating costs, and so less profitable trips, when fishing inside the monument.
+- **Little fishing the line.** US longline fishing right next to the PIHMNM boundaries was about 10 times less
+  intense than 25 to 50 km away, suggesting little fishing interest in the monuments' waters, at least near
+  their edges.
+- **Apparent fishing in closed areas.** From 2015 to September 2026, US vessels showed about 1,027 hours of
+  apparent fishing inside monument areas while they were closed, mostly around Papahānaumokuākea. In the PIHMNM
+  this was about 272 hours in total, all in the 50-200 nm area around Johnston Atoll and Jarvis Island. Across
+  all monuments in the Western and Central Pacific, only about 5% of these hours were within 2 km of a boundary.
+  Transit and speed checks make misclassified fishing activity an unlikely explanation for most of it. These
+  are indicators of apparent fishing, not confirmed violations.
+- **US fleet decline.** US longline fishing hours in the WCPFC grounds fell by 45% from their 2019 peak to
+  2025, and the active US purse seine fleet fell from a peak of 28 vessels in 2017 to 8 in 2025.
+- **No take-over of US grounds.** In the US fishing grounds, non-US effort also fell from the US peak year to
+  2025, by 42% for longline (against 45% for the US fleet) and by 80% for purse seine (against 96%). Areas where
+  US effort fell while non-US effort rose held only 4% of US longline and 2% of US purse seine fishing in
+  2016-2020.
+- **Pago Pago relies more and more on non-US longliners.** Non-US vessels did 60 to 68% of the fishing on
+  longline trips arriving at Pago Pago in 2016-2019, and 78 to 91% in 2022-2025. US longliners made over half
+  of the longline fishing trips arriving until 2022, and 19% in 2025. US purse seiners made most purse seine
+  fishing trips arriving at Pago Pago (56 to 87% a year), but only 3 or 4 such trips arrived in 2025 and in
+  the first nine months of 2026.
+- **The monuments are not where the fishing before arriving at Pago Pago takes place.** Less than 0.1% of the
+  fishing hours on trips arriving at Pago Pago from 2015 to September 2026 were inside a monument, all while it
+  was closed, and none inside the PIHMNM during or after the 2025 reopening.
+- **US and non-US longliners fish separate grounds.** US longliners arriving at Pago Pago fished almost only
+  in the American Samoa EEZ (98% of their hours), non-US longliners mostly on the high seas (90%). Purse
+  seiners of both groups share grounds on the high seas and in other countries' EEZs.
 
 ```{r}
 #| label: fig-overview
-#| fig-cap: "US drifting longline and tuna purse seine fishing in the WCPFC Convention Area, 2015 - Sep 2026 (GFW AIS data in BigQuery), with the Pacific Marine National Monuments."
+#| fig-cap: "US drifting longline and tuna purse seine fishing in the WCPFC Convention Area, January 2015 - September 2026 (GFW AIS data), with the Pacific Marine National Monuments."
 fig(fig00_title_map)
 ```
 
 ## About this report {.unnumbered}
 
-The report covers research question 1 (fishing effort in and around PIHMNM and Rose Atoll, with a close
-look at the 2025 reopening) and a first look at question 4 (Hawaiʻi longline fishing near
-Papahānaumokuākea). Questions 2 and 3 (Pago Pago Harbor, other ports of the US purse seine fleet and
-potential transshipment) come next, from the same BigQuery data. Data sources and processing are in
-@sec-data and @sec-methods.
+The Pacific Islands Heritage Marine National Monument (PIHMNM, formerly the Pacific Remote Islands MNM)
+protects open ocean around Johnston Atoll, Jarvis Island, Wake Island, Howland and Baker, and Kingman Reef and
+Palmyra Atoll. Between April 25 and August 8, 2025, the 50-200 nm area added to the monument in 2014 around
+Johnston, Jarvis and Wake was reopened to commercial fishing, until a Hawaiʻi federal court ruled that fishing
+there had to stop [@USDC2025]. NMFS is now formally proposing to reopen it, citing the cost of the closures to
+US fishing and to the tuna cannery in Pago Pago, American Samoa. PIHC asked emLab for an independent,
+public-data assessment of how the monuments (PIHMNM, Rose Atoll and the 2016 expansion of Papahānaumokuākea)
+relate to US longline and purse seine fishing.
 
-## About emLab and Partners {.unnumbered}
+The report answers these questions in order:
 
-The Environmental Markets Lab (emLab) at the University of California, Santa Barbara, conducts
-data-driven research on the world's most pressing environmental problems. This analysis was conducted
-for the Pacific Islands Heritage Coalition (PIHC). It uses only public data, and it does not estimate
-catch, revenue or species.
+| Question | Section |
+|:--|:--|
+| How much do US fleets fish in and around the monuments? | @sec-overview |
+| What happened during the 2025 reopening? | @sec-reopening |
+| Where do Hawaiʻi longliners fish relative to Papahānaumokuākea? | @sec-pmnm |
+| Do US fleets fish at the edge of the monuments? | @sec-boundaries |
+| Is there apparent fishing inside the monuments while closed? | @sec-closed |
+| How have the US fleets changed, and did other fleets take their grounds? | @sec-trends |
+| Which vessels bring fish to Pago Pago, and where did they fish before arriving? | @sec-pago-pago |
+| Which other ports does the US purse seine fleet use, and where does it meet carriers at sea? | @sec-other-ports |
+
+: Questions and sections {#tbl-questions}
+
+Data and methods are in [Data and methods](data.qmd). Supporting figures and tables, monument by monument, are in the appendices.
+The analysis uses only public data, and it does not estimate catch, revenue or species.
+
+::: {.callout-note title="To discuss: citation and missing questions"}
+- **Citing this work:** the public comment has a placeholder ("How to reference the work"). We need the final
+  citation text.
+- **Not yet covered:** transits through the monuments as a section of their own (question 1,
+  only in the appendix tables for now), and the Hawaiʻi Longline Association fleet relative to
+  Papahānaumokuākea (question 4, @sec-pmnm, covered so far only through the all US longliners proxy).
+:::

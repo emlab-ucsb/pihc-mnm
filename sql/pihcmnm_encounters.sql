@@ -1,39 +1,41 @@
--- PIHCMNM ENCOUNTERS: vessel encounters (potential transshipment, bunkering) of our fleet in WCPFC
+-- PIHCMNM ENCOUNTERS: vessel encounters (potential transshipment, bunkering) of our fleet in and around WCPFC
 --
--- DRAFT (2026-11-24), not run yet. Decisions and context: notes/2026-11-24-encounters-and-carriers.md.
+-- Decisions and context: notes/2026-11-24-encounters-and-carriers.md (first draft) and the 2026-12-14 update
+-- (raw GFW encounters with a published flag, any partner class, no authorization columns).
 --
 -- One row per encounter and FLEET vessel ("fleet perspective", as in GFW's own event tables):
 --   - fleet vessel = a vessel in our fleet that year, the same definition as the AIS positions table
 --     (sql/pihcmnm_ais_messages.sql): drifting longliners and purse seiners of any flag, by GFW's
 --     product gear type for the year (prod_geartype), with engine power and design speed, and not
 --     an unreliable identity (noisy_vessel);
---   - partner = the other vessel, of any class and flag (carrier, bunker, support, fishing, ...).
+--   - partner = the other vessel, of ANY class and flag (carrier, bunker, support, fishing, none, ...).
+--     The partner class is classified downstream (R).
 -- An encounter between two fleet vessels appears twice, once from each side (partner_in_fleet =
--- TRUE). Count encounters as COUNT(DISTINCT encounter_id); the partner list is the partner side.
+-- TRUE). Count encounters as COUNT(DISTINCT encounter_id).
 --
--- Encounters: GFW pipe v5 published encounter events. The raw table (pipe_ais_v5_published.encounters)
--- gives times, mean position, distance, speed and both vessel_ids. It is joined to the published
--- product events (product_events_encounter, event_id = encounter_id + '.1') only to:
---   - keep the encounters GFW publishes (at least 2 h together, median speed under 2 knots, more than
---     10 km from a port; the raw table also has shorter ones), and
---   - keep those inside the WCPFC Convention Area, from GFW's region tag at the mean position
---     (regions_mean_position.rfmo), as for the AIS positions.
--- Reading only event_id and the region tag from the product table, and not its JSON columns
--- (vessel names, types, authorization status, next port), keeps the scan to about 1/5.
--- vessel_id -> ssvid (MMSI) from pipe_ais_v5_published.vessel_info. Partner class and flag from
+-- Encounters: the RAW GFW pipe v5 encounters (pipe_ais_v5_published.encounters, pipe-encounters v5): the two
+-- vessels within 0.5 km of each other, the same pair merged when less than 4 h apart, and none within 10 km of
+-- a port. No duration or speed filter. This is the table emLab's ocean-ghg-ct-ers pipeline reads.
+-- is_published = the encounter passes GFW's filter for its published encounter events (product_events_encounter,
+-- pipe-events encounter-events.sql.j2): together for more than 2 h, median speed under 2 knots, and not at
+-- exactly (0, 0). Compare raw vs published downstream (sql/checks_encounters_raw_vs_published.sql checks one
+-- month against the product table). No authorization or "potential risk" columns (left out on purpose).
+--
+-- Area: the mean position is within the bounding box of the WCPFC Convention Area (data/boundaries/wcpfc.gpkg:
+-- 98.8E to 130W, 60S to 55N, rounded outwards). The exact WCPFC test is done downstream (R, sf), because the
+-- raw table has no region tags.
+-- vessel_id -> ssvid (MMSI) from pipe_ais_v5_published.vessel_info. Class and flag of both vessels from
 -- product_vessel_info_summary by ssvid and year (prod_geartype, gfw_best_flag), as for the fleet.
--- Vessel names: matched later to registry identities (identity_core) by MMSI and time, as in the
--- report tables. Trips and ports (both vessels): joined later from GFW voyages by vessel and time.
+-- Trips and ports of both vessels: sql/pihcmnm_encounter_vessel_trips.sql (matched by vessel and time in R).
 --
--- Areas: one column per layer of the zones table (monument, buffer, eez, as_sector, region) with the
--- area the encounter's mean position falls in (ST_COVERS). Areas never overlap within a layer, so
--- each encounter has at most one area per layer (a position exactly on a shared border goes to the
--- smaller area_id). region_area_id = 'REGION-OTHER' when not in REGION-US or REGION-HS (all
--- encounters are inside WCPFC). NULL = not in any area of that layer.
+-- Analysis areas: one column per layer of the zones table (monument, buffer, eez, as_sector, region) with the
+-- area the encounter's mean position falls in (ST_COVERS). Areas never overlap within a layer, so each
+-- encounter has at most one area per layer (a position exactly on a shared border goes to the smaller
+-- area_id). region_area_id is REGION-US, REGION-HS or NULL (other EEZs, or outside WCPFC: decided in R).
+-- NULL = not in any area of that layer.
 --
--- Time: start_time, end_time in UTC. in_reopening_dates = the start date in Honolulu time is within
--- the reopening dates ({reopening_start_md} to {reopening_end_md}, month-day) of ANY year, as in the
--- effort table.
+-- Time: start_time, end_time in UTC. in_reopening_dates = the start date in Honolulu time is within the
+-- reopening dates ({reopening_start_md} to {reopening_end_md}, month-day) of ANY year, as in the effort table.
 --
 -- Caveat: an encounter does not confirm a transshipment.
 --
@@ -57,12 +59,29 @@ WITH
   ),
 
   -- Vessel class by ssvid and year, for ALL classes (the fleet filter is applied below). When an
-  -- ssvid-year has two values, the vessel_id with the most positions that year wins
+  -- ssvid-year has two values, the vessel_id with the most positions that year wins.
+  -- Ties: two vessel_ids of one ssvid can have exactly the same positions in a year (one identity
+  -- matched to a registry, one not), with different classes, e.g. 'carrier' (registry_is_carrier)
+  -- vs 'other_non_fishing' (machine_learning_prediction). About 8,000 ssvid-years in 2015-2026.
+  -- Ordering by positions alone then picks one at random, and two queries can disagree. Ties are
+  -- broken by the source of the class: GFW's manual override first, then registry-based sources,
+  -- then the model, then 'not_applicable', and finally vessel_id, so the pick is deterministic
+  -- (checked 2026-12-14).
   vessel_class_by_year AS (
     SELECT
       ssvid,
       year,
-      ARRAY_AGG(prod_geartype IGNORE NULLS ORDER BY positions DESC LIMIT 1)[SAFE_OFFSET(0)]
+      ARRAY_AGG(prod_geartype IGNORE NULLS
+        ORDER BY
+          positions DESC,
+          CASE prod_geartype_source
+            WHEN 'vessel_class_override' THEN 0
+            WHEN 'machine_learning_prediction' THEN 2
+            WHEN 'not_applicable' THEN 3
+            ELSE 1
+          END,
+          vessel_id
+        LIMIT 1)[SAFE_OFFSET(0)]
         AS vessel_class
     FROM
       `global-fishing-watch.pipe_ais_identity_v5_partners_published.product_vessel_info_summary`
@@ -71,7 +90,9 @@ WITH
       year
   ),
 
-  -- Fleet: ssvid-years in our fleet (identical to the AIS positions table)
+  -- Fleet: ssvid-years in our fleet (same rules as the AIS positions table). Difference: that table
+  -- was built before the tie-break above, so 62 tied ssvid-years (24 vessels, 21 IDN, none US,
+  -- 6,814 fishing hours) are drifting longliners there and carriers here (registry_is_carrier).
   fleet AS (
     SELECT
       c.ssvid,
@@ -93,50 +114,46 @@ WITH
       AND NOT IFNULL(v.noisy_vessel, FALSE)
   ),
 
-  -- Published encounters inside WCPFC (one product row per encounter: the '.1' side)
-  published_wcpfc AS (
-    SELECT
-      LEFT(event_id, LENGTH(event_id) - 2) AS encounter_id
-    FROM
-      `global-fishing-watch.pipe_ais_v5_published.product_events_encounter`
-    WHERE
-      DATE(event_start) BETWEEN {date_start} AND {date_end}
-      AND ENDS_WITH(event_id, '.1')
-      AND 'WCPFC' IN UNNEST(regions_mean_position.rfmo)
-  ),
-
+  -- Raw encounters in the period, inside the WCPFC bounding box
   encounters AS (
     SELECT
-      e.encounter_id,
-      e.start_time,
-      e.end_time,
-      TIMESTAMP_DIFF(e.end_time, e.start_time, SECOND) / 3600 AS duration_hours,
-      e.mean_latitude AS lat,
-      e.mean_longitude AS lon,
-      e.median_distance_km,
-      e.median_speed_knots,
-      e.vessel_1_id,
-      e.vessel_2_id,
-      EXTRACT(YEAR FROM e.start_time) AS year
+      encounter_id,
+      start_time,
+      end_time,
+      TIMESTAMP_DIFF(end_time, start_time, SECOND) / 3600 AS duration_hours,
+      mean_latitude AS lat,
+      mean_longitude AS lon,
+      median_distance_km,
+      median_speed_knots,
+      TIMESTAMP_DIFF(end_time, start_time, SECOND) > 3600 * 2
+        AND median_speed_knots < 2
+        AND NOT (mean_latitude = 0 AND mean_longitude = 0) AS is_published,
+      vessel_1_id,
+      vessel_1_point_count,
+      vessel_2_id,
+      vessel_2_point_count,
+      EXTRACT(YEAR FROM start_time) AS year
     FROM
-      `global-fishing-watch.pipe_ais_v5_published.encounters` e
-    JOIN
-      published_wcpfc p
-    USING (encounter_id)
+      `global-fishing-watch.pipe_ais_v5_published.encounters`
     WHERE
-      DATE(e.start_time) BETWEEN {date_start} AND {date_end}
+      DATE(start_time) BETWEEN {date_start} AND {date_end}
+      AND mean_latitude BETWEEN -60 AND 55
+      AND (mean_longitude >= 98 OR mean_longitude <= -130)
   ),
 
-  -- vessel_id -> ssvid
+  -- vessel_id -> ssvid (one row per vessel_id)
   vessel_ids AS (
     SELECT
       vessel_id,
-      ssvid
+      ANY_VALUE(ssvid) AS ssvid
     FROM
       `global-fishing-watch.pipe_ais_v5_published.vessel_info`
+    GROUP BY
+      vessel_id
   ),
 
-  -- Both vessels with ssvid, flag, class that year, and whether each is in our fleet that year
+  -- Both vessels with ssvid, flag, class that year, and whether each is in our fleet that year.
+  -- Only encounters with at least one fleet vessel
   encounters_vessels AS (
     SELECT
       e.*,
@@ -203,11 +220,12 @@ WITH
   fleet_rows AS (
     SELECT
       encounter_id, start_time, end_time, duration_hours, lat, lon, median_distance_km,
-      median_speed_knots, year,
+      median_speed_knots, is_published, year,
       vessel_1_id AS fleet_vessel_id, ssvid_1 AS fleet_ssvid, flag_1 AS fleet_flag,
-      class_1 AS fleet_class,
+      class_1 AS fleet_class, vessel_1_point_count AS fleet_point_count,
       vessel_2_id AS partner_vessel_id, ssvid_2 AS partner_ssvid, flag_2 AS partner_flag,
-      class_2 AS partner_class, in_fleet_2 AS partner_in_fleet
+      class_2 AS partner_class, vessel_2_point_count AS partner_point_count,
+      in_fleet_2 AS partner_in_fleet
     FROM
       encounters_vessels
     WHERE
@@ -215,9 +233,9 @@ WITH
     UNION ALL
     SELECT
       encounter_id, start_time, end_time, duration_hours, lat, lon, median_distance_km,
-      median_speed_knots, year,
-      vessel_2_id, ssvid_2, flag_2, class_2,
-      vessel_1_id, ssvid_1, flag_1, class_1, in_fleet_1
+      median_speed_knots, is_published, year,
+      vessel_2_id, ssvid_2, flag_2, class_2, vessel_2_point_count,
+      vessel_1_id, ssvid_1, flag_1, class_1, vessel_1_point_count, in_fleet_1
     FROM
       encounters_vessels
     WHERE
@@ -233,32 +251,25 @@ SELECT
   r.lon,
   r.median_distance_km,
   r.median_speed_knots,
+  r.is_published,
   FORMAT_DATE('%m-%d', DATE(r.start_time, 'Pacific/Honolulu'))
     BETWEEN '{reopening_start_md}' AND '{reopening_end_md}' AS in_reopening_dates,
   r.fleet_vessel_id,
   r.fleet_ssvid,
   r.fleet_flag,
   r.fleet_class,
+  r.fleet_point_count,
   r.partner_vessel_id,
   r.partner_ssvid,
   r.partner_flag,
   r.partner_class,
+  r.partner_point_count,
   r.partner_in_fleet,
-  -- Partner group: carrier (potential transshipment), bunker (refuelling), purse seine support,
-  -- fleet (another drifting longliner or purse seiner of our fleet), other (other fishing gears,
-  -- non-fishing classes, or no class)
-  CASE
-    WHEN r.partner_in_fleet THEN 'fleet'
-    WHEN r.partner_class = 'carrier' THEN 'carrier'
-    WHEN r.partner_class = 'bunker' THEN 'bunker'
-    WHEN r.partner_class = 'purse_seine_support' THEN 'purse_seine_support'
-    ELSE 'other'
-  END AS partner_group,
   a.monument_area_id,
   a.buffer_area_id,
   a.eez_area_id,
   a.as_sector_area_id,
-  IFNULL(a.region_area_id, 'REGION-OTHER') AS region_area_id
+  a.region_area_id
 FROM
   fleet_rows r
 LEFT JOIN

@@ -1,0 +1,113 @@
+# Pago Pago Harbor: supporting figures {#sec-app-pago-pago}
+
+```{r}
+#| label: setup-app-pago-pago
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(c("q2_fig_types_coverage", "q2_fig_pre_share", "q2_fig_flags", "q2_fig_ll_carrier_trips",
+                    "q2_tab_raw_published", "q2_fig_encounters_year"), store = report_store)
+```
+
+## Arrivals by trip type and AIS coverage {#sec-app-pago-pago-types}
+
+Most arrivals at Pago Pago come at the end of a trip with apparent fishing (@fig-app-q2-types): 87% of US and 95%
+of non-US longline arrivals, and 78% of US and 89% of non-US purse seine arrivals (including short hops after a
+fishing trip). @sec-pago-pago uses only these arrivals. AIS covered nearly all of the time of longline fishing trips
+in every year. For US purse seiners, coverage fell from 2021, and in 2024-2026 more of their arrivals show no
+fishing at all, so their fishing before arriving in those years is a lower bound.
+
+```{r}
+#| label: fig-app-q2-types
+#| fig-cap: "Left: arrivals at Pago Pago Harbor per year by trip type, US and non-US, by gear. Moves from Pago Pago to Pago Pago of less than 48 hours without fishing are shown but are not counted as arrivals. Right: median share of the trip time with AIS positions (inside the WCPFC Convention Area) for the fishing trips, with the number of arrivals."
+fig(q2_fig_types_coverage)
+```
+
+## Share of the fishing before arriving by area
+
+```{r}
+#| label: fig-app-q2-pre-share
+#| fig-cap: "Where vessels fished before arriving at Pago Pago: share of the apparent fishing hours per year of arrival in the American Samoa EEZ, other US EEZs, other EEZs and the high seas, US and non-US, by gear. Monument areas are counted in their EEZ."
+fig(q2_fig_pre_share)
+```
+
+## Non-US vessels arriving, by flag
+
+```{r}
+#| label: fig-app-q2-flags
+#| fig-cap: "Non-US fishing vessels arriving at Pago Pago Harbor per year, by flag (ISO3 code), drifting longliners and tuna purse seiners."
+fig(q2_fig_flags)
+```
+
+## Non-US longliners that meet carriers before arriving {#sec-app-pago-pago-ll-carriers}
+
+The non-US longliners arriving at Pago Pago increasingly meet carriers on the same trip (@fig-app-q2-ll-carrier).
+Of the 569 non-US longline fishing trips that ended at Pago Pago, 245 (43%) included at least one encounter with
+a carrier. The share rose from 6% in 2016 and 28 to 42% in 2017-2021 to 46 to 68% in 2022-2026. These trips held
+58% of the non-US longline fishing hours before arriving at Pago Pago (36% in 2015-2019, 60% in 2020-2021 and 71%
+in 2022-2026). Almost all of them were Taiwanese trips (244 of the 471 Taiwanese arrivals), while none of the 75
+Cook Islands arrivals met a carrier. These encounters took place on the high seas, a median of 77 days before the
+vessel arrived at Pago Pago, and 85% of them were followed by the carrier calling at an Asian port, mostly
+Kaohsiung. US longliners arriving at Pago Pago never met a carrier, and purse seiners did on only 3 of their 418
+trips ending at Pago Pago. For these non-US longline trips, Pago Pago is not the only port linked to the trip. The
+data cannot show what, if anything, was transferred. Carriers can also deliver fuel, bait or supplies.
+
+```{r}
+#| label: fig-app-q2-ll-carrier
+#| fig-cap: "Longline fishing trips arriving at Pago Pago Harbor per year, US and non-US, and those with at least one encounter with a carrier on the trip (red). Labels: share of trips with a carrier encounter."
+fig(q2_fig_ll_carrier_trips)
+```
+
+## Encounters at sea: sources and vessel types {#sec-app-pago-pago-encounters}
+
+The carrier analysis (@sec-pago-pago-carriers) uses one part of GFW's encounter data. This section describes the
+rest, and why it is left out.
+
+**Raw and published encounters.** GFW's raw encounter data has every case of two vessels within 500 m of each other
+for at least 2 hours, more than 10 km from a port. GFW publishes (in its BigQuery event tables, map and API) only
+those at a median speed under 2 knots, for more than 2 hours, and not at position 0, 0. We pull the raw data and
+flag the published ones. A check on all encounters worldwide in June 2024 found the same 738,146 encounters as
+GFW's published table. Inside the WCPFC Convention Area, the longliners and purse seiners had 117,689 raw
+encounters with other vessels in January 2015 - September 2026, 56,583 of them published (@tbl-app-q2-raw-published).
+The raw-only encounters are mostly fishing vessels moving together at about 5 knots, such as longliners fishing
+near each other. The report uses published encounters only.
+
+**Fishing gear.** Another 3.18 million raw encounters are between a vessel and fishing gear fitted with AIS (buoys),
+mostly non-US longliners next to their own gear. They are left out.
+
+**Type of the other vessel.** The published encounters were with other fishing vessels (30,012), bunkers or tankers
+(10,461), carriers (6,945) and other or unknown vessels (9,165) (@fig-app-q2-encounters). Bunkers deliver fuel and
+supplies and have no refrigerated holds, so their encounters show refuelling at sea, not transfers of catch. Non-US
+purse seiners (5,962 encounters), non-US longliners (4,088) and US purse seiners (411) met them, none inside a US
+EEZ. Encounters between fishing vessels can be transfers of catch, fuel, crew or supplies, but also vessels of the
+same company working or waiting together, and AIS cannot tell these apart. Most of them involve non-US longliners
+(21,199, mostly inside other countries' EEZs) and non-US purse seiners (8,942). US longliners had 105 and US purse
+seiners 24. The only published encounter inside a monument was between two US longliners inside the Jarvis
+50-200 nm area on November 27, 2021, while it was closed.
+
+**GFW API.** The encounters served by GFW's API (`gfwr`) are a subset of the published ones: only pairs of a
+fishing vessel with another fishing vessel, a carrier or a bunker (the types returned in our check). For 92
+vessel-years (2017, 2020 and 2024, US and non-US longliners and purse seiners), all 377 encounters returned by the API were in our published
+set, including 40 of 40 carrier encounters and 154 of 156 bunker or tanker encounters. The API leaves out the
+encounters with fishing gear and with other or unknown vessels.
+
+**Vessel classes.** The type of each vessel is GFW's vessel class for the year, the class used in its map and API.
+It takes vessel registries first and GFW's vessel model where there is no registry record. GFW sometimes lists
+two identities for one MMSI in a year with exactly the same activity, one classed from a registry (for example as a
+carrier) and one from the model (for example as "other non-fishing"). This happens for about 8,000 MMSI-years
+worldwide in 2015-2026. In that case we use the class from GFW's manual corrections first, then the registry, then
+the model. This adds 29 carriers and 1,082 carrier encounters that a choice by activity alone would have left out at
+random, including two of the four carriers that went on to Pago Pago (@sec-pago-pago-carriers). After this, the
+model scores only one more vessel as a refrigerated carrier (33 encounters, none followed by Pago Pago).
+
+```{r}
+#| label: fig-app-q2-encounters
+#| fig-cap: "Encounters at sea of the longliners and purse seiners inside the WCPFC Convention Area per year, by the type of the other vessel (GFW vessel class). Solid: published encounters (more than 2 hours at under 2 knots). Light: raw encounters only. Encounters with fishing gear left out. An encounter does not confirm a transshipment."
+fig(q2_fig_encounters_year)
+```
+
+```{r}
+#| label: tbl-app-q2-raw-published
+#| tbl-cap: "Encounters of the longliners and purse seiners inside the WCPFC Convention Area, January 2015 - September 2026, raw and published, by the type of the other vessel, with the median duration and speed of the raw-only encounters and the median duration of the published ones. Encounters with fishing gear left out."
+rp <- read.csv(here::here(q2_tab_raw_published), check.names = FALSE)
+knitr::kable(rp, row.names = FALSE, format.args = list(big.mark = ","))
+```

@@ -1,0 +1,161 @@
+# Monument by monument: rings, transits and fishing inside {#sec-app-monuments}
+
+```{r}
+#| label: setup-app-monuments
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(
+  c("facts_bq", "unit_tables",
+    "fig06a_hb_pk_maps", "fig06b_hb_pk_bars", "fig07a_rose_map", "fig07b_rose_plots", "fig08a_pmnm_map", "fig08b_pmnm_bars",
+    "fig_buffer_JO", "fig_buffer_JV", "fig_buffer_WK", "fig_buffer_HB", "fig_buffer_PK", "fig_buffer_RA", "fig_buffer_PM",
+    "fig_transit_JO", "fig_transit_JV", "fig_transit_WK", "fig_transit_HB", "fig_transit_PK", "fig_transit_RA",
+    "fig_transit_PM"),
+  store = report_store
+)
+f <- facts_bq
+supp_dir <- "data/bq_gfw_public_comment/supplementary"
+supp <- function(file) {
+  dir.create(here::here("report", "supplementary"), showWarnings = FALSE)
+  file.copy(here::here(supp_dir, file), here::here("report", "supplementary", file), overwrite = TRUE)
+  read.csv(here::here(supp_dir, file), colClasses = c(ssvid = "character", imo = "character"))
+}
+supp_cols <- c(Vessel = "shipname", MMSI = "ssvid", Area = "area_id", Departure = "departure_port",
+               `Departure time` = "departure_time", Arrival = "arrival_port", `Arrival time` = "arrival_time",
+               `Fishing h inside` = "fishing_hours_inside", `Fishing h inside (conservative)` = "fishing_hours_inside_conservative",
+               `Fishing h outside` = "fishing_hours_outside", `AIS coverage %` = "ais_coverage_pct")
+supp_table <- function(x) {
+  x <- x[, supp_cols]
+  names(x) <- names(supp_cols)
+  for (k in c("Departure time", "Arrival time")) x[[k]] <- substr(x[[k]], 1, 10)
+  x
+}
+```
+
+This appendix gives, for each monument unit, US fishing intensity in the 0-10, 10-25 and 25-50 km rings
+outside it (@sec-boundaries), US non-fishing presence (transits) inside it and in its rings, and every US
+vessel and trip with fishing positions inside it (@sec-closed).
+
+## Apparent fishing inside closed areas: speed check and vessel list {#sec-app-closed-list}
+
+```{r}
+#| label: fig-app-closed-speed
+#| fig-cap: "Speeds of the vessels that fished inside the closed monument areas: their transit speeds against the speeds of their fishing positions inside the closed areas. Fishing positions at transit speeds were excluded in the conservative reading."
+fig("figures/public_comment/fig11_closed_fishing_speed.png")
+```
+
+The trips of US vessels with apparent fishing inside a monument area while it was closed (the public comment's
+supplementary list, [download CSV](supplementary/closed_area_fishing_vessels_trips.csv)). Conservative hours
+keep only positions with a known speed, no AIS gap over 12 hours, and a speed below 5.5 knots (longliners) or 5
+knots (purse seiners).
+
+```{r}
+#| label: tbl-app-closed-list
+#| tbl-cap: "US vessels and trips with apparent fishing inside the monument areas while closed, January 2015 - September 2026. Fishing hours inside and outside the area on the same trip, and AIS coverage of the trip."
+knitr::kable(supp_table(supp("closed_area_fishing_vessels_trips.csv")), row.names = FALSE, digits = 1)
+```
+
+## Johnston Atoll
+
+```{r}
+#| label: units-jo
+#| results: asis
+unit_sections("JO", "Johnston", unit_tables, fig_buffer_JO, fig_transit_JO)
+```
+
+## Jarvis Island
+
+```{r}
+#| label: units-jv
+#| results: asis
+unit_sections("JV", "Jarvis", unit_tables, fig_buffer_JV, fig_transit_JV)
+```
+
+## Wake Island
+
+No US longliner or purse seiner fished inside the Wake monument (core or 50-200 nm area) or its rings from
+January 2015 to September 2026, including during the 2025 reopening.
+
+```{r}
+#| label: units-wk
+#| results: asis
+unit_sections("WK", "Wake", unit_tables, fig_buffer_WK, fig_transit_WK)
+```
+
+## Howland and Baker, Kingman and Palmyra
+
+There was no US fishing inside either monument (0-50 nm cores, closed since 2009) from January 2015 to
+September 2026 (`r hh(f$hb_pk_mon_h)` hours).
+
+```{r}
+#| label: fig-app-hb-pk-maps
+#| fig-cap: "Howland and Baker, and Kingman and Palmyra: US fishing per 0.1° cell, January 2015 - September 2026."
+fig(fig06a_hb_pk_maps)
+```
+
+```{r}
+#| label: fig-app-hb-pk-bars
+#| fig-cap: "Howland and Baker, and Kingman and Palmyra: US fishing hours per year in the monuments, their rings and the rest of their EEZs."
+fig(fig06b_hb_pk_bars)
+```
+
+```{r}
+#| label: units-hb
+#| results: asis
+unit_sections("HB", "Howland & Baker", unit_tables, fig_buffer_HB, fig_transit_HB, prefix = "Howland & Baker: ")
+```
+
+```{r}
+#| label: units-pk
+#| results: asis
+unit_sections("PK", "Kingman & Palmyra", unit_tables, fig_buffer_PK, fig_transit_PK, prefix = "Kingman & Palmyra: ")
+```
+
+## Rose Atoll
+
+```{r}
+#| label: fig-app-rose-map
+#| fig-cap: "Rose Atoll: US fishing per 0.1° cell, January 2015 - September 2026, with the American Samoa EEZ sectors."
+fig(fig07a_rose_map)
+```
+
+```{r}
+#| label: fig-app-rose-plots
+#| fig-cap: "Rose Atoll: US fishing hours per year in the monument and its rings, and by American Samoa EEZ sector."
+fig(fig07b_rose_plots)
+```
+
+- **`r hh(f$ra_mon_h)` hours** inside the monument in 2015-2026, never more than `r hh(f$ra_mon_max_year_h)`
+  hours a year.
+- **`r sector_name[[f$as_top_sector]]` sector:** the American Samoa EEZ sector with most US fishing
+  (`r pc(f$as_top_sector_share, 0)` of the sectors' hours, both gears).
+
+```{r}
+#| label: units-ra
+#| results: asis
+unit_sections("RA", "Rose Atoll", unit_tables, fig_buffer_RA, fig_transit_RA)
+```
+
+## Papahānaumokuākea {#sec-app-pmnm}
+
+```{r}
+#| label: fig-app-pmnm-map
+#| fig-cap: "Papahānaumokuākea: all US fishing after the proclamation (September 2016 - September 2026, blue) and fishing inside the 2016 expansion before it (January 2015 - August 2016, red), in hours per day per 0.1° cell."
+fig(fig08a_pmnm_map)
+```
+
+```{r}
+#| label: fig-app-pmnm-bars
+#| fig-cap: "Papahānaumokuākea: US longline fishing hours per month inside the 2016 expansion (top), and per year in the monument and its rings (bottom)."
+fig(fig08b_pmnm_bars)
+```
+
+- **`r hh(f$pm_exp_before_h)` hours** fished from January 2015 to August 2016 in the area that later became part
+  of the monument, before it was protected.
+- **`r hh(f$pm_exp_after_h)` hours** from September 2016 to September 2026 inside the expansion.
+- **`r hh(f$pm_core_h)` hours** in the 2006 monument in 2015-2026. All fishing here was drifting longline.
+
+```{r}
+#| label: units-pm
+#| results: asis
+unit_sections("PM", "Papahānaumokuākea", unit_tables, fig_buffer_PM, fig_transit_PM)
+```

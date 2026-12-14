@@ -1,0 +1,101 @@
+## Apparent fishing inside closed areas {#sec-closed}
+
+```{r}
+#| label: setup-closed
+#| include: false
+source(here::here("report", "_common.R"))
+```
+
+Besides the 2025 reopening, the AIS data show apparent fishing effort by US-flagged vessels inside monument
+areas at times when they were closed to commercial fishing. From January 2015 to September 2026, we found
+about 1,027 hours of apparent fishing effort by US vessels in four areas (@fig-closed). Papahānaumokuākea
+accounts for most of the apparent fishing in closed areas, with 732 hours by 27 vessels on 34 trips between
+2017 and 2025, almost all of it inside the 2016 expansion area (725 hours) and 7.5 hours in the original
+monument. Around Johnston, 11 longliners fished 206 hours inside the 50-200 nm area on 12 trips between 2018
+and 2023, before the reopening. Around Jarvis, 6 purse seiners fished 66 hours inside the 50-200 nm area on 8
+trips between 2015 and 2024. Around Rose Atoll, 7 longliners fished 23 hours on 7 trips. We found no US fishing
+inside Wake, Howland and Baker, or Kingman and Palmyra, nor inside the 0-50 nm cores of Johnston and Jarvis,
+and none in the reopened area after the court order of August 8, 2025. For reference, there were 206 hours
+fished in the Johnston 50-200 nm area over the last decade, compared with about 1,140 hours in the three and a
+half months of the 2025 reopening.
+
+```{r}
+#| label: fig-closed
+#| fig-cap: "Apparent US-flagged fishing hours inside the monuments while they were closed to commercial fishing, January 2015 - September 2026 (AIS positions classified as fishing by GFW). Top: apparent fishing hours per month in each area, with its total hours, vessels, trips and gear while closed (shaded: periods open to fishing, not counted). Bottom: fishing hours per 0.1° cell."
+fig("figures/public_comment/fig08_closed_fishing.png")
+```
+
+This apparent fishing effort was occasional rather than continuous. The largest activity came from a single
+Papahānaumokuākea trip in July and August 2024, with about 160 hours inside the expansion, and eight
+Papahānaumokuākea trips between December 2022 and January 2023 with about 177 hours together. Of the 48
+vessels involved, 9 fished inside closed areas on more than one trip, three of them both around Johnston and in
+Papahānaumokuākea.
+
+Most fishing incursions within the closed areas took place relatively close to the boundaries, although how
+far inside the boundaries fishing took place varies by monument (@fig-closed-distance). At Rose Atoll, half of
+the hours were fished within 5 km of the boundary and all within about 20 km. At Jarvis, half were within 12
+km and almost all within 30 km. Around Johnston and in Papahānaumokuākea, the fishing reached much further in,
+with a median of 37 km and 24 km from the boundary, and 40% of the hours in the Johnston monument and 33% of
+those in Papahānaumokuākea were fished more than 50 km inside. The deepest activity, in the north of
+Papahānaumokuākea, involved two vessels fishing between about 70 and 200 km inside the boundary. Across the
+four monument areas, only about 5% of the hours were fished within 2 km of a boundary, where position error or
+drifting gear could explain them.
+
+```{r}
+#| label: fig-closed-distance
+#| fig-cap: "Cumulative share of each monument's apparent fishing hours while closed (total hours in the legend) against the distance inside its outer boundary. Shaded: within 2 km of the boundary."
+fig("figures/public_comment/fig09_closed_fishing_distance.png")
+```
+
+Because GFW classifies apparent fishing effort with a machine learning algorithm, some of these positions
+could be normal navigation wrongly classified as fishing. The algorithm has high predictive performance (an
+F1 score, which balances precision and recall, of 0.93 for drifting longlines and 0.79 for purse seines,
+@Kroodsma2018), but it is still a model with some error. To explore whether the apparent fishing effort in
+these areas likely reflects true fishing and not misclassification, we compared it with all AIS-based fishing
+vessel activity, which includes transiting. Overlaying apparent fishing effort on the transit of all US
+longliners and purse seiners from January 2015 to September 2026 shows that the main transit corridors run
+outside the closed areas, and none of the fishing falls on them (@fig-closed-transit). US fishing vessels
+transited across the closed waters regularly, with about 15,000 hours of transit while they were closed, but
+fishing was detected in only 1 to 10% of the cells they crossed, and not at all around Howland and Baker or
+Kingman and Palmyra despite nearly 900 hours of transit there. In the cells where apparent fishing effort was
+detected, transit over the whole period was only about one to five times the fishing hours, and 29% of the
+fishing hours in Papahānaumokuākea fell in cells with no transit at all. Misclassified transit would be a small
+fraction of the transit in the same cells, not of similar size, and would likely appear wherever vessels
+transit the most. As a further check, we looked at the speeds at which these same vessels transit
+(@fig-app-closed-speed) and excluded all fishing positions at those speeds. Even with this more conservative
+reading, about two thirds of the apparent fishing hours remain (@fig-closed-speed-map). Misclassified transit
+is therefore an unlikely explanation for most of this fishing activity.
+
+```{r}
+#| label: fig-closed-transit
+#| fig-cap: "Apparent fishing hours inside the closed areas and US fishing fleet transit hours. Blue outlines: 0.1° cells with US apparent fishing hours inside the monuments while the area was closed. Purple: US fleet non-fishing hours (transit by every US-flagged longliner and purse seiner) per 0.1° cell, January 2015 - September 2026."
+fig("figures/public_comment/fig10_closed_fishing_transit.png")
+```
+
+```{r}
+#| label: fig-closed-speed-map
+#| fig-cap: "Fishing inside the monuments while closed, with each 0.1° cell coloured by the share of its fishing hours at speeds below which these vessels rarely transit, from light blue (little) to dark blue (all). Orange: cells with all their fishing at transit speeds (0%)."
+fig("figures/public_comment/fig12_closed_fishing_speed_map.png")
+```
+
+These results are based on GFW fishing effort data, widely used in peer-reviewed research. We use GFW's new
+version 5 data pipeline (pipe5), whose updated fishing detection model is more conservative than the previous
+version, removing false positives in ports, during transits, and when vessels are stopped or drifting
+[@GFW2026v5]. Our own checks add to this confidence. Only about 5% of the hours were within 2 km of a boundary,
+where position errors or drifting longline gear could explain them. The fishing does not follow transit
+routes, and about two thirds of it remains even after excluding all positions at transit speeds. The fishing
+hours shown here are therefore a robust measure of apparent fishing activity inside the closed areas. However,
+GFW cautions that its model is trained on fishing-related activity, including searching and gear preparation,
+so its output indicates apparent fishing rather than proof that gear was deployed [@Turner2025]. The results
+therefore show apparent fishing, not confirmed violations. The cases deep inside the closed areas, and those
+repeated by the same vessels, are the ones most worth further review by the responsible agencies.
+
+The vessels involved in fishing inside the closed monument areas and their trips are listed in
+@sec-app-closed-list. Transits through each monument (hours, distance and speed), requested at the kickoff,
+are in the monument sections of @sec-app-monuments.
+
+::: {.callout-note title="To discuss: closed-area numbers"}
+The draft of the public comment said 5 trips with about 135 hours between December 2022 and January 2023, and 8
+vessels on more than one trip. The final public comment says 8 trips with about 177 hours, and 9 vessels. This
+report uses the final numbers. Worth a quick check against the supplementary trip list.
+:::

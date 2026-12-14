@@ -20,7 +20,7 @@ library(targets)
 library(tarchetypes)
 
 tar_source(c("r/functions.R", "r/functions_gfwr.R", "r/functions_figures_q1.R", "r/functions_figures_gg.R",
-             "r/functions_report.R"))
+             "r/functions_report.R", "r/functions_q2.R", "r/functions_q2_encounters.R", "r/functions_q3.R"))
 
 project_directory <- file.path(
   get_data_directory_base(),
@@ -52,6 +52,7 @@ bq_dataset <- "pihc_mnm"
 data_out_dir <- "data/bq_gfw_analysis" # downloaded CSVs, versioned in the repo
 images_dir <- "figures/preliminary_analysis/bq" # report figures: BigQuery versions of the preliminary analysis (gitignored)
 pc_working_dir <- "figures/public_comment/working" # public comment figures made here, with titles (gitignored)
+report_fig_dir <- "figures/report" # final report figures, by question (gitignored until final)
 pc_dir <- "figures/public_comment" # public comment figures for the document: no titles, sized for the page (gitignored)
 prelim_store <- file.path(project_directory, "data/_targets/00_gfwr_preliminary_analysis")
 
@@ -72,6 +73,9 @@ list(
   tar_target(name = pixel_size, 0.1),
   tar_target(name = min_trip_duration_minutes, 1),
   tar_target(name = max_trip_duration_days, 3 * 365),
+  # Analysis period (as pipeline 01), for the queries that read GFW tables directly
+  tar_target(name = analysis_start, "2015-01-01"),
+  tar_target(name = analysis_end, "2026-09-30"),
 
   # BigQuery tables built by pipeline 01: last-modified times (free metadata, checked on every run) ----
   tar_target(name = ais_messages_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_ais_messages"),
@@ -82,6 +86,119 @@ list(
              cue = tar_cue(mode = "always")),
   tar_target(name = effort_grid_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_effort_grid"),
              cue = tar_cue(mode = "always")),
+  tar_target(name = trips_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_trips"),
+             cue = tar_cue(mode = "always")),
+  tar_target(name = trip_effort_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_trip_effort_by_area"),
+             cue = tar_cue(mode = "always")),
+
+  # Q2 Pago Pago: trips arriving at or departing from the port, and their effort by area ----
+  # Raw downloads (no merging or classification of trips: done in R). Port names from the current GFW
+  # anchorage table (the named_anchorages view used by the trips table is an older version).
+  tar_target(name = q2_port_label, "PAGO PAGO HARBOR"),
+  tar_target(name = anchorages_table, "global-fishing-watch.anchorages.named_anchorages_v20260302"),
+  tar_file_read(
+    name = q2_port_trips_csv,
+    command = "sql/q2_port_trips.sql",
+    read = {
+      trips_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, trips_table = "pihcmnm_trips",
+                     anchorages_table = anchorages_table, port_label = q2_port_label),
+        path = file.path(data_out_dir, "q2_pago_pago_trips.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  tar_file_read(
+    name = q2_port_trip_effort_csv,
+    command = "sql/q2_port_trip_effort_by_area.sql",
+    read = {
+      trips_modified
+      trip_effort_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, trips_table = "pihcmnm_trips",
+                     trip_effort_table = "pihcmnm_trip_effort_by_area", anchorages_table = anchorages_table,
+                     port_label = q2_port_label),
+        path = file.path(data_out_dir, "q2_pago_pago_trip_effort_by_area.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+
+  # Q2 fish carriers and Q3 potential transshipment: encounters and the trips of the vessels involved ----
+  # Raw downloads (matching encounters to trips, chaining port-to-port hops and classifying partners: in R).
+  tar_target(name = encounters_modified, bq_table_modified(bq_project, bq_dataset, "pihcmnm_encounters"),
+             cue = tar_cue(mode = "always")),
+  # Encounters table as is (one row per encounter x fleet vessel), without the encounters with fishing gear (AIS
+  # buoys, partner_class 'gear'): 3.18 M of the 3.35 M rows, mostly non-US longliners next to their own buoys
+  tar_target(
+    name = encounters_csv,
+    {
+      encounters_modified
+      download_bq_query_to_csv(
+        sql = glue::glue("SELECT * FROM `{bq_project}.{bq_dataset}.pihcmnm_encounters`
+                          WHERE IFNULL(partner_class, '') != 'gear' ORDER BY start_time, encounter_id"),
+        path = file.path(data_out_dir, "encounters.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  # Encounters with fishing gear, counted per year x fleet vessel class x flag x published flag (for the record)
+  tar_target(
+    name = encounters_gear_summary_csv,
+    {
+      encounters_modified
+      download_bq_query_to_csv(
+        sql = glue::glue("SELECT EXTRACT(YEAR FROM start_time) AS year, fleet_class, fleet_flag, is_published,
+                            COUNT(*) AS encounters,
+                            COUNT(DISTINCT fleet_ssvid) AS fleet_vessels, COUNT(DISTINCT partner_ssvid) AS gear_ids
+                          FROM `{bq_project}.{bq_dataset}.pihcmnm_encounters`
+                          WHERE partner_class = 'gear' GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4"),
+        path = file.path(data_out_dir, "encounters_gear_summary.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  # All trips of the vessels in the encounters table (both sides). Dry run (2026-12-14): ~43 GB (voyages_c3 41 GB)
+  tar_file_read(
+    name = encounter_vessel_trips_csv,
+    command = "sql/pihcmnm_encounter_vessel_trips.sql",
+    read = {
+      encounters_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(date_start = paste0("'", analysis_start, "'"), date_end = paste0("'", analysis_end, "'"),
+                     bq_project = bq_project, bq_dataset = bq_dataset, encounters_table = "pihcmnm_encounters",
+                     anchorages_table = anchorages_table, min_trip_duration_minutes = min_trip_duration_minutes,
+                     max_trip_duration_days = max_trip_duration_days),
+        path = file.path(data_out_dir, "encounter_vessel_trips.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  # Trips of ANY vessel (carriers, bunkers, cargo, fishing) arriving at or departing from Pago Pago.
+  # Reads GFW tables only. Dry run (2026-12-14): ~47 GB (voyages_c3 41 GB)
+  tar_file_read(
+    name = q2_port_trips_all_vessels_csv,
+    command = "sql/q2_port_trips_all_vessels.sql",
+    read = download_bq_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(date_start = paste0("'", analysis_start, "'"), date_end = paste0("'", analysis_end, "'"),
+                   anchorages_table = anchorages_table, port_label = q2_port_label,
+                   min_trip_duration_minutes = min_trip_duration_minutes,
+                   max_trip_duration_days = max_trip_duration_days),
+      path = file.path(data_out_dir, "q2_pago_pago_trips_all_vessels.csv"),
+      billing_project = billing_project
+    ),
+    format = "file"
+  ),
 
   # Downloads -> data/bq_gfw_analysis/ ----
   # Effort by area, US vessels (the scope of the preliminary analysis)
@@ -276,6 +393,199 @@ list(
   tar_target(name = wcpfc_sf, sf::st_read(wcpfc_file, quiet = TRUE)),
   tar_target(name = land, load_land()),
 
+  # Fishing hours per 0.1 deg cell x month of the trips arriving at Pago Pago and the trip before each arrival (ping
+  # table, dry run 48.4 GB on 2026-12-14), for the maps and the US / non-US overlap
+  tar_file_read(
+    name = q2_port_trip_effort_grid_csv,
+    command = "sql/q2_port_trip_effort_grid.sql",
+    read = {
+      trips_modified
+      ais_messages_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, trips_table = "pihcmnm_trips",
+                     ais_messages_table = "pihcmnm_ais_messages", anchorages_table = anchorages_table,
+                     port_label = q2_port_label, pixel_size = pixel_size, fishing_score_threshold = fishing_score_threshold),
+        path = file.path(data_out_dir, "q2_pago_pago_trip_effort_grid.csv.gz"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+
+  # Q2 Pago Pago: classify the trips, pre-arrival fishing by area, figures -> figures/report/ ----
+  # Trip types and rules: r/functions_q2.R and notes/2026-12-14-q2-pago-pago.md
+  tar_target(name = q2_period, c("2015-01-01", "2026-09-30")),
+  tar_target(name = q2_hop_max_hours, 48),
+  tar_target(name = q2_stop_max_hours, 72),
+  tar_target(name = q2_trips, read_q2_csv(q2_port_trips_csv)),
+  tar_target(name = q2_effort, read_q2_csv(q2_port_trip_effort_csv)),
+  tar_target(name = q2_arrivals, prep_q2_arrivals(q2_trips, q2_period, q2_hop_max_hours, q2_stop_max_hours)),
+  tar_target(name = q2_classes, q2_trip_area_classes(q2_effort)),
+  tar_target(name = q2_pre, q2_prearrival(q2_arrivals, q2_classes)),
+  tar_target(name = q2_monuments, q2_monument_visits(q2_arrivals, q2_effort, reopening_dates)),
+  tar_target(name = q2_fig_flags, fig_q2_flags(q2_arrivals, file.path(report_fig_dir, "q2_visits_flags.png")), format = "file"),
+  tar_target(name = q2_fig_pre_hours, fig_q2_prearrival(q2_pre, file.path(report_fig_dir, "q2_prearrival_hours.png")), format = "file"),
+  tar_target(name = q2_fig_pre_share, fig_q2_prearrival(q2_pre, file.path(report_fig_dir, "q2_prearrival_share.png"), share = TRUE),
+             format = "file"),
+  tar_target(name = q2_fig_foreign_share_total,
+             fig_q2_foreign_share_total(q2_pre, file.path(report_fig_dir, "q2.1_fishing_us_nonus.png")), format = "file"),
+  tar_target(name = q2_fig_vessels_share, fig_q2_vessels_share(q2_arrivals, file.path(report_fig_dir, "q2.2_vessels_us_nonus.png")),
+             format = "file"),
+  tar_target(name = q2_fig_trips_share, fig_q2_trips_share(q2_arrivals, file.path(report_fig_dir, "q2.2b_trips_us_nonus.png")),
+             format = "file"),
+  # Where the vessels arriving at Pago Pago fished (0.1 deg grid) and US / non-US overlap
+  tar_target(name = q2_grid, q2_grid_prep(read_q2_csv(q2_port_trip_effort_grid_csv), q2_arrivals)),
+  tar_target(name = q2_fig_grid_map_ll,
+             fig_q2_grid_map(q2_grid, "Drifting longline", areas_all, wcpfc_sf, high_seas_sf, land,
+                             file.path(report_fig_dir, "q2.3_grid_map_longline.png")), format = "file"),
+  tar_target(name = q2_fig_grid_map_ps,
+             fig_q2_grid_map(q2_grid, "Tuna purse seine", areas_all, wcpfc_sf, high_seas_sf, land,
+                             file.path(report_fig_dir, "q2.4_grid_map_purse_seine.png")), format = "file"),
+  tar_target(name = q2_fig_overlap_map,
+             fig_q2_overlap_map(q2_grid, areas_all, wcpfc_sf, high_seas_sf, land, file.path(report_fig_dir, "q2.5_overlap_map.png")),
+             format = "file"),
+  tar_target(name = q2_shared_regions, q2_shared_by_region(q2_grid, areas_all)),
+  tar_target(name = q2_tab_overlap_regions, tab_q2_overlap_regions(q2_shared_regions, file.path(report_fig_dir, "q2.7_overlap_by_area.csv")),
+             format = "file"),
+  # Q2 fish carriers and Q3 potential transshipment (r/functions_q2_encounters.R) ----
+  # Encounters inside WCPFC (fishing gear left out in the download), each vessel's next port, carrier arrivals at Pago Pago
+  tar_target(name = enc_pp_days, 30),
+  tar_target(name = enc_trips, read_q2_csv(encounter_vessel_trips_csv)),
+  tar_target(name = pp_all_trips, read_q2_csv(q2_port_trips_all_vessels_csv)),
+  tar_target(name = enc, prep_encounters(read_encounters_csv(encounters_csv), wcpfc_sf, enc_trips, q2_port_label, enc_pp_days)),
+  # Carrier trips of interest: carrier trips with at least one published encounter with the fleet inside WCPFC, and
+  # the port where each ended. pp_carriers (all carrier arrivals at Pago Pago) is only used for one number of scale
+  tar_target(name = carrier_trips, prep_carrier_trips(enc, q2_port_label)),
+  tar_target(name = pp_carriers, prep_pp_carrier_arrivals(pp_all_trips, enc, q2_hop_max_hours)),
+  # Fishing of the fishing vessels on the trips in which they met a carrier that then went to Pago Pago
+  tar_target(name = carrier_pp_fleet_trips, prep_carrier_pp_fleet_trips(enc, enc_trips)),
+  tar_file_read(
+    name = carrier_pp_fleet_effort_csv,
+    command = "sql/q2_carrier_pp_fleet_effort.sql",
+    read = download_bq_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, ais_messages_table = "pihcmnm_ais_messages",
+                   trips_array = trips_array_sql(carrier_pp_fleet_trips), ssvid_list = ssvid_array_sql(carrier_pp_fleet_trips$ssvid),
+                   time_filter = trips_time_filter_sql(carrier_pp_fleet_trips),
+                   pixel_size = pixel_size, fishing_score_threshold = fishing_score_threshold),
+      path = file.path(data_out_dir, "q2_carrier_pp_fleet_effort.csv"),
+      billing_project = billing_project
+    ),
+    format = "file"
+  ),
+  tar_target(name = carrier_pp_fleet_effort, prep_carrier_pp_fleet_effort(carrier_pp_fleet_effort_csv, carrier_pp_fleet_trips)),
+  tar_target(name = pp_classes, pp_arrivals_by_class(pp_all_trips, q2_hop_max_hours)),
+  # Registry identities of the carriers of interest (sql/report_vessel_identity.sql)
+  tar_file_read(
+    name = carrier_identity_csv,
+    command = "sql/report_vessel_identity.sql",
+    read = download_bq_query_to_csv(
+      sql = readr::read_file(!!.x) |> glue::glue(ssvid_list = ssvid_array_sql(carrier_trips$ssvid)),
+      path = file.path(data_out_dir, "carrier_identity.csv"),
+      billing_project = billing_project
+    ),
+    format = "file"
+  ),
+  tar_target(name = q2_fig_encounters_year, fig_q2_encounters_year(enc, file.path(report_fig_dir, "q2.8_encounters_year.png")),
+             format = "file"),
+  tar_target(name = q2_fig_carrier_encounters_year,
+             fig_q2_carrier_encounters_year(enc, file.path(report_fig_dir, "q2.8b_carrier_encounters_year.png")), format = "file"),
+  tar_target(name = q2_fig_carrier_map, fig_q2_carrier_map(enc, areas_all, wcpfc_sf, high_seas_sf, land,
+                                                           file.path(report_fig_dir, "q2.9_carrier_encounters_map.png")),
+             format = "file"),
+  tar_target(name = q2_fig_carrier_pp_map,
+             fig_q2_carrier_pp_map(enc, read_vessel_identity_csv(carrier_identity_csv), areas_all, wcpfc_sf, high_seas_sf, land,
+                                   file.path(report_fig_dir, "q2.16_carrier_pago_pago_map.png"), carrier_pp_fleet_effort), format = "file"),
+  tar_target(name = q2_fig_carrier_next_port, fig_q2_carrier_next_port(carrier_trips, file.path(report_fig_dir, "q2.10_carrier_next_port.png")),
+             format = "file"),
+  tar_target(name = q2_fig_carrier_pp_trips,
+             fig_q2_carrier_pp_trips(carrier_trips, file.path(report_fig_dir, "q2.18_carrier_trips_pago_pago.png")), format = "file"),
+  tar_target(name = q2_fig_carrier_trips_ports,
+             fig_q2_carrier_trips_ports(carrier_trips, file.path(report_fig_dir, "q2.11_carrier_trips_ports.png")), format = "file"),
+  tar_target(name = q2_fig_ll_carrier_trips, fig_q2_ll_carrier_trips(q2_arrivals, enc, file.path(report_fig_dir, "q2.15_longline_trips_carrier.png")),
+             format = "file"),
+  tar_target(name = q2_tab_encounters_location, tab_q2_encounters_location(enc, file.path(report_fig_dir, "q2.12_encounters_location.csv")),
+             format = "file"),
+  tar_target(name = q2_tab_raw_published, tab_q2_raw_published(enc, file.path(report_fig_dir, "q2.13_encounters_raw_published.csv")),
+             format = "file"),
+  tar_target(name = q2_tab_carrier_pp_trips,
+             tab_q2_carrier_pp_trips(carrier_trips, read_vessel_identity_csv(carrier_identity_csv),
+                                     file.path(report_fig_dir, "q2.14_carrier_trips_pago_pago.csv")),
+             format = "file"),
+  tar_target(name = q2_tab_carrier_trip_ports,
+             tab_q2_carrier_trip_ports(carrier_trips, file.path(report_fig_dir, "q2.17_carrier_trip_ports.csv")), format = "file"),
+  tar_target(name = q2_fig_types_coverage, fig_q2_types_coverage(q2_arrivals, file.path(report_fig_dir, "q2.a1_types_coverage.png")),
+             format = "file"),
+
+  # Q3 ports of the US purse seine fleet (r/functions_q3.R): every trip of the fleet and its fishing by area ----
+  tar_target(name = q3_fleet_filter,
+             "t.flag = 'USA' AND t.vessel_class IN ('tuna_purse_seines', 'purse_seines', 'other_purse_seines')"),
+  tar_file_read(
+    name = q3_fleet_trips_csv,
+    command = "sql/q3_fleet_trips.sql",
+    read = {
+      trips_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, trips_table = "pihcmnm_trips",
+                     anchorages_table = anchorages_table, fleet_filter = q3_fleet_filter),
+        path = file.path(data_out_dir, "q3_us_ps_trips.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  tar_file_read(
+    name = q3_fleet_trip_effort_csv,
+    command = "sql/q3_fleet_trip_effort_by_area.sql",
+    read = {
+      trips_modified
+      trip_effort_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, trips_table = "pihcmnm_trips",
+                     trip_effort_table = "pihcmnm_trip_effort_by_area", fleet_filter = q3_fleet_filter),
+        path = file.path(data_out_dir, "q3_us_ps_trip_effort_by_area.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  tar_target(name = q3_trips, read_q2_csv(q3_fleet_trips_csv)),
+  tar_target(name = q3_effort, read_q2_csv(q3_fleet_trip_effort_csv)),
+  tar_target(name = q3_arrivals, prep_q3_arrivals(q3_trips, q2_period, q2_hop_max_hours, q2_stop_max_hours)),
+  tar_target(name = q3_classes, q2_trip_area_classes(q3_effort)),
+  tar_target(name = q3_pre, q3_prearrival(q3_arrivals, q3_classes)),
+  tar_target(name = q3_monuments, q2_monument_visits(dplyr::filter(q3_arrivals, landing), q3_effort, reopening_dates)),
+  tar_target(name = q3_fig_ports_year, fig_q3_ports_year(q3_arrivals, file.path(report_fig_dir, "q3.1_us_ps_ports_year.png")), format = "file"),
+  tar_target(name = q3_fig_prearrival_ports,
+             fig_q3_prearrival_ports(q3_pre, q3_arrivals, file.path(report_fig_dir, "q3.2_us_ps_prearrival_ports.png")), format = "file"),
+  tar_target(name = q3_tab_ports, tab_q3_ports(q3_arrivals, q3_pre, file.path(report_fig_dir, "q3.3_us_ps_ports.csv")), format = "file"),
+  tar_target(name = q3_enc, q3_us_ps_enc(enc)),
+  tar_target(name = q3_enc_fleet_trips, prep_q3_enc_fleet_trips(q3_enc, enc_trips)),
+  # Fishing of the US purse seiners on the trips where they met a carrier, before / after their last encounter
+  tar_file_read(
+    name = q3_enc_fleet_effort_csv,
+    command = "sql/q2_carrier_pp_fleet_effort.sql",
+    read = download_bq_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, ais_messages_table = "pihcmnm_ais_messages",
+                   trips_array = trips_array_sql(q3_enc_fleet_trips), ssvid_list = ssvid_array_sql(q3_enc_fleet_trips$ssvid),
+                   # only the fishing before the last encounter is used: the scan stops there (fishing_hours_after is partial)
+                   time_filter = trips_time_filter_sql(dplyr::mutate(q3_enc_fleet_trips, arrival_time = pmin(arrival_time, last_encounter_time))),
+                   pixel_size = pixel_size, fishing_score_threshold = fishing_score_threshold),
+      path = file.path(data_out_dir, "q3_us_ps_carrier_fleet_effort.csv"),
+      billing_project = billing_project
+    ),
+    format = "file"
+  ),
+  tar_target(name = q3_enc_fleet_effort, prep_carrier_pp_fleet_effort(q3_enc_fleet_effort_csv, q3_enc_fleet_trips)),
+  tar_target(name = q3_fig_enc_map, fig_q3_us_ps_enc_map(q3_enc, areas_all, wcpfc_sf, high_seas_sf, land,
+                                                         file.path(report_fig_dir, "q3.4_us_ps_carrier_encounters_map.png"),
+                                                         effort = q3_enc_fleet_effort), format = "file"),
+  tar_target(name = q3_tab_enc, tab_q3_us_ps_enc(q3_enc, file.path(report_fig_dir, "q3.5_us_ps_carrier_encounters.csv")), format = "file"),
+
   # BigQuery data -> the objects the preliminary figures read ----
   tar_target(name = q1_area_ids, report_q1_area_ids(areas_all)),
   tar_target(name = pm_area_ids, report_pm_area_ids(areas_all)),
@@ -317,6 +627,9 @@ list(
     file.path(images_dir, "bq_slide02b_hours_by_area.png"), part = "area"), format = "file"),
   tar_target(fig03_where_map, fig_gg_where_map(grid_bins, red_cells, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "bq_slide03_where_map.png")), format = "file"),
+  # Report figure (section 1): all US fishing during the 2025 reopening dates, blue only
+  tar_target(fig_reopening_map, fig_gg_where_map(grid_bins, NULL, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(report_fig_dir, "q1.1_reopening_map.png"), reopening_only = TRUE), format = "file"),
   tar_target(fig04_johnston, fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JO",
     file.path(images_dir, "bq_slide04_johnston.png"), red = red_cells, by_period = TRUE), format = "file"),
   tar_target(fig04b_johnston_daily, fig_bq_unit_daily(band_daily, band_trips, "PIHMNM-JO-expansion",

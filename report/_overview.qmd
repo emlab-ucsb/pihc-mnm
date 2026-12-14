@@ -1,0 +1,16 @@
+## US fishing in and around the monuments {#sec-overview}
+
+::: {.callout-important title="To fill: overview of question 1"}
+SOW component 1 for PIHMNM and Rose Atoll (US drifting longliners and tuna purse seiners, January 2015 - September
+2026, trends from 2016). To add:
+
+- **Maps:** fishing effort and vessels inside and outside the monuments, by gear.
+- **Trends:** fishing hours and vessels per year inside each monument area and in the comparison zones (10/25/50
+  km rings, Howland and Baker and Kingman and Palmyra 50-200 nm, other US EEZs, American Samoa sectors, WCPFC
+  Convention Area and high seas).
+- **Shares:** fraction of the fleet's effort and of its vessels in each monument area over time.
+- **Summary table** by zone and gear.
+- **Transits** through the monuments: hours, distance and average speed (kickoff). Now only in the tables of
+  @sec-app-monuments.
+- **Trip durations** of the US fleets over time (kickoff: have trips got shorter?).
+:::

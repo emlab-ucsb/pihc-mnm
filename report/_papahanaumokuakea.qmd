@@ -1,0 +1,41 @@
+## Hawaiʻi longliners and Papahānaumokuākea {#sec-pmnm}
+
+```{r}
+#| label: setup-pmnm
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(c("facts_bq"), store = report_store)
+f <- facts_bq
+```
+
+::: {.callout-important title="To fill: question 4"}
+SOW question 4: "Where was the Hawaiian Longline Association's fishing effort geographically in relation to
+Papahānaumokuākea from 2016-Present?" (SOW component 1, applied to Papahānaumokuākea). To add:
+
+- **Fleet:** the HLA vessel list if Rick's list is usable, otherwise all US drifting longliners operating from
+  Hawaiʻi (proxy, kickoff decision).
+- **Maps:** fishing effort and vessels relative to the monument boundary (2016 expansion, 10/25/50 km rings, rest
+  of the Hawaiʻi EEZ, high seas), August 2016 to present.
+- **Trends:** fishing hours and vessels per year inside the expansion, in the rings and elsewhere, and the share of
+  the fleet's effort and vessels near or inside the monument.
+- **Summary table** by zone, as for the other monuments.
+- **Trip durations** of the Hawaiʻi longline trips over time (kickoff).
+- Existing material to reuse: boundary rings (@sec-boundaries), closed-area fishing in the expansion
+  (@sec-closed), the Papahānaumokuākea appendix (@sec-app-pmnm), and the US longline trends (@sec-trends).
+:::
+
+### Papahānaumokuākea before and after the 2016 expansion
+
+Papahānaumokuākea is the only monument where the AIS data cover some fishing before the closure. US
+longliners fished `r hh(f$pm_exp_before_h)` hours from January 2015 to August 2016 in the waters that became
+the 2016 expansion, before the proclamation of August 26, 2016, and `r hh(f$pm_exp_after_h)` hours in the ten
+years after it (@sec-closed). AIS coverage of US longliners was still incomplete in 2015 and early 2016
+[@USCG2015], so the hours before the expansion are a lower bound. All fishing there was drifting longline
+(@sec-app-pmnm).
+
+::: {.callout-note title="To discuss: question 4"}
+Question 4 (Hawaiʻi Longline Association fleet relative to Papahānaumokuākea) is covered here only with all US
+longliners as a proxy, through the boundary rings and the before and after hours. Open: whether the vessel
+list from Rick gives a usable HLA fleet, and whether to add a short section of its own (share of the Hawaiʻi
+fleet's effort near or inside the monument, August 2016 to present) with the existing figures.
+:::

@@ -1,22 +1,32 @@
 project:
   type: book
   output-dir: ../docs/bq_gfw_analysis
+  # Supplementary vessel and trip lists, copied into report/supplementary/ by appendix_b.qmd
+  resources:
+    - "supplementary/*.csv"
 
 book:
-  title: "Fishing Activity in and around Pacific Marine National Monuments"
-  subtitle: "BigQuery replication of the preliminary analysis (benchmark)"
+  title: "US Fishing In and Around the Pacific Marine National Monuments"
+  subtitle: "A GFW AIS-based analysis for PIHMNM, RAMNM, and Papahānaumokuākea (draft report)"
   author: "Environmental Markets Lab (emLab), UC Santa Barbara, for the Pacific Islands Heritage Coalition"
   date: last-modified
   date-format: "[Last Updated on] MMMM DD, YYYY"
   chapters:
     - index.qmd
+    - introduction.qmd
+    - monuments.qmd
+    - pago_pago.qmd
+    - other_ports.qmd
     - data.qmd
-    - methods.qmd
-    - results.qmd
-    - discussion.qmd
+    - open_items.qmd
     - references.qmd
   appendices:
-    - appendix.qmd
+    - appendix_reopening.qmd
+    - appendix_monuments.qmd
+    - appendix_fleets.qmd
+    - appendix_pago_pago.qmd
+    - appendix_carriers.qmd
+    - appendix_benchmark.qmd
 
 bibliography: references.bib
 
@@ -25,6 +35,7 @@ format:
     theme: cosmo
     toc: true
     toc-depth: 3
+    number-depth: 3
     fig-cap-location: bottom
     tbl-cap-location: top
 execute:

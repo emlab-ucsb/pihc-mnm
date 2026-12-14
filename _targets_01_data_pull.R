@@ -259,9 +259,35 @@ list(
       billing_project = billing_project,
       bq_project = bq_project
     )
+  ),
+
+  # Encounters (GFW pipe v5 raw encounters) ----
+  # E. Encounters: one row per encounter x fleet vessel, partner of any class, inside the WCPFC bounding box,
+  #    with is_published (GFW's published-event filter) and the analysis area per layer. For fish carriers
+  #    (Q2) and potential transshipment (Q3). Reads GFW tables only (not our ping table).
+  #    Dry run (2026-12-14): 32.7 GB (raw encounters 25 GB, vessel info 5 GB).
+  tar_file_read(
+    name = pihcmnm_encounters_bq,
+    command = "sql/pihcmnm_encounters.sql",
+    read = run_gfw_query_and_save_table(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(
+          date_start = paste0("'", analysis_start, "'"),
+          date_end = paste0("'", analysis_end, "'"),
+          bq_project = bq_project,
+          bq_dataset = bq_dataset,
+          zones_table = zones_bq$tableReference$tableId,
+          reopening_start_md = format(as.Date(reopening_dates[1]), "%m-%d"),
+          reopening_end_md = format(as.Date(reopening_dates[2]), "%m-%d")
+        ),
+      bq_table_name = "pihcmnm_encounters",
+      bq_dataset = bq_dataset,
+      billing_project = billing_project,
+      bq_project = bq_project
+    )
   )
 
   # To add ----
   # - Downloads of A (and subsets of B) for the benchmark figures.
-  # - seg_id -> vessel_id lookup, trips / port visits (pipe v5), ping-to-trip assignment, encounters.
+  # - seg_id -> vessel_id lookup, ping-to-trip assignment.
 )

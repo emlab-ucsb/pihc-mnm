@@ -1,0 +1,63 @@
+# Benchmark against the preliminary analysis, pipelines and environment {#sec-app-benchmark}
+
+```{r}
+#| label: setup-app-benchmark
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(c("facts_bq", "facts_prelim", "benchmark_table"), store = report_store)
+f <- facts_bq
+p <- facts_prelim
+```
+
+## Agreement with the preliminary analysis
+
+The preliminary analysis presented to PIHC in November 2026 used GFW's public API: fishing hours on a 0.01°
+grid by flag and gear, each cell placed in the areas by its centre, and vessel counts from separate per-area
+vessel reports. This report uses GFW AIS data in BigQuery at the level of individual AIS positions. Both use
+GFW's pipeline 5 fishing model. The BigQuery analysis reproduces the preliminary one closely:
+
+- **Fishing hours agree within a few hours:** `r hh(f$band_w_h)` against `r hh(p$band_w_h)` hours in the
+  reopened area during the reopening, `r hh(f$band_may25_h)` against `r hh(p$band_may25_h)` hours in May 2025,
+  and the same shares of US effort inside PIHMNM (`r pc(f$share_w)`, `r pc(f$share_may25)` in May 2025). The
+  small differences come from placing exact positions instead of grid cells (a cell crossing a boundary was
+  counted where its centre fell).
+- **Vessels inside the reopened area are the same:** `r nn(f$band_w_v)` vessels (`r nn(f$jo_w_v)` at Johnston,
+  `r nn(f$jv_w_v)` at Jarvis) in both analyses.
+- **Yearly fleet sizes are lower here** (for example US drifting longliners `r nn(f$ll_v_min)`-`r nn(f$ll_v_max)`
+  a year against `r nn(p$ll_v_min)`-`r nn(p$ll_v_max)`). The preliminary analysis counted GFW `vessel_id`s, and
+  GFW often splits one MMSI into several `vessel_id`s (for example after a change of name or callsign).
+  Recounted by MMSI, its own vessel tables give almost the same numbers as BigQuery (US longliners in 2016: 116
+  `vessel_id`s, 103 MMSIs, 104 here). Small differences remain in recent years (US purse seiners in 2025: 5
+  MMSIs in the preliminary analysis, `r nn(f$ps_v_2025)` here), most likely from how gear type and flag are
+  assigned to each vessel per year.
+- **Trips:** every day of fishing in the reopened area in the BigQuery data falls within one of the
+  preliminary trips, and the share of hours from the first 8 Johnston trips is the same
+  (`r pc(f$jo_first8_share, 0)`).
+
+```{r}
+#| label: tbl-benchmark-all
+#| tbl-cap: "All numbers quoted in the preliminary slides, computed with the same code from the preliminary analysis (GFW public API) and from the BigQuery data. Shares in % are of US fishing hours (both gears) in the WCPFC Convention Area. Vessels are distinct vessels with fishing hours: GFW vessel_ids in the preliminary analysis, MMSIs here."
+knitr::kable(format_facts_table(benchmark_table), align = c("l", "r", "r", "r"), row.names = FALSE)
+```
+
+## Pipelines and data
+
+| Step | Where |
+|:--|:--|
+| Boundaries | `r/01_boundaries.R` → `data/boundaries/` |
+| Preliminary analysis (GFW API) | `_targets_00_gfwr_preliminary_analysis.R` → `figures/preliminary_analysis/gfwr/`, `slides/` |
+| AIS positions, trips and effort tables (BigQuery) | `_targets_01_data_pull.R`, `sql/pihcmnm_*.sql` → `emlab-gcp.pihc_mnm` |
+| Downloads, report figures and this report | `_targets_02_report.R`, `sql/report_*.sql` → `data/bq_gfw_analysis/`, `figures/preliminary_analysis/bq/`, `docs/bq_gfw_analysis/` |
+| Public comment figures (sections 1 to 4) | `_targets_02_report.R` and `_targets_03_public_comment.R`, `sql/public_comment_*.sql` → `figures/public_comment/`, `data/bq_gfw_public_comment/` |
+| Pago Pago Harbor (section 5) | `_targets_02_report.R`, `sql/q2_*.sql`, `r/functions_q2.R` → `data/bq_gfw_analysis/q2_*`, `figures/report/` |
+
+: Pipelines and outputs {#tbl-pipelines}
+
+## Working environment
+
+```{r}
+#| label: session-info
+#| echo: true
+#| results: markup
+sessionInfo()
+```

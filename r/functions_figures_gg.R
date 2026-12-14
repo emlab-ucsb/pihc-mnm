@@ -277,14 +277,19 @@ fig_gg_share_where <- function(d, reopening, hours_w2025, trips, path, part = c(
 }
 
 # ---- Slide: where it happened (study area -> region inset -> Johnston and Jarvis insets) ----
-fig_gg_where_map <- function(bins, red, areas_all, wcpfc, high_seas, land, path) {
+# reopening_only = TRUE (report figure): all US fishing during the 2025 reopening dates only (bins$W2025), in blue on
+# its own scale, no red layer (`red` is ignored), insets aligned with the top of the main map and the legend in one
+# row below them, monuments named only "Monuments" in the legend.
+fig_gg_where_map <- function(bins, red, areas_all, wcpfc, high_seas, land, path, reopening_only = FALSE) {
   crs <- gg_crs(0, -150); dg <- 6378137 * pi / 180
   L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
-  all <- gg_clip_cells(sum_bins(bins, grep("^Y", names(bins), value = TRUE)), wcpfc)
+  all <- gg_clip_cells(sum_bins(bins, if (reopening_only) "W2025" else grep("^Y", names(bins), value = TRUE)), wcpfc)
+  cap <- if (reopening_only) 25 else 500
+  ttl <- sprintf("US apparent fishing hours per 0.1° cell, %s", if (reopening_only) "Apr 25 - Aug 8, 2025" else "2015-2026")
   br <- gg_tot_br; labs <- gg_tot_labs
   rbr <- c(0, 1, 2.5, 5, 10, Inf); rlabs <- c("<1", "1-2.5", "2.5-5", "5-10", "10+")
   fine <- gg_cells(all, 0.1, crs); fine$k <- gg_cut(fine$v, br, labs)
-  rc <- gg_cells(red, 0.1, crs); rc$k <- gg_cut(rc$v, rbr, rlabs)
+  if (!reopening_only) { rc <- gg_cells(red, 0.1, crs); rc$k <- gg_cut(rc$v, rbr, rlabs) }
   lin <- gg_linear()
   main <- list(x = sf::st_bbox(L$wc)[c(1, 3)] + c(-1, 1) * dg, y = sf::st_bbox(L$wc)[c(2, 4)] + c(-1, 1) * dg)
   layers <- function(cells, res, e, lw = 1) {
@@ -292,15 +297,16 @@ fig_gg_where_map <- function(bins, red, areas_all, wcpfc, high_seas, land, path)
     c(list(
       gg_ocean(L),
       ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = if (lin) v else k), width = cs[1], height = cs[2]),
-      if (lin) gg_linear_fill(gg_blues, 500, "US apparent fishing hours per 0.1° cell, 2015-2026", order = 1)
-      else ggplot2::scale_fill_manual(values = stats::setNames(gg_blues, labs), name = "US apparent fishing hours per 0.1° cell, 2015-2026",
-                                      guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 1)),
-      ggnewscale::new_scale_fill(),
-      ggplot2::geom_tile(data = rc, ggplot2::aes(x, y, fill = if (lin) v else k), width = rs[1], height = rs[2]),
-      if (lin) gg_linear_fill(gg_reds, 10, "Inside the reopened band, Apr 25 - Aug 8, 2025 (hours per 0.1° cell)", order = 2)
-      else ggplot2::scale_fill_manual(values = stats::setNames(gg_reds, rlabs), name = "Inside the reopened band, Apr 25 - Aug 8, 2025 (hours per 0.1° cell)",
-                                      guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 2))),
-      gg_lines(L, e, lw, nrow = 2))
+      if (lin) gg_linear_fill(gg_blues, cap, ttl, order = 1)
+      else ggplot2::scale_fill_manual(values = stats::setNames(gg_blues, labs), name = ttl,
+                                      guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 1))),
+      if (!reopening_only) list(
+        ggnewscale::new_scale_fill(),
+        ggplot2::geom_tile(data = rc, ggplot2::aes(x, y, fill = if (lin) v else k), width = rs[1], height = rs[2]),
+        if (lin) gg_linear_fill(gg_reds, 10, "Inside the reopened band, Apr 25 - Aug 8, 2025 (hours per 0.1° cell)", order = 2)
+        else ggplot2::scale_fill_manual(values = stats::setNames(gg_reds, rlabs), name = "Inside the reopened band, Apr 25 - Aug 8, 2025 (hours per 0.1° cell)",
+                                        guide = ggplot2::guide_legend(nrow = 1, title.position = "top", order = 2))),
+      gg_lines(L, e, lw, nrow = 2, mon_names = !reopening_only))
   }
   inset_theme <- ggplot2::theme_void() + ggplot2::theme(legend.position = "none", plot.margin = ggplot2::margin(0, 0, 0, 0),
     panel.border = ggplot2::element_rect(fill = NA, colour = gg_col$ink, linewidth = 0.7), panel.background = ggplot2::element_rect(fill = "white", colour = NA))
@@ -312,10 +318,12 @@ fig_gg_where_map <- function(bins, red, areas_all, wcpfc, high_seas, land, path)
   ma <- max(asp(jo), asp(jv))
   f <- min(1, (avail - 2 * gap + ma * gap / 2) / (H * asp(reg) + ma * H / 2))
   hr <- f * H; wr <- hr * asp(reg); hz <- (hr - gap) / 2; wcol <- hz * ma; ymid <- mean(main$y)
-  r_reg <- list(x = main$x[2] + gap + c(0, wr), y = ymid + c(-hr, hr) / 2)
+  # insets centred on the main map, or aligned with its top (reopening_only, legend below them)
+  ytop <- if (reopening_only) main$y[2] else ymid + hr / 2
+  r_reg <- list(x = main$x[2] + gap + c(0, wr), y = ytop - c(hr, 0))
   c0 <- r_reg$x[2] + gap
-  r_jo <- list(x = c0 + (wcol - hz * asp(jo)) / 2 + c(0, hz * asp(jo)), y = ymid + gap / 2 + c(0, hz))
-  r_jv <- list(x = c0 + (wcol - hz * asp(jv)) / 2 + c(0, hz * asp(jv)), y = ymid - gap / 2 - c(hz, 0))
+  r_jo <- list(x = c0 + (wcol - hz * asp(jo)) / 2 + c(0, hz * asp(jo)), y = ytop - c(hz, 0))
+  r_jv <- list(x = c0 + (wcol - hz * asp(jv)) / 2 + c(0, hz * asp(jv)), y = ytop - hz - gap - c(hz, 0))
   to_canvas <- function(e, from, to) list(x = to$x[1] + (e$x - from$x[1]) / diff(from$x) * diff(to$x),
                                          y = to$y[1] + (e$y - from$y[1]) / diff(from$y) * diff(to$y))
   jo_c <- to_canvas(jo, reg, r_reg); jv_c <- to_canvas(jv, reg, r_reg)
@@ -331,7 +339,7 @@ fig_gg_where_map <- function(bins, red, areas_all, wcpfc, high_seas, land, path)
     ggplot2::ggplotGrob(p)
   }
   reg_g <- inset(fine, 0.1, reg, list(box(jo, 0.5), box(jv, 0.5),
-    lab(167.6, 14.3, "Wake: no US fishing", size = 3.2, colour = gg_col$ink, fontface = "bold"),
+    lab(167.6, 14.3, if (reopening_only) "Wake" else "Wake: no US fishing", size = 3.2, colour = gg_col$ink, fontface = "bold"),
     lab(-169.5, 21.6, "Johnston", size = 3.2, fontface = "bold"), lab(-160, -5.8, "Jarvis", size = 3.2, fontface = "bold"),
     lab(-176.5, -4.4, "Howland\n& Baker", size = 2.9), lab(-167.6, 6.6, "Kingman\n& Palmyra", size = 2.9),
     lab(-168.2, -18.2, "Rose Atoll", size = 2.9)))
@@ -351,7 +359,12 @@ fig_gg_where_map <- function(bins, red, areas_all, wcpfc, high_seas, land, path)
     ggplot2::labs(x = NULL, y = NULL) + gg_theme(11) +
     ggplot2::theme(panel.border = ggplot2::element_blank(), panel.background = ggplot2::element_blank(),
                    legend.box = "horizontal", legend.box.just = "top", legend.spacing.x = grid::unit(18, "pt"))
-  gg_save(p, path, 17, 7)
+  if (!reopening_only) return(gg_save(p, path, 17, 7))
+  # legend in one row below the insets (position in npc of the panel, which spans xlim x ylim)
+  lx <- (r_reg$x[1] - main$x[1]) / (c0 + wcol + dg - main$x[1]); ly <- (r_reg$y[1] - gap / 2 - main$y[1]) / diff(main$y)
+  p <- p + ggplot2::theme(legend.spacing.x = grid::unit(14, "pt"), legend.position = "inside",
+                          legend.position.inside = c(lx, ly), legend.justification = c(0, 1))
+  gg_save(p, path, 14.8, 6)
 }
 
 # ---- per-unit detail maps ----

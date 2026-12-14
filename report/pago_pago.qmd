@@ -1,0 +1,258 @@
+# Pago Pago Harbor: vessels arriving and where they fished {#sec-pago-pago}
+
+```{r}
+#| label: setup-pago-pago
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(c("q2_fig_trips_share", "q2_fig_vessels_share", "q2_fig_pre_hours", "q2_fig_foreign_share_total",
+                    "q2_fig_grid_map_ll", "q2_fig_grid_map_ps", "q2_fig_overlap_map", "q2_tab_overlap_regions",
+                    "q2_fig_carrier_pp_trips", "q2_tab_carrier_pp_trips",
+                    "q2_fig_carrier_pp_map"),
+                  store = report_store)
+```
+
+The 2025 proclamation and the proposed reopening cite the cost of the monuments to the tuna cannery in Pago
+Pago, American Samoa. This section looks at which longliners and purse seiners arrive at Pago Pago Harbor, how
+this has changed since 2015, where they fished before arriving, and how much of that fishing took place in or
+near the monuments. It covers US and non-US vessels, to see how much the port relies on foreign-flagged vessels.
+
+We use every trip of a drifting longliner or tuna purse seiner, of any flag, that ended at Pago Pago Harbor
+from January 2015 to September 2026 (GFW voyages, [Data and methods](data.qmd)). We focus on the 1,557 arrivals at the end of a
+trip with apparent fishing in the WCPFC Convention Area, 88% of all arrivals. These are the arrivals most
+likely to bring fish to Pago Pago, although an arrival does not confirm that fish were landed. The other
+arrivals had no fishing on the trip (for example repositioning from distant ports or short moves), and moves
+inside or near the harbour are not counted as arrivals (@sec-app-pago-pago-types).
+
+## Arrivals over time
+
+US longliners made over half of the longline fishing trips arriving at Pago Pago until 2022 (52 to 68% a
+year), but their share fell to 41% in 2023, 32% in 2024 and 19% in 2025 (@fig-q2-trips). US longline fishing
+trips arriving fell from 56 to 75 a year in 2016-2022 to 19 in 2025 and 18 in the first nine months of 2026,
+while non-US longline arrivals rose to 81 in 2025. The number of US longliners arriving fell from 9 to 18 a
+year in 2016-2022 to 5 in 2025 and 4 in 2026, against 21 to 36 non-US longliners a year (@fig-q2-vessels). US
+longliners arrive much more often, about 3 to 7 times a year each, while non-US longliners arrive about twice
+a year. In total, 26 US and 97 non-US longliners arrived from a fishing trip over the period.
+
+US purse seiners made most of the purse seine fishing trips arriving at Pago Pago in every year (56 to 87%), on
+24 to 49 arrivals a year until 2023 (17 in 2021). From 2024 the US purse seine arrivals with fishing nearly
+stopped, with 9 in 2024, 4 in 2025 and 3 in 2026, from 3 to 5 vessels, and no non-US purse seiner arrived from a
+fishing trip in 2025 or 2026. Each purse seiner arrived 2 to 4 times a year on average.
+
+```{r}
+#| label: fig-q2-trips
+#| fig-cap: "Fishing trips arriving at Pago Pago Harbor per year, by US and non-US vessels, for drifting longliners and tuna purse seiners. Labels: share of US and non-US trips. Trips with apparent fishing inside the WCPFC Convention Area. 2015 has incomplete AIS coverage."
+fig(q2_fig_trips_share)
+```
+
+```{r}
+#| label: fig-q2-vessels
+#| fig-cap: "Vessels arriving at Pago Pago Harbor from a fishing trip per year, US and non-US, for drifting longliners and tuna purse seiners. Labels: share of US and non-US vessels."
+fig(q2_fig_vessels_share)
+```
+
+Part of the fall in US purse seine arrivals after 2023 may come from the data rather than the fleet. AIS
+coverage of US purse seine fishing trips to Pago Pago fell from over 90% of the trip time before 2020 to a
+median of about 25 to 37% in 2024-2025 and 11% in 2026 (@fig-app-q2-types). More of their arrivals show no fishing at all, and the fishing
+recorded per trip fell from about 200 to 270 hours to 11 to 42 hours. Nine US purse seiners arrived at Pago
+Pago in 2025, but only three of them from a trip with recorded fishing. The purse seine numbers for 2024-2026
+are therefore a lower bound. There were no US longliner arrivals in 2015, when most of the fleet did not yet
+broadcast AIS [@USCG2015].
+
+## Where vessels fished before arriving
+
+Almost none of the fishing before arriving at Pago Pago took place inside a monument (@fig-q2-pre-hours).
+Across January 2015 to September 2026, US purse seiners fished 50 hours inside the Jarvis 50-200 nm area on
+trips ending at Pago Pago (2018, 2022, 2023 and 2024, all while it was closed), 0.07% of their hours before
+arriving. Longliners fished 23 hours inside Rose Atoll on US trips and 23 hours on non-US trips (all in 2018).
+No trip arriving at Pago Pago fished inside the PIHMNM during the 2025 reopening or after it. The Johnston
+longliners of the reopening all left from and returned to Honolulu (@sec-reopening).
+
+The two longline fleets fished in different places. US longliners fished almost only inside the American Samoa
+EEZ (98% of their hours), most of it in the central sector (57%), with about 21% each in the north and
+south-east sectors. About 8% of their hours (about 24,000 hours) were in the 0-50 km rings around Rose Atoll,
+in the south-east of the EEZ. Non-US longliners fished mostly on the high seas (90%) and in other countries'
+EEZs (10%), and only 0.2% inside the American Samoa EEZ.
+
+The fishing before arriving does not mean that all of its catch was landed at Pago Pago. Besides the reasons
+above (an arrival does not confirm a landing), non-US longliners often met fish carriers at sea on the same trip.
+43% of their trips ending at Pago Pago included at least one encounter with a carrier, and these trips held 58% of
+their fishing hours before arriving (71% in 2022-2026). Most of those carriers went on to Asian ports, so part of
+the catch of these trips may have left on a carrier before the vessel arrived. US longliners arriving at Pago
+Pago never met a carrier, and purse seiners almost never did (3 trips) (@sec-app-pago-pago-ll-carriers).
+
+Purse seiners fished along the equator. US purse seiners fished 49% of their hours in other countries' EEZs,
+46% on the high seas and 5% in US EEZs. About 2% of their hours were in the 0-50 km rings around Jarvis,
+Howland and Baker, and Kingman and Palmyra. Non-US purse seiners fished 85%
+of their hours on the high seas and 15% in other countries' EEZs. The share of each area per year is in
+@fig-app-q2-pre-share.
+
+```{r}
+#| label: fig-q2-pre-hours
+#| fig-cap: "Where vessels fished before arriving at Pago Pago: apparent fishing hours per year of arrival, US and non-US, by gear. Fishing on the trip that ended at Pago Pago (or on the trip before a short stop at another port), inside the WCPFC Convention Area. Monument areas are counted in their EEZ (Rose Atoll in the American Samoa EEZ, PIHMNM and Papahānaumokuākea in the other US EEZs)."
+fig(q2_fig_pre_hours)
+```
+
+::: {.callout-warning title="Missing: pre-arrival fishing by comparison zone"}
+The scope of work asks for the pre-arrival fishing inside the monuments against each comparison zone (10, 25
+and 50 km rings, Howland and Baker, Kingman and Palmyra, the American Samoa sectors, other US EEZs, other
+EEZs, high seas). The numbers above come from the existing trip effort table, but there is no table or figure
+by zone yet. Proposed: one table per gear and fleet, all years and the 2025 reopening window.
+:::
+
+::: {.callout-note title="To discuss: non-US longline fishing inside US waters"}
+About 1,700 hours of non-US longline fishing (0.2% of their hours) fall inside the American Samoa EEZ, mostly in
+the central sector, and 23 hours inside Rose Atoll in 2018 (2 vessels, 3 trips). Foreign fishing is not
+allowed in the US EEZ. These could be position or classification errors, vessels with a changed flag, or real
+incursions. They need a check of the vessels and trips before being reported.
+:::
+
+## Reliance on non-US vessels
+
+Pago Pago relies more and more on non-US longliners. Non-US vessels did 60 to 68% of the fishing on longline
+trips arriving at Pago Pago in 2016-2019, and 78 to 91% in 2022-2025 (@fig-q2-foreign-share). The total
+longline fishing arriving did not fall: the fall in US longline fishing was offset by more non-US fishing.
+Non-US longline arrivals were mostly Taiwanese (83%), followed by the Cook Islands (13%) and China (3%). In
+purse seine, US vessels did most of the fishing before arriving (62 to 89% a year until 2023). Non-US purse
+seiners, mostly from Spain, Kiribati, the Cook Islands and New Zealand, did 11 to 38% (flags in
+@fig-app-q2-flags).
+
+```{r}
+#| label: fig-q2-foreign-share
+#| fig-cap: "Fishing before arriving at Pago Pago: apparent fishing hours on the trips ending at Pago Pago (all areas, inside the WCPFC Convention Area), per year of arrival, by US and non-US vessels. Labels: share of US and non-US fishing hours (years with 100 or more hours)."
+fig(q2_fig_foreign_share_total)
+```
+
+## Separate or shared fishing grounds
+
+US and non-US longliners arriving at Pago Pago fish largely separate grounds (@fig-q2-map-ll). US longline
+effort sits inside the American Samoa EEZ, while non-US longline effort spreads across the high seas from
+about 30°N to 35°S. Non-US longliners also stay out much longer, with a median trip of 105 days from port to
+port (interquartile range 67 to 166) against 24 days (13 to 46) for US longliners. Purse seiners of both groups
+fish the same equatorial grounds, on the high seas and in other countries' EEZs (@fig-q2-map-ps), and their
+trips are of similar length (median 34 days for US and 36 days for non-US purse seiners).
+
+```{r}
+#| label: fig-q2-map-ll
+#| fig-cap: "Drifting longline: where the vessels arriving at Pago Pago (triangle) fished before arriving, January 2015 - September 2026. Apparent fishing hours per 0.1° cell, all years together, by US (blue) and non-US (orange) vessels. Where both fleets fished a cell, the fleet with fewer hours is drawn on top."
+fig(q2_fig_grid_map_ll)
+```
+
+```{r}
+#| label: fig-q2-map-ps
+#| fig-cap: "Tuna purse seine: where the vessels arriving at Pago Pago (triangle) fished before arriving, January 2015 - September 2026. Apparent fishing hours per 0.1° cell, all years together, by US (blue) and non-US (orange) vessels. Where both fleets fished a cell, the fleet with fewer hours is drawn on top."
+fig(q2_fig_grid_map_ps)
+```
+
+At a coarser scale, the 1° cells where both groups fished show the same picture (@fig-q2-overlap,
+@tbl-q2-overlap). In longline, the shared cells lie along the edge of the American Samoa EEZ, with US fishing
+inside it and non-US fishing on the high seas just outside. Shared cells hold 40% of the US longline hours,
+almost all of them inside the US EEZ, and about 14% of the non-US longline hours, almost all of them on the high
+seas. Only 0.2% of the non-US longline hours are inside US EEZs. In purse seine, shared cells hold 70% of the
+US hours and 97% of the non-US hours, on the high seas and in other countries' EEZs.
+
+```{r}
+#| label: fig-q2-overlap
+#| fig-cap: "Where US and non-US vessels arriving at Pago Pago fished: 1° cells with at least 1 apparent fishing hour in January 2015 - September 2026 (all years together) by US vessels only, non-US vessels only, or both."
+fig(q2_fig_overlap_map)
+```
+
+```{r}
+#| label: tbl-q2-overlap
+#| tbl-cap: "Fishing before arriving at Pago Pago, by area: share of each fleet's apparent fishing hours (January 2015 - September 2026) in US EEZs, other EEZs and the high seas, and in brackets the share in 1° cells also fished by the other fleet (shared cells)."
+ov <- read.csv(here::here(q2_tab_overlap_regions))
+ov$value <- sprintf("%.1f%% (%.1f%%)", ov$pct_of_fleet, ov$shared_pct_of_fleet)
+tb <- reshape(ov[, c("gear", "fleet", "area", "value")], idvar = c("gear", "fleet"), timevar = "area",
+              direction = "wide")
+names(tb) <- sub("^value\\.", "", names(tb))
+names(tb)[1:2] <- c("Gear", "Fleet")
+knitr::kable(tb, row.names = FALSE, align = c("l", "l", "r", "r", "r"))
+```
+
+These results show where the vessels arriving at Pago Pago fished, not whether they compete for the same fish.
+Tuna stocks move across these areas, and the data say nothing about catch or about how the cannery sources its
+fish. What they do show is that the growth in non-US longline arrivals did not come from non-US vessels
+fishing the US longliners' waters, which are inside the American Samoa EEZ.
+
+## Fish carriers {#sec-pago-pago-carriers}
+
+This section follows the fish carriers that met the longliners and purse seiners of the fleet (any flag) at sea,
+and looks at the ports where those carrier trips ended, the same way the fishing trips are followed to their port
+of arrival above. Encounters, carriers and **carrier trips of interest** (a carrier's trip from one port to the
+next with at least one encounter with the fleet) are defined in
+[Data and methods](data.qmd#sec-methods-encounters). An encounter does not confirm a transshipment, and a carrier
+trip ending at Pago Pago does not confirm that fish were landed there.
+
+### Carrier trips that ended at Pago Pago
+
+From January 2015 to September 2026, 164 carriers made 947 trips on which they met the fleet at sea. **Only 4 of
+these trips (0.4%) ended at Pago Pago**, and none of them had met a US vessel (@fig-q2-carrier-pp-trips): three
+in 2021 after meeting non-US purse seiners, and one in 2026 after meeting non-US longliners. The trips are mapped in
+@fig-q2-carrier-pp-map and listed in @tbl-q2-carrier-pp-trips:
+
+- **2021, three carriers after non-US purse seiners:** KHANA and BOYANG BERING (Panama) and MONONOK (Korea) met nine
+  purse seiners from Korea (5), Tuvalu (3) and Kiribati (1) 32 times from July to November 2021. The encounters
+  took place inside other countries' EEZs, in two areas about 1,200 and 3,700 km north-west of Pago Pago. The
+  carriers arrived at Pago Pago 4 to 7 days after their last encounter.
+- **2026, one carrier after non-US longliners:** the Panama-flagged MYLO met 19 longliners (16 from Taiwan, and one
+  each from China, Korea and Vanuatu) in January 2026 on the high seas in the east of the WCPFC area, 4,000 to
+  4,400 km east of Pago Pago, and arrived at Pago Pago 8 days after its last encounter.
+
+The 28 fishing vessels that met these carriers fished about 29,200 hours on those trips before their last
+encounter with the carrier (@fig-q2-carrier-pp-map): about 26,700 hours by the 19 longliners, spread across the
+central and eastern WCPFC area from about 5°N to 30°S, and about 2,600 hours by the 9 purse seiners, mostly between
+the equator and 8°S, from 165°E to 180°. This is the fishing whose
+catch could have been loaded onto the carriers. The data cannot show how much of it was, if any.
+
+For scale, GFW records 64 arrivals of carriers at Pago Pago over the same period. The other 60 came from trips
+without any encounter with the fleet at sea, so they are outside this analysis. Any fish they carried was loaded
+in port, which AIS data cannot show.
+
+```{r}
+#| label: fig-q2-carrier-pp-trips
+#| fig-cap: "Carrier trips with at least one encounter with the longliners or purse seiners of the fleet inside the WCPFC Convention Area that ended at Pago Pago Harbor, per year, by the fleet met (gear, US or non-US). No carrier trip ending at Pago Pago had met a US vessel."
+fig(q2_fig_carrier_pp_trips)
+```
+
+```{r}
+#| label: fig-q2-carrier-pp-map
+#| fig-cap: "Encounters at sea on the 4 carrier trips that ended at Pago Pago (triangle), January 2015 - September 2026 (51 encounters inside the WCPFC Convention Area, circles). Colour: fleet of the fishing vessel met (gear, US or non-US). Shading: fishing by those fishing vessels on the same trips, before their last encounter with the carrier, in 0.5 degree cells (darker is more hours)."
+fig(q2_fig_carrier_pp_map)
+```
+
+```{r}
+#| label: tbl-q2-carrier-pp-trips
+#| tbl-cap: "Carrier trips that met the fleet at sea and ended at Pago Pago Harbor, January 2015 - September 2026. Carrier name and flag from vessel registries at the time of arrival."
+tb <- readr::read_csv(q2_tab_carrier_pp_trips, show_col_types = FALSE, col_types = readr::cols(.default = "c")) |>
+  dplyr::select(-MMSI, -Where)
+knitr::kable(tb, row.names = FALSE)
+```
+
+::: {.callout-note title="To discuss: carriers"}
+- **All carriers that met the fleet:** their encounters by year and location and the ports where their trips ended
+  are in @sec-app-carriers (the US purse seiners' encounters in @sec-other-ports-encounters).
+- **Carrier arrivals at Pago Pago without an encounter:** the 60 carrier arrivals at Pago Pago that did not meet
+  the fleet are given as one number for scale. Keep the sentence or drop it?
+- **Next port only:** a carrier trip ends at the carrier's first port after the encounter. A carrier that stops at
+  another port first and then goes to Pago Pago is not counted. None of the 60 carrier arrivals at Pago Pago without
+  an encounter had met the fleet in the 90 days before arriving, so this does not change the result.
+- **COVID-19 and purse seine transshipment at sea:** the 2020-2021 peak in purse seine encounters with carriers
+  (the three carriers that went on to Pago Pago in 2021 included) needs a reference before the text says why.
+- **Port transshipment is not visible:** carriers arriving at Pago Pago from Pacific Island ports may bring fish
+  transshipped there in port, but AIS cannot show it. A reference for the WCPFC in-port transshipment rule for
+  purse seiners should be added.
+- **Carrier class:** carriers are GFW's carrier class (the class used in its map and API). Where GFW lists two
+  identities with the same activity for one MMSI and year, the registry-based class is used (this added 29
+  carriers and 1,082 encounters, among them KHANA and BOYANG BERING). Only one vessel that GFW's model scores as
+  a refrigerated carrier is left outside the carrier class (33 encounters, none followed by Pago Pago)
+  (@sec-app-pago-pago-encounters).
+:::
+
+::: {.callout-note title="To discuss: Pago Pago section"}
+- **Figure numbering:** the files are q2.1 to q2.5 and q2.7 (there is no q2.6, the overlap share figure was
+  dropped). Rename before the final pipeline run.
+- **Colours:** in the trip types figure (@fig-app-q2-types), "Fishing trip" uses the same blue as "US" in the
+  other figures.
+- **Arrivals per vessel** (how often each vessel arrives) are given in the text only. A small table could be added.
+- **2025 reopening window:** the text says no arriving trip fished in the PIHMNM. A short paragraph on arrivals
+  during April 25 - August 8, 2025 against the same months of earlier years could be added from the same data.
+:::

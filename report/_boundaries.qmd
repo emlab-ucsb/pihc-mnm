@@ -1,0 +1,58 @@
+## Interest in the monuments: fishing at the boundaries {#sec-boundaries}
+
+```{r}
+#| label: setup-boundaries
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(c("facts_bq"), store = report_store)
+f <- facts_bq
+```
+
+GFW data start in 2015, after the 2014 expansion of the Pacific Islands Heritage monument (Johnston, Jarvis,
+and Wake) and the 2009 designation of Rose Atoll, and only months before the 2016 expansion of
+Papahānaumokuākea, with incomplete AIS coverage until 2016. We therefore cannot measure how much US longline
+and purse seine vessels fished these areas before they were closed. We can, however, look for "fishing the
+line", that is, fishing concentrated just outside the boundary of a closed area [@Kellner2007]. Such a pattern
+is usually read as fishers targeting fish that move out of the protected area, and would suggest that the
+closed waters represent fishing grounds the fleet values. To test this, we measured US fishing intensity
+(fishing hours per 1,000 km² per year) in three rings outside the boundary of each monument, at 0-10 km,
+10-25 km, and 25-50 km.
+
+Taking the three PIHMNM units with a 50-200 nm area (Johnston, Jarvis, and Wake) together, we found no sign of
+fishing the line (@fig-buffer-all). For drifting longlines, fishing intensity increased with distance from the
+boundary in every year from January 2016 to September 2026. On average, fishing right next to the boundary was
+about 10 times less intense than 25 to 50 km away. US purse seine fishing within 50 km of the boundaries was
+much lower (about 12 times lower than longline fishing on average), with a weaker gradient, but again lowest
+next to the boundary in most years.
+
+```{r}
+#| label: fig-buffer-all
+#| fig-cap: "US-flagged apparent fishing intensity just outside the three PIHMNM units with a 50-200 nm area (Johnston, Jarvis, and Wake) together. Apparent fishing hours per year in the 0-10, 10-25, and 25-50 km rings outside the monument boundaries, divided by the total area of each ring (fishing hours per 1,000 km²), by gear. 2015 has incomplete AIS coverage and was excluded."
+fig("figures/public_comment/fig06_buffer_density_all.png")
+```
+
+The same pattern holds for every other monument in the Western and Central Pacific with enough fishing to
+compare (@fig-buffer-units). Around Johnston, Papahānaumokuākea, and Rose Atoll, US longline intensity in the
+0-10 km ring stayed well below that of the outer rings in every year, including the 2023 peak around Johnston.
+Around Jarvis, US purse seine fishing showed no clear gradient between the two outer rings, but on average it
+was lowest next to the boundary. Elsewhere, fishing within 50 km of the boundaries was too sparse to show a
+pattern. From January 2016 to September 2026, US vessels fished about 480 hours in the rings around Kingman and
+Palmyra (220 hours by longliners and 260 by purse seiners), 260 hours around Howland and Baker (all purse
+seine), 52 hours of longline fishing around Jarvis, and 2 hours of purse seine fishing around Rose Atoll. There
+was no US fishing in the waters around Wake, no longline fishing around Howland and Baker, and no purse seine
+fishing around Johnston or Papahānaumokuākea. The rings of each monument are shown one by one in
+@sec-app-monuments.
+
+```{r}
+#| label: fig-buffer-units
+#| fig-cap: "US-flagged apparent fishing intensity just outside each monument in the Western and Central Pacific with enough fishing to compare. Apparent fishing hours per year in each ring outside the boundary (0-10, 10-25, and 25-50 km) divided by its area (fishing hours per 1,000 km²). Only monuments and gears with at least 500 fishing hours in their surroundings from January 2016 to September 2026 are included. 2015 has incomplete AIS coverage and was excluded."
+fig("figures/public_comment/fig07_buffer_density_units.png")
+```
+
+Taken together, these patterns suggest little fishing interest in the monuments' waters, or at least in their
+peripheral grounds, which, given the monuments' size, are only a small fraction of the protected area. Part of
+the low intensity next to the boundaries may also reflect how drifting longlines fish. A single set can extend
+for tens of kilometres and drift with the currents, so vessels may keep a margin to avoid gear entering
+protected waters.
+
+Papahānaumokuākea before and after its 2016 expansion is in @sec-pmnm.

@@ -48,8 +48,26 @@ WITH
         ANY_VALUE(gfw_best_flag) AS flag,
         ANY_VALUE(rf_best_engine_power_kw) AS main_engine_power_kw,
         ANY_VALUE(rf_max_speed_kn) AS design_speed_knots,
-        -- noisy_vessel = offsetting OR overlap_hours_multinames >= 24. LOGICAL_OR flags the
-        -- ssvid if ANY of its rows is noisy (NULLs ignored)
+        -- noisy_vessel (GFW column description): TRUE if a vessel is "offsetting OR
+        -- overlap_hours_multinames >= 24", from GFW's vi_ssvid_by_year table. Meaning:
+        --   offsetting = the MMSI was seen broadcasting offset (false) positions at some point
+        --     between 2012 and 2019
+        --   overlap_hours_multinames = hours of overlap between two segments of the MMSI where 2+
+        --     normalized names were each broadcast 10+ times, i.e. likely 2+ vessels on one MMSI
+        -- Such MMSIs give unreliable tracks, so the whole vessel is dropped (all years).
+        -- LOGICAL_OR flags the ssvid if ANY of its rows (years / vessel_ids) is noisy (NULLs ignored).
+        --
+        -- Looser than emLab's ocean-ghg (sql/ais/vessel_info.sql), which keeps only
+        -- NOT activity.offsetting AND activity.overlap_hours_multinames = 0, from
+        -- world-fishing-827.proj_ocean_ghg.vi_ssvid_v20260401 (whole history per MMSI):
+        --   - ocean-ghg drops any overlap (0 h); here 1-23 h of overlap in a year is tolerated
+        --   - here overlap counts per year: a vessel with < 24 h in each year but >= 24 h over its
+        --     history stays in; in ocean-ghg it would be dropped
+        --   - different source and version (GFW v5 identity vs emLab's vi_ssvid snapshot), so a vessel
+        --     can be flagged in one and not in the other
+        -- We use GFW's published flag, as for the other fleet fields taken from this table
+        -- (prod_geartype, flag), and so as not to drop more fleet vessels (effort, port visits) than
+        -- GFW's own products do. The difference was not quantified on our fleet (as of 2026-12-14).
         LOGICAL_OR(noisy_vessel) AS noisy_vessel
       FROM
         `global-fishing-watch.pipe_ais_identity_v5_partners_published.product_vessel_info_summary`
@@ -67,7 +85,13 @@ WITH
   -- It names a specific gear only when GFW is confident (otherwise 'fishing' / 'fixed_gear') and
   -- it can change by year ('inactive', 'insufficient_data' in years with little activity), so it
   -- is joined by year. When an ssvid-year has two values (rare, ~0.07%), the vessel_id with the
-  -- most positions that year wins, so the choice is deterministic.
+  -- most positions that year wins.
+  -- KNOWN ISSUE (found 2026-12-14, not fixed in the built table): two vessel_ids of one ssvid can
+  -- have exactly the same positions in a year, with different classes (registry 'carrier' vs model
+  -- 'drifting_longlines'), and this ORDER BY then picks one at random. In our trips table that is
+  -- 62 ssvid-years (24 vessels, 21 IDN, none US, 6,814 fishing hours) that the registry calls
+  -- carriers. sql/pihcmnm_encounters.sql breaks ties by prod_geartype_source (override, registry,
+  -- model). Apply the same tie-break here at the next rebuild (see report/open_items.qmd).
   vessel_class_by_year AS (
     SELECT
       ssvid,

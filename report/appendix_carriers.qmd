@@ -1,0 +1,74 @@
+# Encounters with carriers: all fleets {#sec-app-carriers}
+
+```{r}
+#| label: setup-app-carriers
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(c("q2_fig_carrier_encounters_year", "q2_fig_carrier_map", "q2_tab_encounters_location",
+                    "q2_fig_carrier_trips_ports", "q2_fig_carrier_next_port"), store = report_store)
+```
+
+@sec-other-ports-encounters looks at the US purse seiners only. This appendix gives, for context, the published
+encounters inside the WCPFC Convention Area between a carrier and any drifting longliner or tuna purse seiner, US or
+non-US (the fleet used in @sec-pago-pago), and the ports where those carrier trips ended. An encounter does not
+confirm a transshipment.
+
+## How many and where
+
+From January 2015 to September 2026 there were 6,945 such encounters, between 164 carriers and 768 fishing
+vessels (@fig-app-carrier-enc-year). Most were with non-US longliners (5,478 encounters, 634 vessels, 83 carriers).
+Their number rose from 115 in 2015 to 520-600 a year from 2018. Encounters with purse seiners were few in most years
+(8 to 43 a year, US and non-US) but jumped to 823 in 2020 and 419 in 2021. US longliners never met a carrier.
+
+None of these encounters took place inside a monument or anywhere in the US EEZs (@tbl-app-carrier-location,
+@fig-app-carrier-map). The encounters with non-US longliners were mostly on the high seas (92%), along the edges of
+the Pacific Island EEZs and in the high seas pockets between them. Those with purse seiners were mostly in other
+countries' EEZs (all 66 of the US purse seiners, and 99% of those of non-US purse seiners), in the equatorial
+western Pacific. The 12 encounters closest to a monument were non-US longliners within 50 km outside it: 5 near
+Johnston (2020-2021), 5 near Jarvis (2021-2022 and 2026), 1 near Wake and 1 near Papahānaumokuākea.
+
+```{r}
+#| label: fig-app-carrier-enc-year
+#| fig-cap: "Encounters at sea between carriers and the longliners and purse seiners of the fleet inside the WCPFC Convention Area, per year, by gear, US and non-US. Labels: fishing vessels that met a carrier. 2015 has incomplete AIS coverage."
+fig(q2_fig_carrier_encounters_year)
+```
+
+```{r}
+#| label: fig-app-carrier-map
+#| fig-cap: "Where carriers met the longliners and purse seiners of the fleet at sea, January 2015 - September 2026: published encounters inside the WCPFC Convention Area, coloured by the fleet of the fishing vessel met. US purse seiners drawn larger and on top."
+fig(q2_fig_carrier_map)
+```
+
+```{r}
+#| label: tbl-app-carrier-location
+#| tbl-cap: "Encounters at sea between carriers and the longliners and purse seiners of the fleet, January 2015 - September 2026, by where they took place. The last column counts encounters outside a monument but within 50 km of it (not added to the total)."
+tb <- readr::read_csv(q2_tab_encounters_location, show_col_types = FALSE) |>
+  dplyr::mutate(dplyr::across(where(is.numeric), scales::comma))
+knitr::kable(tb, row.names = FALSE)
+```
+
+## Where the carriers went next
+
+We group the encounters into carrier trips (from one port to the next) with at least one encounter with the fleet:
+947 trips by 164 carriers (@fig-app-carrier-trips, @fig-app-carrier-next-port).
+
+- **After meeting non-US longliners** (636 trips), carriers went mostly to Asian ports, above all Kaohsiung (Taiwan,
+  26%) and Busan (Korea, 19%), and to Papeete, Majuro and Apia. The share ending in Asian ports grew from about half
+  in 2015-2019 to about 70% from 2020.
+- **After meeting non-US purse seiners** (311 trips), carriers went mostly to Pacific Island ports, above all Tarawa,
+  Funafuti, Rabaul, Pohnpei and Majuro, and in 2020-2021 more often straight to Bangkok and other Asian ports.
+- **After meeting US purse seiners** (23 trips), see @sec-other-ports-encounters.
+
+Only 4 of the 947 carrier trips ended at Pago Pago, none after meeting a US vessel (@sec-pago-pago-carriers).
+
+```{r}
+#| label: fig-app-carrier-trips
+#| fig-cap: "Carrier trips with at least one encounter with the fleet inside the WCPFC Convention Area, per year of arrival, by the fleet met and by the port where the trip ended. A trip that met two fleets counts in both panels. No carrier met a US longliner."
+fig(q2_fig_carrier_trips_ports)
+```
+
+```{r}
+#| label: fig-app-carrier-next-port
+#| fig-cap: "Port where each carrier trip with at least one encounter with the fleet ended, January 2015 - September 2026, by the fleet met (top 10 ports, Pago Pago in red). A trip that met two fleets counts in both panels."
+fig(q2_fig_carrier_next_port)
+```
