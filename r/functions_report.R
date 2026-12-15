@@ -1411,3 +1411,84 @@ report_fishing_table_all <- function(mf, unit_areas) {
   })
   dplyr::bind_rows(out)
 }
+
+# ---- Overview section (report 1.1) ----------------------------------------------------
+
+# US fishing hours per 0.1 deg cell in the WCPFC Convention Area, January 2015 - September 2026, one colour ramp per
+# fleet (gear), with one inset of the monuments region (Wake to Rose Atoll, and all of Papahānaumokuākea).
+# Longline is drawn over purse seine, both with some transparency, as on the fleet map (fig_gg_fleet()).
+fig_bq_where_fleet_map <- function(gear_bins, areas_all, wcpfc, high_seas, land, path) {
+  crs <- gg_crs(0, -150); dg <- 6378137 * pi / 180
+  L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
+  ramp <- function(col) grDevices::colorRampPalette(c("#f2f2f2", col, "#101010"))(11)[2:8]
+  cells <- function(g) gg_cells(gg_clip_cells(dplyr::filter(gear_bins, gear == g), wcpfc), 0.1, crs)
+  ps <- cells("purse_seine"); ll <- cells("longline")
+  cs <- gg_cell_size(0.1, crs, pad = 1); a <- 0.8
+  main <- list(x = sf::st_bbox(L$wc)[c(1, 3)] + c(-1, 1) * dg, y = sf::st_bbox(L$wc)[c(2, 4)] + c(-1, 1) * dg)
+  layers <- function(e, lw = 1) list(
+    gg_ocean(L),
+    ggplot2::geom_tile(data = ps, ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2], alpha = a),
+    gg_linear_fill(ramp(gg_col$ps), 500, "Tuna purse seine, hours per 0.1° cell", order = 2),
+    ggnewscale::new_scale_fill(),
+    ggplot2::geom_tile(data = ll, ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2], alpha = a),
+    gg_linear_fill(ramp(gg_col$ll), 500, "Drifting longline, hours per 0.1° cell", order = 1),
+    gg_lines(L, e, lw, nrow = 2, mon_names = TRUE))
+  # region inset: the PIHMNM units, Rose Atoll and all of Papahānaumokuākea
+  reg <- gg_ext(c(161, -155), c(-19, 33.5), crs)
+  asp <- diff(reg$x) / diff(reg$y)
+  H <- diff(main$y); gap <- 4 * dg
+  hr <- 0.85 * H; wr <- hr * asp; ymid <- mean(main$y)
+  r_reg <- list(x = main$x[2] + gap + c(0, wr), y = ymid + c(-1, 1) * hr / 2)
+  lab <- function(lon, lat, text, ...) { p <- gg_proj(lon, lat, crs); ggplot2::annotate("text", x = p[1, 1], y = p[1, 2], label = text, ...) }
+  box <- function(e, lw = 0.6) ggplot2::annotate("rect", xmin = e$x[1], xmax = e$x[2], ymin = e$y[1], ymax = e$y[2],
+                                                 fill = NA, colour = gg_col$ink, linewidth = lw)
+  seg <- function(x1, y1, x2, y2) ggplot2::annotate("segment", x = x1, y = y1, xend = x2, yend = y2, colour = gg_col$ink,
+                                                    linewidth = 0.6, linetype = "dashed")
+  inset <- ggplot2::ggplot() + layers(reg, 1.3) +
+    lab(166.6, 15.2, "Wake", size = 3.4, fontface = "bold") + lab(-169.5, 12.2, "Johnston", size = 3.4, fontface = "bold") +
+    lab(-160, -5.8, "Jarvis", size = 3.4, fontface = "bold") + lab(-176.5, -4.4, "Howland\n& Baker", size = 3) +
+    lab(-162.4, 9.4, "Kingman\n& Palmyra", size = 3) + lab(-168.2, -18.2, "Rose Atoll", size = 3) +
+    lab(-172, 32.3, "Papahānaumokuākea", size = 3.4, fontface = "bold") +
+    ggplot2::coord_sf(crs = crs, xlim = reg$x, ylim = reg$y, expand = FALSE, datum = NA) +
+    ggplot2::theme_void() + ggplot2::theme(legend.position = "none", plot.margin = ggplot2::margin(0, 0, 0, 0),
+      panel.border = ggplot2::element_rect(fill = NA, colour = gg_col$ink, linewidth = 0.7),
+      panel.background = ggplot2::element_rect(fill = "white", colour = NA))
+  # build the grob on a throwaway device (see fig_gg_where_map())
+  grDevices::pdf(NULL); inset_g <- ggplot2::ggplotGrob(inset); grDevices::dev.off()
+  p <- ggplot2::ggplot() + layers(main) +
+    ggplot2::annotate("rect", xmin = main$x[2], xmax = Inf, ymin = -Inf, ymax = Inf, fill = "white") +
+    box(main, 0.4) + box(reg) +
+    ggplot2::annotation_custom(inset_g, r_reg$x[1], r_reg$x[2], r_reg$y[1], r_reg$y[2]) +
+    seg(reg$x[2], reg$y[2], r_reg$x[1], r_reg$y[2]) + seg(reg$x[2], reg$y[1], r_reg$x[1], r_reg$y[1]) +
+    ggplot2::scale_x_continuous(breaks = c(120, 140, 160, 180, -160, -140)) +
+    ggplot2::coord_sf(crs = crs, xlim = c(main$x[1], r_reg$x[2] + dg), ylim = main$y, expand = FALSE) +
+    ggplot2::labs(x = NULL, y = NULL) + gg_theme(11) +
+    ggplot2::theme(panel.border = ggplot2::element_blank(), panel.background = ggplot2::element_blank(),
+                   legend.box = "horizontal", legend.box.just = "top", legend.spacing.x = grid::unit(18, "pt"))
+  gg_save(p, path, 14, 7, dpi = 200)
+}
+
+# One monument unit: US apparent fishing hours (left) and distinct US vessels with fishing (right) per 0.1 deg cell,
+# January 2015 - September 2026, both gears, each on a linear scale from 0 to its maximum in the map extent.
+# vgrid: the vessel grid download (sql/report_vessel_grid_us.sql), one row per cell.
+fig_bq_unit_hours_vessels <- function(bins, vgrid, areas_all, wcpfc, high_seas, land, code, path) {
+  crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
+  e <- gg_ext(gg_unit_ext[[code]]$x, gg_unit_ext[[code]]$y, crs)
+  hrs <- gg_in_ext(gg_per_day_cells(bins, sprintf("Y%d", 2015:2026), 1, code, crs), e)
+  ves <- gg_in_ext(gg_per_day_cells(list(V = dplyr::transmute(vgrid, lon = lon_bin, lat = lat_bin, h = vessels)), "V", 1,
+                                    code, crs), e)
+  greens <- c("#e5f5e0", "#c7e9c0", "#a1d99b", "#74c476", "#41ab5d", "#238b45", "#005a32")
+  panel <- function(cells, cols, title, sub) {
+    gg_unit_map(cells, L, code, crs, line_nrow = 2, base = 12, mon_names = FALSE, fill_values = cols,
+                fill_cap = max(c(cells$v, 1)), fill_title = title) +
+      ggplot2::labs(subtitle = sub) + ggplot2::theme(legend.position = "bottom")
+  }
+  none <- if (nrow(hrs) == 0) "No US fishing in this area" else NULL
+  p1 <- panel(hrs, gg_blues, "US apparent fishing hours per 0.1° cell", none)
+  p2 <- panel(ves, greens, "US vessels with apparent fishing per 0.1° cell", none)
+  # one legend for the boundary lines (the same in both panels), the two colour bars side by side
+  p <- (patchwork::wrap_plots(p1, p2, nrow = 1, guides = "collect") & ggplot2::theme(legend.position = "bottom")) +
+    patchwork::plot_annotation(title = sprintf("%s: Jan 2015 - Sep 2026, drifting longliners and tuna purse seiners",
+                                               gg_unit_name[[code]]))
+  gg_save(p, path, 13, 7.4, dpi = 200)
+}

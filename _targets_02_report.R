@@ -321,6 +321,24 @@ list(
     },
     format = "file"
   ),
+  # Distinct US vessels with fishing per 0.1 deg cell around each monument unit, 2015 - Sep 2026 (overview unit maps)
+  tar_file_read(
+    name = vessel_grid_us_csv,
+    command = "sql/report_vessel_grid_us.sql",
+    read = {
+      ais_messages_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     ais_messages_table = "pihcmnm_ais_messages",
+                     fishing_score_threshold = fishing_score_threshold,
+                     pixel_size = pixel_size, extents_sql = report_extents_sql()),
+        path = file.path(data_out_dir, "vessel_grid_us.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
   # Foreign fishing hours per 0.1 deg cell x vessel class, 2015 - Sep 2026 (fleet-context map)
   tar_file_read(
     name = effort_grid_foreign_csv,
@@ -771,6 +789,15 @@ list(
       file.path(images_dir, paste0("bq_buffer_density_", code, ".png"))), format = "file"),
     tar_target(fig_transit, fig_bq_transit_map(transit_grid, areas_all, wcpfc_sf, high_seas_sf, land, code,
       file.path(images_dir, paste0("bq_transit_map_", code, ".png"))), format = "file")
+  ),
+  # Overview section (report 1.1): US fishing by fleet with the monuments, and per unit the hours and vessels per cell
+  tar_target(fig_where_fleet_map, fig_bq_where_fleet_map(gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(report_fig_dir, "q1.0_where_fleet_map.png")), format = "file"),
+  tar_target(name = vessel_grid, readr::read_csv(vessel_grid_us_csv, show_col_types = FALSE)),
+  tar_map(
+    values = list(code = c("JO", "JV", "WK", "HB", "PK", "RA", "PM")),
+    tar_target(fig_unit_hv, fig_bq_unit_hours_vessels(grid_bins, vessel_grid, areas_all, wcpfc_sf, high_seas_sf, land, code,
+      file.path(report_fig_dir, paste0("q1.0_unit_hours_vessels_", code, ".png"))), format = "file")
   ),
   tar_target(fig09c_fleet_foreign_map, fig_bq_fleet_map(gear_bins_foreign, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "bq_slide09c_fleet_foreign_map.png"),
