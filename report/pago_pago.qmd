@@ -223,7 +223,7 @@ fig(q2_fig_carrier_pp_map)
 #| label: tbl-q2-carrier-pp-trips
 #| classes: nowrap-table
 #| tbl-cap: "Carrier trips that met the fleet at sea and ended at Pago Pago Harbor, January 2015 - September 2026. Carrier name and flag from vessel registries at the time of arrival."
-tb <- readr::read_csv(q2_tab_carrier_pp_trips, show_col_types = FALSE, col_types = readr::cols(.default = "c")) |>
+tb <- readr::read_csv(here::here(q2_tab_carrier_pp_trips), show_col_types = FALSE, col_types = readr::cols(.default = "c")) |>
   dplyr::select(-MMSI, -Where)
 knitr::kable(tb, row.names = FALSE, align = vessel_align(tb))
 ```

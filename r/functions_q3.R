@@ -261,7 +261,8 @@ q3_carrier_split <- function(hourly_path, x) {
 # Pre-arrival fishing hours (inside WCPFC) of every arrival after fishing, allocated to the port where they could have
 # arrived: the purse seiner's port, or, on trips with a carrier encounter, the carriers' next ports by the split above
 # (the year is then the carrier's year of arrival). Fishing before an encounter is all given to the carrier: an upper
-# bound, since an encounter does not confirm a transshipment.
+# bound, since an encounter does not confirm a transshipment. Route "all" repeats every trip's fishing at the purse
+# seiner's port, as if there were no encounters.
 q3_hours_by_route <- function(pre, split) {
   arr <- pre |> dplyr::group_by(trip_id, effort_trip_id, port, year) |>
     dplyr::summarise(hours = sum(fishing_hours), .groups = "drop")
@@ -271,15 +272,17 @@ q3_hours_by_route <- function(pre, split) {
                      year = dplyr::if_else(route == "own", as.integer(year), carrier_year), hours = hours * share)
   no_enc <- arr |> dplyr::anti_join(s, by = "effort_trip_id") |>
     dplyr::transmute(route = "own", port, year = as.integer(year), hours)
-  dplyr::bind_rows(with_enc, no_enc) |>
-    dplyr::mutate(route = factor(route, levels = c("own", "carrier"),
-                                 labels = c("Arrived with the purse seiners", "Arrived with a carrier met at sea (upper bound)"))) |>
+  all <- dplyr::transmute(arr, route = "all", port, year = as.integer(year), hours)
+  dplyr::bind_rows(all, with_enc, no_enc) |>
+    dplyr::mutate(route = factor(route, levels = c("all", "own", "carrier"),
+                                 labels = c("All fishing at the purse seiners' arrival port (encounters not considered)",
+                                            "Arrived with the purse seiners", "Arrived with a carrier met at sea (upper bound)"))) |>
     dplyr::group_by(route, port, year) |> dplyr::summarise(hours = sum(hours), .groups = "drop")
 }
 
 # Figure: fishing hours per year by the port where they could have arrived, with the purse seiners or with a carrier
 fig_q3_hours_route <- function(hr, a, path, top = 7) {
-  car <- hr |> dplyr::filter(route != levels(route)[1]) |> dplyr::count(port, wt = hours, sort = TRUE) |> dplyr::pull(port)
+  car <- hr |> dplyr::filter(route == dplyr::last(levels(route))) |> dplyr::count(port, wt = hours, sort = TRUE) |> dplyr::pull(port)
   lev <- q3_port_levels(a, top)
   lev <- c(setdiff(lev, "Other ports"), setdiff(car, lev), "Other ports")
   d <- hr |> dplyr::filter(year >= 2015, year <= 2026) |>
@@ -296,7 +299,7 @@ fig_q3_hours_route <- function(hr, a, path, top = 7) {
     ggplot2::scale_fill_manual(values = col, name = NULL, drop = FALSE) +
     ggplot2::scale_y_continuous(labels = scales::comma, expand = ggplot2::expansion(mult = c(0, 0.15))) + gg_year_axis() +
     ggplot2::labs(title = "Where the US purse seiners' fishing could have arrived",
-                  subtitle = "Fishing hours inside the WCPFC Convention Area on the trips before an arrival, per year, by port. On trips with an encounter with a carrier, the fishing\nbefore the encounter is counted at the carrier's next port (lower panel, year of the carrier's arrival), the fishing after it at the purse seiner's port",
+                  subtitle = "Fishing hours inside the WCPFC Convention Area on the trips before an arrival, per year, by port. Top: all fishing at the purse seiner's port, encounters not considered.\nOn trips with an encounter with a carrier, the fishing before the encounter is counted at the carrier's next port (bottom panel, year of the carrier's arrival), the fishing after it at the purse seiner's port",
                   x = NULL, y = "Fishing hours") + gg_theme(12) + gg_bars_theme() + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 2))
-  gg_save(p, path, 13, 9)
+  gg_save(p, path, 13, 12)
 }

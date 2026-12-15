@@ -42,7 +42,7 @@ fig(q2_fig_carrier_map)
 ```{r}
 #| label: tbl-app-carrier-location
 #| tbl-cap: "Encounters at sea between carriers and the longliners and purse seiners of the fleet, January 2015 - September 2026, by where they took place. The last column counts encounters outside a monument but within 50 km of it (not added to the total)."
-tb <- readr::read_csv(q2_tab_encounters_location, show_col_types = FALSE) |>
+tb <- readr::read_csv(here::here(q2_tab_encounters_location), show_col_types = FALSE) |>
   dplyr::mutate(dplyr::across(where(is.numeric), scales::comma))
 knitr::kable(tb, row.names = FALSE)
 ```
