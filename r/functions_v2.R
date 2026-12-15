@@ -253,3 +253,99 @@ v2_write_trip_files <- function(trips_path, effort_path, dir) {
     hi_ll_trips.csv = v2_pc_hi_ll_trips(tr, ef))
   vapply(names(out), function(n) { p <- file.path(dir, n); readr::write_csv(out[[n]], p); p }, character(1))
 }
+
+# ---- Encounters: the reduced encounter-vessel trips give the same results as the full download -----------------------
+# Runs the report's own functions (r/functions_q2.R, functions_q2_encounters.R, functions_q3.R, sourced in their own
+# environment) on the full and the reduced trip files and compares the results with identical(): the encounters with
+# their trips (prep_encounters), the carrier trips to Pago Pago and the US purse seine encounter trips.
+v2_check_encounter_trips <- function(encounters_csv, full_trips_csv, reduced_trips_csv, wcpfc_gpkg,
+                                     port_label = "PAGO PAGO HARBOR", pp_days = 30) {
+  e <- new.env()
+  for (f in c("r/functions.R", "r/functions_figures_gg.R", "r/functions_q2.R", "r/functions_q2_encounters.R",
+              "r/functions_q3.R")) sys.source(f, envir = e)
+  wc <- sf::st_read(wcpfc_gpkg, quiet = TRUE)
+  raw <- e$read_encounters_csv(encounters_csv)
+  run <- function(trips_csv) {
+    tr <- e$read_q2_csv(trips_csv)
+    enc <- e$prep_encounters(raw, wc, tr, port_label, pp_days)
+    list(enc = enc, carrier_pp = e$prep_carrier_pp_fleet_trips(enc, tr),
+         q3 = e$prep_q3_enc_fleet_trips(e$q3_us_ps_enc(enc), tr))
+  }
+  a <- run(full_trips_csv)
+  b <- run(reduced_trips_csv)
+  data.frame(object = names(a), rows = vapply(a, nrow, 1L), identical = mapply(identical, a, b),
+             rows_full_file = nrow(readr::read_csv(full_trips_csv, col_types = readr::cols(.default = "c"))),
+             rows_reduced_file = nrow(readr::read_csv(reduced_trips_csv, col_types = readr::cols(.default = "c"))))
+}
+
+# ---- Carrier fleet fishing: the 3 current files from one position download ---------------------------------------------
+# Positions (ssvid, timestamp, hours, lon_bin, lat_bin) joined to a trip list as the current SQL does: same vessel,
+# departure_time < timestamp <= arrival_time, and inside the merged time windows of trips_time_filter_sql() (built
+# from `window_trips`).
+v2_join_trip_positions <- function(pos, trips, window_trips = trips) {
+  w <- dplyr::arrange(window_trips, departure_time)
+  g <- cumsum(c(TRUE, utils::tail(w$departure_time, -1) > cummax(as.numeric(w$arrival_time))[-nrow(w)]))
+  win <- dplyr::summarise(dplyr::group_by(dplyr::mutate(w, g = g), g), a = min(departure_time), b = max(arrival_time),
+                          .groups = "drop")
+  # timestamps are compared to the windows at whole seconds, as the TIMESTAMP literals of the SQL
+  ws <- function(x) as.POSIXct(format(x, "%Y-%m-%d %H:%M:%S", tz = "UTC"), tz = "UTC")
+  in_win <- Reduce(`|`, lapply(seq_len(nrow(win)), function(i) pos$timestamp > ws(win$a[i]) & pos$timestamp <= ws(win$b[i])))
+  p <- pos[in_win, ]
+  t <- dplyr::mutate(trips, departure_time = ws(departure_time), arrival_time = ws(arrival_time),
+                     last_encounter_time = ws(last_encounter_time))
+  dplyr::inner_join(p, dplyr::select(t, trip_id, ssvid, departure_time, arrival_time, last_encounter_time),
+                    dplyr::join_by(ssvid, timestamp > departure_time, timestamp <= arrival_time))
+}
+
+v2_carrier_files <- function(positions_csv, encounters_csv, trips_csv, wcpfc_gpkg, dir, port_label = "PAGO PAGO HARBOR",
+                             pp_days = 30) {
+  e <- new.env()
+  for (f in c("r/functions.R", "r/functions_figures_gg.R", "r/functions_q2.R", "r/functions_q2_encounters.R",
+              "r/functions_q3.R")) sys.source(f, envir = e)
+  tr <- e$read_q2_csv(trips_csv)
+  enc <- e$prep_encounters(e$read_encounters_csv(encounters_csv), sf::st_read(wcpfc_gpkg, quiet = TRUE), tr,
+                           port_label, pp_days)
+  pp_trips <- e$prep_carrier_pp_fleet_trips(enc, tr)
+  q3_trips <- e$prep_q3_enc_fleet_trips(e$q3_us_ps_enc(enc), tr)
+  pos <- readr::read_csv(positions_csv, col_types = readr::cols(ssvid = "c", timestamp = "T", .default = "d"),
+                         progress = FALSE)
+  cells <- function(j) dplyr::summarise(dplyr::group_by(j, trip_id, lon_bin, lat_bin),
+    fishing_hours_before = sum(ifelse(timestamp <= last_encounter_time, hours, 0)),
+    fishing_hours_after = sum(ifelse(timestamp <= last_encounter_time, 0, hours)), .groups = "drop")
+  out <- list(
+    q2_carrier_pp_fleet_effort.csv = cells(v2_join_trip_positions(pos, pp_trips)),
+    q3_us_ps_carrier_fleet_effort.csv = cells(v2_join_trip_positions(
+      pos, q3_trips, dplyr::mutate(q3_trips, arrival_time = pmin(arrival_time, last_encounter_time)))),
+    q3_us_ps_carrier_fleet_fishing_hourly.csv = dplyr::summarise(
+      dplyr::group_by(dplyr::mutate(v2_join_trip_positions(pos, q3_trips),
+                                    hour = format(lubridate::floor_date(timestamp, "hour"), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")),
+                      trip_id, hour), fishing_hours = sum(hours), .groups = "drop"))
+  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  vapply(names(out), function(n) { p <- file.path(dir, n); readr::write_csv(out[[n]], p); p }, character(1))
+}
+
+# The rows of the combined identity download for the MMSIs of a current identity file, written to `dir` under that
+# file's name (to compare it with v2_compare_csv())
+v2_identity_subset <- function(identity_csv, old_csv, dir) {
+  a <- v2_read_text(identity_csv)
+  ids <- unique(v2_read_text(old_csv)$ssvid)
+  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  p <- file.path(dir, basename(old_csv))
+  readr::write_csv(a[a$ssvid %in% ids, ], p)
+  p
+}
+
+# Compare two files as sets of whole rows (for tables without a unique key, e.g. identity periods): sorted text rows,
+# numbers normalised to 15 significant digits in `num` columns
+v2_compare_rowsets <- function(new_path, old_path, num = character()) {
+  rd <- function(p) {
+    x <- as.data.frame(readr::read_csv(p, col_types = readr::cols(.default = "c"), na = "", progress = FALSE))
+    for (n in num) x[[n]] <- format(suppressWarnings(as.numeric(x[[n]])), digits = 15)
+    x <- x[do.call(order, x), , drop = FALSE]
+    rownames(x) <- NULL
+    x
+  }
+  a <- rd(new_path)
+  b <- rd(old_path)
+  data.frame(file = basename(new_path), rows_new = nrow(a), rows_old = nrow(b), identical_rows = identical(a, b))
+}

@@ -49,6 +49,17 @@ list(
   tar_target(name = reopening_dates, c("2025-04-25", "2025-08-08")),
   tar_target(name = pmnm_expansion_closed, "2016-08-26"),
   tar_target(name = port_label, "PAGO PAGO HARBOR"),
+  tar_target(name = transit_speed_knots, 4),
+  tar_target(name = band_daily_dates, c("2025-04-15", "2025-08-15")),
+  # Map extents of the monument units (BigQuery STRUCT array), from the figure constants of the report code. Evaluated
+  # in its own environment so the v2 targets only depend on the resulting string.
+  tar_target(name = extents_files, c("r/functions_figures_gg.R", "r/functions_report.R"), format = "file"),
+  tar_target(name = extents_sql, {
+    extents_files
+    e <- new.env()
+    for (f in extents_files) sys.source(f, envir = e)
+    e$report_extents_sql()
+  }),
 
   tar_target(name = v2_dataset, bq_ensure_dataset(bq_project, bq_dataset)),
 
@@ -345,5 +356,208 @@ list(
       v2_compare_csv(v2_monument_fishing_trips_csv, file.path(old_pc_dir, "monument_fishing_trips.csv"),
                      keys = c("trip_id", "area_id", "area_status"))
     )
+  ),
+  # Transits, unit grids, NZ longliners, band daily (US-only reads of v2_positions) ----
+  tar_file_read(
+    name = v2_transits_by_area_csv,
+    command = "sql/v2/v2_transits_by_area_us.sql",
+    read = v2_download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                   positions_table = v2_positions_bq$tableReference$tableId, trips_base_table = v2_trips_base_bq$tableReference$tableId, fleet_years_table = v2_fleet_years_bq$tableReference$tableId,
+                   gap_hours = gap_hours, transit_speed_knots = transit_speed_knots),
+      path = file.path(out_dir, "transits_by_area_us.csv"), billing_project = billing_project, max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  tar_file_read(
+    name = v2_transits_by_zone_csv,
+    command = "sql/v2/v2_transits_by_zone_us.sql",
+    read = v2_download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                   positions_table = v2_positions_bq$tableReference$tableId, fleet_years_table = v2_fleet_years_bq$tableReference$tableId, gap_hours = gap_hours,
+                   transit_speed_knots = transit_speed_knots),
+      path = file.path(out_dir, "transits_by_zone_us.csv"), billing_project = billing_project, max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  tar_file_read(
+    name = v2_transit_grid_csv,
+    command = "sql/v2/v2_transit_grid_us.sql",
+    read = v2_download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                   positions_table = v2_positions_bq$tableReference$tableId, gap_hours = gap_hours, transit_speed_knots = transit_speed_knots,
+                   pixel_size = pixel_size, extents_sql = extents_sql),
+      path = file.path(out_dir, "transit_grid_us.csv.gz"), billing_project = billing_project, max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  tar_file_read(
+    name = v2_vessel_grid_csv,
+    command = "sql/v2/v2_vessel_grid_us.sql",
+    read = v2_download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                   positions_table = v2_positions_bq$tableReference$tableId, fishing_score_threshold = fishing_score_threshold,
+                   pixel_size = pixel_size, extents_sql = extents_sql),
+      path = file.path(out_dir, "vessel_grid_us.csv"), billing_project = billing_project, max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  tar_file_read(
+    name = v2_nz_ll_vessels_csv,
+    command = "sql/v2/v2_nz_longline_vessels_us.sql",
+    read = v2_download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                   positions_table = v2_positions_bq$tableReference$tableId, fleet_years_table = v2_fleet_years_bq$tableReference$tableId,
+                   fishing_score_threshold = fishing_score_threshold, lat_max = -30),
+      path = file.path(out_dir, "nz_longline_vessels_us.csv"), billing_project = billing_project, max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  tar_file_read(
+    name = v2_band_daily_csv,
+    command = "sql/v2/v2_band_daily.sql",
+    read = v2_download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                   positions_table = v2_positions_bq$tableReference$tableId, date_from = band_daily_dates[1], date_to = band_daily_dates[2],
+                   fishing_score_threshold = fishing_score_threshold),
+      path = file.path(out_dir, "band_daily_2025.csv"), billing_project = billing_project, max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  tar_target(
+    name = v2_check_transits,
+    dplyr::bind_rows(
+      v2_compare_csv(v2_transits_by_area_csv, file.path(old_dir, "transits_by_area_us.csv"),
+                     keys = c("area_id", "ssvid", "trip_id"), ignore = c("shipname", "callsign", "imo")),
+      v2_compare_csv(v2_transits_by_zone_csv, file.path(old_dir, "transits_by_zone_us.csv"),
+                     keys = c("ssvid", "vessel_class", "area_id")),
+      v2_compare_csv(v2_transit_grid_csv, file.path(old_dir, "transit_grid_us.csv.gz"), keys = c("year", "lon_bin", "lat_bin")),
+      v2_compare_csv(v2_vessel_grid_csv, file.path(old_dir, "vessel_grid_us.csv"), keys = c("lon_bin", "lat_bin")),
+      v2_compare_csv(v2_nz_ll_vessels_csv, file.path(old_dir, "nz_longline_vessels_us.csv"), keys = c("ssvid", "month")),
+      v2_compare_csv(v2_band_daily_csv, file.path(old_dir, "band_daily_2025.csv"), keys = c("ssvid", "area_id", "date"))
+    )
+  ),
+  # Pago Pago trip grid (all flags) ----
+  tar_file_read(
+    name = v2_trip_grid_pp_csv,
+    command = "sql/v2/v2_trip_grid_pago_pago.sql",
+    read = v2_download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                   positions_table = v2_positions_bq$tableReference$tableId,
+                   trips_table = v2_trips_bq$tableReference$tableId,
+                   trips_base_table = v2_trips_base_bq$tableReference$tableId, port_label = port_label,
+                   pixel_size = pixel_size, fishing_score_threshold = fishing_score_threshold),
+      path = file.path(out_dir, "q2_pago_pago_trip_effort_grid.csv.gz"), billing_project = billing_project,
+      max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  tar_target(
+    name = v2_check_trip_grid_pp,
+    v2_compare_csv(v2_trip_grid_pp_csv, file.path(old_dir, "q2_pago_pago_trip_effort_grid.csv.gz"),
+                   keys = c("trip_id", "month", "lon_bin", "lat_bin"))
+  ),
+  # Encounters (the table of pipeline 01, unchanged) and only the encounter-vessel trips the analysis reads ----
+  tar_target(
+    name = v2_encounters_csv,
+    v2_download_query_to_csv(
+      sql = glue::glue("SELECT * FROM `{bq_project}.{src_dataset}.pihcmnm_encounters`
+                        WHERE IFNULL(partner_class, '') != 'gear' ORDER BY start_time, encounter_id"),
+      path = file.path(out_dir, "encounters.csv"), billing_project = billing_project, max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  # Frozen encounter-vessel trips (the current download, loaded once with bq load into v2_encounter_vessel_trips_frozen)
+  tar_target(name = v2_encounter_trips_frozen_table, "v2_encounter_vessel_trips_frozen"),
+  tar_file_read(
+    name = v2_encounter_trips_csv,
+    command = "sql/v2/v2_encounter_vessel_trips.sql",
+    read = v2_download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, src_dataset = src_dataset,
+                   encounter_trips_table = v2_encounter_trips_frozen_table, encounters_table = "pihcmnm_encounters",
+                   port_label = port_label),
+      path = file.path(out_dir, "encounter_vessel_trips.csv"), billing_project = billing_project, max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  tar_target(name = wcpfc_file, "data/boundaries/wcpfc.gpkg", format = "file"),
+  tar_target(
+    name = v2_check_encounters,
+    list(
+      encounters_csv = v2_compare_csv(v2_encounters_csv, file.path(old_dir, "encounters.csv"),
+                                      keys = c("encounter_id", "fleet_ssvid")),
+      r_objects = v2_check_encounter_trips(v2_encounters_csv, file.path(old_dir, "encounter_vessel_trips.csv"),
+                                           v2_encounter_trips_csv, wcpfc_file, port_label)
+    )
+  ),
+  # Carrier fleet fishing: one position download, the 3 current tables rebuilt in R ----
+  tar_file_read(
+    name = v2_carrier_fishing_csv,
+    command = "sql/v2/v2_carrier_fleet_fishing.sql",
+    read = v2_download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, src_dataset = src_dataset,
+                   positions_table = v2_positions_bq$tableReference$tableId,
+                   encounter_trips_table = v2_encounter_trips_frozen_table, encounters_table = "pihcmnm_encounters",
+                   port_label = port_label, pixel_size = pixel_size, fishing_score_threshold = fishing_score_threshold),
+      path = file.path(out_dir, "carrier_fleet_fishing_positions.csv.gz"), billing_project = billing_project,
+      max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  tar_target(name = v2_carrier_files,
+             v2_carrier_files(v2_carrier_fishing_csv, v2_encounters_csv, v2_encounter_trips_csv, wcpfc_file,
+                              file.path(out_dir, "check"), port_label),
+             format = "file"),
+  tar_target(
+    name = v2_check_carriers,
+    {
+      f <- stats::setNames(v2_carrier_files, basename(v2_carrier_files))
+      dplyr::bind_rows(
+        v2_compare_csv(f[["q2_carrier_pp_fleet_effort.csv"]], file.path(old_dir, "q2_carrier_pp_fleet_effort.csv"),
+                       keys = c("trip_id", "lon_bin", "lat_bin")),
+        v2_compare_csv(f[["q3_us_ps_carrier_fleet_effort.csv"]], file.path(old_dir, "q3_us_ps_carrier_fleet_effort.csv"),
+                       keys = c("trip_id", "lon_bin", "lat_bin")),
+        v2_compare_csv(f[["q3_us_ps_carrier_fleet_fishing_hourly.csv"]],
+                       file.path(old_dir, "q3_us_ps_carrier_fleet_fishing_hourly.csv"), keys = c("trip_id", "hour"))
+      )
+    }
+  ),
+  # Vessel identities (one download for the monument / transit vessels and the carriers) ----
+  # FROZEN for the validation: the two current identity downloads, loaded once with bq load (GFW updated identities
+  # since). For a refresh: "global-fishing-watch.pipe_ais_identity_v5_partners_published.identity_core".
+  tar_target(name = identity_table, "emlab-gcp.pihc_mnm_v2.v2_identity_frozen"),
+  tar_file_read(
+    name = v2_vessel_identity_csv,
+    command = "sql/v2/v2_vessel_identity.sql",
+    read = v2_download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, src_dataset = src_dataset,
+                   positions_table = v2_positions_bq$tableReference$tableId,
+                   monument_fishing_table = v2_monument_fishing_bq$tableReference$tableId,
+                   encounters_table = "pihcmnm_encounters", gap_hours = gap_hours,
+                   identity_table = identity_table),
+      path = file.path(out_dir, "vessel_identity.csv"), billing_project = billing_project, max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  tar_target(
+    name = v2_check_identity,
+    {
+      # identity periods have no unique key: compared as sets of whole rows
+      dplyr::bind_rows(lapply(c("vessel_identity.csv", "carrier_identity.csv"), function(f) {
+        old <- file.path(old_dir, f)
+        v2_compare_rowsets(v2_identity_subset(v2_vessel_identity_csv, old, file.path(out_dir, "check")), old,
+                           num = c("length_m", "tonnage_gt"))
+      }))
+    }
   )
 )

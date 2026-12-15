@@ -220,8 +220,27 @@ before/after table of dry-run estimates per query goes into this note during the
     - `monument_fishing_trips.csv`: 191 rows, identical.
   - Billed after the yearly rebuild: monument fishing 11.3 GB (was 36.5); public comment trips 3.9-4.2 GB.
   - Dry runs fell to the pruned size once BigQuery updated the clustering metadata of the new table.
-- **Next:**
-  - closed-area pings check, then transits;
-  - the unit grids, NZ and band daily;
-  - encounters (frozen encounter-vessel trips) and carrier fishing;
-  - identities.
+- **Closed-area pings.**
+  - The windows are built in SQL from `v2_monument_fishing`.
+  - `closed_fishing_pings_us.csv.gz` matches (60,741 rows; `seg_id` dropped, unused). Billed 5.6 GB, but 15 min of runtime from the vessel-only range join (to speed up: join on vessel and day).
+- **Transits and grids.** All 6 identical, about 28 GB billed in total (the current versions took up to 155 GB each):
+  - transits by area (5,359 rows; tied names excluded);
+  - transits by zone (1,499);
+  - transit grid (199,114);
+  - vessel grid (27,765);
+  - NZ longliners (308);
+  - band daily (124).
+- **Pago Pago trip grid.** Identical (473,961 rows), 44.4 GB billed (all flags, no pruning).
+- **Encounters.**
+  - `encounters.csv`: identical (163,169 rows).
+  - The 283 MB `encounter_vessel_trips.csv` (1,006,683 trips) is replaced by the trips the analysis reads: 54,497 trips, 15.6 MB. These are the trips containing an encounter of the vessel, plus the Pago Pago arrivals.
+    - Validation reads the frozen current download, loaded into `v2_encounter_vessel_trips_frozen`.
+    - Checked with the report's own functions: `prep_encounters()` (147,569 rows), `prep_carrier_pp_fleet_trips()` (29) and `prep_q3_enc_fleet_trips()` (24) are `identical()` on the full and the reduced file.
+- **Carrier fishing: 3 downloads became 1.**
+  - `carrier_fleet_fishing_positions.csv.gz` (fishing positions of the superset of trips, 11.7 GB billed).
+  - `v2_carrier_files()` rebuilds the three current tables with the report's trip lists and the same joins and time windows. All identical: 19,528, 1,574 and 10,685 rows.
+- **Identities: 2 downloads became 1.**
+  - `vessel_identity.csv`: the vessel list is built in SQL (monument, transit and carrier vessels).
+  - GFW updated `identity_core` (a view) since the current downloads, so v2 reads the frozen downloads (`v2_identity_frozen`) for the validation.
+  - Both current files are identical as row sets: 315 and 273 rows.
+- **Next:** rewire pipelines 02 and 03 to read `data/v2/` (switch `PIHC_DATA_VERSION=v2`, separate store and figure folder), run both, and compare every target and figure with the current run.
