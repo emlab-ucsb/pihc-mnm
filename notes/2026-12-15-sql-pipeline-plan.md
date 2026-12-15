@@ -1,0 +1,227 @@
+# Plan: a leaner SQL pipeline for the report and the public comment (2026-12-15)
+
+Goal: fewer BigQuery queries and downloads, a simpler pipeline structure, and the **exact same final
+figures, tables and values** in the HTML report (`report/`) and the public comment figures and lists.
+Intermediate tables may change shape. Pipeline 00 (gfwr) is out of scope. The AIS positions table
+`pihcmnm_ais_messages` (pipe v5 messages) stays as it is: everything is rebuilt from it.
+
+Reference for good practice: [ocean-ghg-bwbs](https://github.com/emlab-ucsb/ocean-ghg-bwbs):
+one data-pull pipeline that builds a chain of materialised BigQuery tables (each SQL file reads the
+previous tables by id, passed in as target dependencies), downloads the final analysis-ready tables
+whole (`bq_table_download`, no extra query) to `data/`, documents every downloaded file in a data
+README (grain, rows, columns), and a second pipeline that only reads local files and renders the book.
+
+## 1. Current state
+
+| Pipeline | BigQuery jobs | Downloads | Notes |
+|---|---|---|---|
+| 01 data pull | 6 tables + zones upload | 0 | ais_messages (134 GB, 951 M rows), effort_by_area, effort_grid, trips, trip_effort_by_area, encounters |
+| 02 report | 25 queries | 25 CSVs (≈ 330 MB, 283 MB of them `encounter_vessel_trips.csv`) | also draws most public comment figures |
+| 03 public comment | 2 queries | 2 CSVs | reads 2 CSVs of pipeline 02 from disk |
+
+Redundancies found:
+
+1. **The positions table is scanned again and again.** 13 queries read `pihcmnm_ais_messages`
+   directly (monument fishing, transits by area, transits by zone, transit grid, vessel grid, NZ
+   longliners, band daily, closed-area pings, Pago Pago trip grid, carrier fleet effort x2, carrier
+   hourly fishing, monument fishing trips), on top of the 4 tables of pipeline 01 built from it. The
+   table is clustered by `ssvid` only, so the US-only queries still read every vessel.
+2. **The same spatial join is repeated.** Positions are joined to the zones polygons (`ST_COVERS`) in
+   effort_by_area, effort_grid, trip_effort_by_area, monument fishing, transits by area, transits by
+   zone, band daily and closed-area pings, each with the same tie rule (smaller area_id).
+3. **Trips are rebuilt five times.** pipe v5 `voyages_c3` with the same rules (confidence >= 3 at both
+   ends, duration limits, shortest trip when one MMSI overlaps) in pihcmnm_trips, monument fishing,
+   transits by area, transits by zone, transit grid, plus a sixth variant for the encounter vessels.
+   Small differences between them (the trips table keeps only fleet vessel-years; the others keep all
+   voyages) must be kept or proven not to matter.
+4. **Overlapping trip downloads.** Pago Pago trips, US purse seine trips, US longline trips by port pair,
+   Hawaiʻi longline trip effort, and the public comment Hawaiʻi longline trips are five slices of the
+   same trips and trip effort tables; Pago Pago and US purse seine trip effort are two more.
+5. **BigQuery -> R -> BigQuery round trips.** Five queries take literal arrays built in R from earlier
+   downloads (carrier fleet effort x2, carrier hourly fishing, closed-area pings, monument fishing
+   trips) and two take MMSI lists (vessel identity, carrier identity). Each round trip is a separate
+   download plus query, and ties pipeline order to R code.
+6. **One very large download.** `encounter_vessel_trips.csv` (283 MB) holds every trip of every vessel
+   that had an encounter, worldwide, so R can find the next port after an encounter. Only a small part
+   is used.
+7. **Cross-pipeline file links.** Pipeline 03 reads `monument_fishing_us.csv` and
+   `effort_grid_1deg_year_fleets.csv.gz` from pipeline 02's download folder.
+
+## 2. Proposed structure
+
+One data-pull pipeline builds every BigQuery table and downloads every CSV the report and the public
+comment need. Pipelines 02 (report) and 03 (public comment) then only read local files: no BigQuery,
+no `*_modified` checks, no cross-pipeline downloads.
+
+### Layer 1: core tables (built once from the positions table)
+
+| Table | Grain | Built from | Replaces |
+|---|---|---|---|
+| `trips` | one trip | `voyages_c3`, vessel_info, both anchorage versions | pihcmnm_trips and the 5 inline trip builds; fleet vessels **and** encounter partners; flags `in_fleet_year`; prev / next trip of the same vessel; Hawaiʻi and Pago Pago port flags; ports from both anchorage tables while both are still used |
+| `positions` | one AIS position | `pihcmnm_ais_messages`, `zones`, `trips` | the 8 spatial joins and the per-query trip assignment. Adds one area id per layer (monument, buffer, eez, as_sector, region), `trip_id`, 0.1° cell, `is_fishing`, flag group, `area_status` (open / closed), reopening flags. Partitioned by date, clustered by flag group, `is_fishing`, `ssvid` |
+
+The `positions` build is the only full scan of the 134 GB table (one scan instead of 13 plus the 4 core tables).
+Every query after it reads only the columns and clusters it needs.
+
+### Layer 2: analysis tables (small, built from layer 1)
+
+| Table | Grain | Replaces |
+|---|---|---|
+| `effort_by_area` | vessel x area x month | pihcmnm_effort_by_area (same rows) |
+| `effort_grid` | cell x month x class x flag group x monument | pihcmnm_effort_grid (same rows) |
+| `trip_effort_by_area` | trip x area x status | pihcmnm_trip_effort_by_area (same rows) |
+| `monument_fishing` | vessel x area x trip x status, with inside / outside split and conservative hours | report_monument_fishing_us + public_comment_monument_fishing_trips (no R literal) |
+| `closed_area_pings` | position in the windows around closed-area fishing | report_closed_fishing_pings_us (windows from `monument_fishing`, no R literal) |
+| `transits` | vessel x area (monument / buffer / zone layers) x trip | report_transits_by_area_us + report_transits_by_zone_us |
+| `us_cell_grids` | cell x year x measure (fishing vessels, transit hours, transit vessels) | report_vessel_grid_us + report_transit_grid_us |
+| `encounter_links` | encounter x side: trip containing it, next port, first Pago Pago arrival within the window | the 283 MB encounter_vessel_trips download |
+| `carrier_fleet_fishing` | fleet trip x cell x hour, before / after the last carrier encounter | q2_carrier_pp_fleet_effort (x2) + q3_carrier_fleet_fishing_hourly (no R literal) |
+| `vessel_identity` | MMSI x identity period | both identity queries (one MMSI list built in SQL) |
+
+### Layer 3: downloads (whole tables or one light filter, about 14 instead of 27)
+
+| File | Feeds | Replaces |
+|---|---|---|
+| `effort_by_area_us.csv` | ch. 1, 4, appendices A-B | same file |
+| `effort_grid_us.csv.gz` | maps | same file |
+| `effort_grid_1deg_year_fleets.csv.gz` | ch. 4, public comment fig. 11-14 | same file |
+| `us_cell_grids.csv.gz` | unit maps, transit maps | vessel grid, transit grid |
+| `trips.csv.gz` (US vessels + Pago Pago trips and the trip before each arrival) | ch. 1.3, 2, 3, app. C, public comment fig. 3 | 5 trip downloads |
+| `trip_effort_by_area.csv.gz` (same trips) | ch. 1.3, 2, 3, app. C, E | 4 trip effort downloads |
+| `trip_grid_pago_pago.csv.gz` | ch. 2 maps | same file |
+| `monument_fishing.csv` | ch. 1.5, app. D, public comment fig. 6-9 and lists | 2 files |
+| `closed_area_pings.csv.gz` | app. D, public comment fig. 7-9 | same file |
+| `transits.csv` | ch. 1.5, app. A | 2 files |
+| `encounters.csv.gz` + `encounter_links.csv` | ch. 2.3, 3.3, app. E-F | encounters + the 283 MB trips file |
+| `carrier_fleet_fishing.csv` | ch. 2.3, 3.3 | 3 files |
+| `vessel_identity.csv` | vessel lists | 2 files |
+| `band_daily_2025.csv`, `nz_longline_vessels_us.csv` | ch. 1.2, app. A | same files, now cheap reads of `positions` |
+
+Each file gets a row in `data/README.md` (grain, rows, columns), as in the bwbs repo.
+
+### Pipelines after the change
+
+- `_targets_01_data_pull.R`: zones upload, `pihcmnm_ais_messages` (unchanged), layers 1-3.
+- `_targets_02_report.R` and `_targets_03_public_comment.R`: read `data/` only. Pipeline 03 no longer
+  depends on pipeline 02's folder.
+
+## 3. How we test it (nothing definitive until it matches)
+
+1. **Separate names.** New BigQuery tables use a `v2_` prefix in `emlab-gcp.pihc_mnm` (or a separate
+   dataset `pihc_mnm_v2`). The new pull runs as a separate pipeline (`_targets_01_data_pull_v2.R`,
+   own store) and writes to `data/v2/`. Pipelines 02 and 03 get a switch (`PIHC_DATA_VERSION=v2`)
+   that points them to `data/v2/`, `figures/v2/` and a separate store.
+2. **Layer checks.** For tables that keep their rows (effort_by_area, effort_grid, trip_effort_by_area),
+   an `EXCEPT DISTINCT` query both ways against the current tables: zero rows expected.
+3. **Downstream checks.** Run 02 and 03 in v2 mode. Compare every target of the v2 store with the
+   current store (`tar_read` both, `identical()`, with a numeric tolerance of 1e-9 only where
+   BigQuery's summation order can move the last digits), and every figure and table file by checksum.
+   Report every difference, with the target and the first values that differ.
+4. **Switch.** Only when everything matches: rename `data/v2/` to the current folders, drop the old
+   SQL files and tables.
+
+## 4. Risks and how they are handled
+
+- **Trip definitions.** The trips table keeps only fleet vessel-years; monument fishing and transits use
+  all voyages; Pago Pago and US purse seine trips re-join ports from `named_anchorages_v20260302`
+  instead of the old view. `trips` is a superset (all voyages passing the common rules, `in_fleet_year`
+  flag, ports from both anchorage tables) and `positions` keeps two trip ids (`trip_id`: fleet
+  vessel-years, `trip_id_all`: all voyages), so each layer-2 query uses the variant it uses today.
+  Check: trip sets and position-to-trip assignment, `EXCEPT DISTINCT` both ways against each current
+  build. One id is dropped at the switch only if both agree wherever they are used.
+- **Gap and fishing rules.** `positions` keeps raw `hours`, raw `nnet_score` (nulls included) and
+  `after_gap = hours > gap_hours`, not a single precomputed fishing flag. Each layer-2 query copies
+  today's filter verbatim (`nnet_score > threshold` for fishing, `nnet_score = 0` and not after a gap
+  for transits). Check: `EXCEPT DISTINCT` against the current download.
+- **Spatial join.** Same `zones` table, same `ST_COVERS`, same tie rule (smaller area_id per layer),
+  copied verbatim. Check: `EXCEPT DISTINCT` on effort_by_area, effort_grid and trip_effort_by_area,
+  zero rows expected.
+- **R logic moved to SQL** (carrier trips of interest, carrier class fix, next port, Pago Pago window).
+  Stage A: keep the R rules, fed from the new downloads. Stage B: move one rule at a time to SQL and
+  compare key by key with the R result (e.g. next port per encounter side from `encounter_links` vs
+  the one R finds in `encounter_vessel_trips.csv`, for every encounter). A rule with an unexplained
+  difference stays in R, passed as one combined literal instead of five.
+- **Floating point.** Every SQL output ends with `ORDER BY` (fixed row order). Characters and integers
+  must match exactly, numbers within 1e-9; the rendered book text (numbers as printed) and the table
+  CSVs exactly. Figures by checksum; if a PNG differs, the plotted data (`ggplot_build`) is compared to
+  tell a real change from rendering noise.
+- **End of the period.** The data stop in September 2026 and GFW history has not changed, but trips and
+  encounter-vessel trips overlapping the period may end later, and a vessel's last voyage is left out
+  while still open: a 2026 trip still at sea when our tables were built (trips 2026-11-26) can be
+  complete now. No rerun of the current SQL: a difference is only accepted as this if it is limited to
+  such late-2026 trips, listed separately.
+- **Cost.** `positions` = one scan of `pihcmnm_ais_messages` (about 134 GB) plus about the same in
+  storage. Every query is dry-run first; above 10 GB needs approval. The expensive builds rebuild only on
+  purpose (`tar_cue(mode = "never")` or a manual trigger), so a code edit cannot start a 134 GB scan.
+
+## 5. Cost
+
+Every query is dry-run first and its estimate reported (anything above 10 GB needs approval). Expected:
+one full scan of `pihcmnm_ais_messages` for `positions` (about 134 GB), then small scans of the
+clustered `positions` table, instead of 13 separate scans of the positions table today (several of them tens of GB;
+the current estimates are measured by dry run in step 2, not guessed here). A
+before/after table of dry-run estimates per query goes into this note during the build.
+
+## 6. Steps
+
+1. Agree on this plan (table list, download list, test method).
+2. Write the layer 1 SQL (`trips`, `positions`), dry-run, build under `v2_`, compare with the current
+   core tables.
+3. Write the layer 2 SQL and the downloads, one group at a time (effort, trips, monuments, transits,
+   encounters), each compared before moving on.
+4. Adapt the readers in pipelines 02 and 03 to the new files (v2 switch), run both, compare all targets
+   and files.
+5. Switch, clean up, update `data/README.md`.
+
+## 7. Progress log
+
+2026-12-15 (pipeline `_targets_01_data_pull_v2.R`, BigQuery dataset `emlab-gcp.pihc_mnm_v2`, downloads in `data/v2/`):
+
+- **Layer 1 built.**
+  - `v2_fleet_years`: 32,876 vessel-years, 49.2 GB.
+  - `v2_trips_base` (FROZEN, see below).
+  - `v2_positions`:
+    - 950,880,622 rows, the same as the source; 86.6 GB storage; 69.7 GB to build.
+    - Slimmed after a first wide version (268 GB). Text trip ids are now INT64 keys `FARM_FINGERPRINT(trip_id)`, unique over the trips.
+    - `seg_id`, vessel class, engine power and Honolulu date are dropped. Class and power come from `v2_fleet_years`.
+- **No duplicate positions.** No two positions share `ssvid` and `timestamp` (all 950,880,622 checked), so the one-row-per-key steps of the current trip queries do nothing.
+- **GFW data changed.** `voyages_c3` and `vessel_info` were reprocessed after our tables were built.
+  - Trips rebuilt from today's voyages add 153, drop 16 (48 of the added end before 2026-11-26, some from 2015) and change 170.
+  - Every difference was explained by those changes (zero unexplained).
+  - Decision: v2 uses the frozen voyage records of `pihcmnm_trips` (`sql/v2/v2_trips_base_frozen.sql`) for the validation. `sql/v2/v2_trips_base.sql` is kept for a refresh.
+- **Checks, all identical** (rows only in one: 0; numbers within 1e-9):
+  - effort downloads:
+    - `effort_by_area_us.csv`: 84,454 rows;
+    - `effort_grid_us.csv.gz`: 745,578 rows;
+    - `effort_grid_1deg_year_fleets.csv.gz`: 94,922 rows.
+  - `v2_trips` = `pihcmnm_trips` and `v2_trip_effort_by_area` = `pihcmnm_trip_effort_by_area` (0 / 0 / 0).
+- **Cost notes** (billed, from `region-us.INFORMATION_SCHEMA.JOBS_BY_USER`):
+  - **Clustering did not prune at first.** With daily partitions (about 230,000 rows, one storage block each), clustering by flag could not skip anything. US-only queries were billed the full read: effort by area 51 GB, US grid 38 GB, monument fishing 36 GB.
+  - Fix: `v2_positions` rebuilt with yearly partitions (`TIMESTAMP_TRUNC(timestamp, YEAR)`, about 7 GB each) clustered by flag, ssvid.
+  - The billed GB of every v2 job are now printed to the log (`run_v2_query_and_save_table()`, `v2_download_query_to_csv()`).
+  - **An edit to a shared helper function rebuilt `v2_fleet_years`** (49 GB) and `v2_trips_base`. Validated tables and downloads now have `cue = tar_cue(mode = "never")`; rebuild them only on purpose with `tar_invalidate()`.
+  - All-flag queries over `v2_positions` cost about 50-53 GB each.
+  - Billed for v2 on 2026-12-15: about 810 GB before the yearly rebuild.
+- **Trip downloads: 7 became 2.**
+  - `trips.csv.gz`: US vessels plus the Pago Pago trips, with both port versions and the previous / next trip.
+  - `trip_effort_by_area.csv.gz`: the trip effort rows of those trips.
+  - Both cost 0.2 GB.
+  - `v2_write_trip_files()` (r/functions_v2.R) rebuilds the 7 current files from them. All identical (0 / 0 / 0, max difference 6e-15):
+    - q2 Pago Pago trips and effort;
+    - q3 US purse seine trips and effort;
+    - US longline trips by port pair;
+    - Hawaiʻi longline trip effort;
+    - public comment Hawaiʻi trips.
+- **Monuments.**
+  - `v2_monument_fishing` is a BigQuery table; `monument_fishing_us.csv` reads it.
+  - The closed-area pings and the public comment monument trips read it directly (no R-built literals).
+  - Checks:
+    - `monument_fishing_us.csv`: 99 rows, identical except shipname / callsign / imo. GFW's `product_vessel_info_summary` has ties (2-4 vessel_ids with equal positions) for 12 vessel-years, which the current query resolves at random; v2 breaks ties by vessel_id.
+    - `monument_fishing_trips.csv`: 191 rows, identical.
+  - Billed after the yearly rebuild: monument fishing 11.3 GB (was 36.5); public comment trips 3.9-4.2 GB.
+  - Dry runs fell to the pruned size once BigQuery updated the clustering metadata of the new table.
+- **Next:**
+  - closed-area pings check, then transits;
+  - the unit grids, NZ and band daily;
+  - encounters (frozen encounter-vessel trips) and carrier fishing;
+  - identities.
