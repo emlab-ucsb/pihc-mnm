@@ -22,16 +22,20 @@ library(tarchetypes)
 tar_source(c("r/functions.R", "r/functions_gfwr.R", "r/functions_figures_q1.R", "r/functions_figures_gg.R",
              "r/functions_report.R", "r/functions_q2.R", "r/functions_q2_encounters.R", "r/functions_q3.R"))
 
-project_directory <- file.path(
-  get_data_directory_base(),
-  "projects/current-projects/pihc-mnm"
-)
+# Project folder: PIHC_PROJ_DIR when set (a local folder, e.g. when Nextcloud is not reachable), otherwise Nextcloud
+project_directory <- Sys.getenv("PIHC_PROJ_DIR", file.path(get_data_directory_base(), "projects/current-projects/pihc-mnm"))
+# Offline mode (PIHC_OFFLINE=1): no BigQuery and no Nextcloud. The BigQuery downloads reuse the CSVs already in
+# data_out_dir (the queries are not run), and the benchmark against the preliminary analysis (pipeline 00 store on
+# Nextcloud) is skipped. Build with an explicit store, e.g. PIHC_PROJ_DIR=~/pihc-mnm-local
+offline <- identical(Sys.getenv("PIHC_OFFLINE"), "1")
 
-tar_config_set(
-  project = "02_report",
-  script = "_targets_02_report.R",
-  store = file.path(project_directory, "data/_targets/02_report")
-)
+if (!nzchar(Sys.getenv("PIHC_PROJ_DIR"))) {
+  tar_config_set(
+    project = "02_report",
+    script = "_targets_02_report.R",
+    store = file.path(project_directory, "data/_targets/02_report")
+  )
+}
 
 tar_option_set(
   packages = c("dplyr", "sf", "readr", "bigrquery", "ggplot2", "patchwork", "knitr"),
@@ -561,7 +565,7 @@ list(
   tar_target(name = q3_fig_ports_year, fig_q3_ports_year(q3_arrivals, file.path(report_fig_dir, "q3.1_us_ps_ports_year.png")), format = "file"),
   tar_target(name = q3_fig_prearrival_ports,
              fig_q3_prearrival_ports(q3_pre, q3_arrivals, file.path(report_fig_dir, "q3.2_us_ps_prearrival_ports.png")), format = "file"),
-  tar_target(name = q3_tab_ports, tab_q3_ports(q3_arrivals, q3_pre, file.path(report_fig_dir, "q3.3_us_ps_ports.csv")), format = "file"),
+  tar_target(name = q3_tab_ports, tab_q3_ports(q3_arrivals, q3_pre, file.path(report_fig_dir, "q3.3_us_ps_ports.csv"), min_arrivals = 1), format = "file"),
   tar_target(name = q3_enc, q3_us_ps_enc(enc)),
   tar_target(name = q3_enc_fleet_trips, prep_q3_enc_fleet_trips(q3_enc, enc_trips)),
   # Fishing of the US purse seiners on the trips where they met a carrier, before / after their last encounter
@@ -581,6 +585,25 @@ list(
     format = "file"
   ),
   tar_target(name = q3_enc_fleet_effort, prep_carrier_pp_fleet_effort(q3_enc_fleet_effort_csv, q3_enc_fleet_trips)),
+  # Fishing hours per hour on the same trips, whole trip (to split the fishing between the carriers met and the purse
+  # seiner's own arrival port)
+  tar_file_read(
+    name = q3_carrier_fleet_hourly_csv,
+    command = "sql/q3_carrier_fleet_fishing_hourly.sql",
+    read = download_bq_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, ais_messages_table = "pihcmnm_ais_messages",
+                   trips_array = trips_array_sql(q3_enc_fleet_trips), ssvid_list = ssvid_array_sql(q3_enc_fleet_trips$ssvid),
+                   time_filter = trips_time_filter_sql(q3_enc_fleet_trips), fishing_score_threshold = fishing_score_threshold),
+      path = file.path(data_out_dir, "q3_us_ps_carrier_fleet_fishing_hourly.csv"),
+      billing_project = billing_project
+    ),
+    format = "file"
+  ),
+  tar_target(name = q3_carrier_fleet_split, q3_carrier_split(q3_carrier_fleet_hourly_csv, q3_enc)),
+  tar_target(name = q3_hours_route, q3_hours_by_route(q3_pre, q3_carrier_fleet_split)),
+  tar_target(name = q3_fig_hours_route, fig_q3_hours_route(q3_hours_route, q3_arrivals, file.path(report_fig_dir, "q3.6_us_ps_hours_by_route.png")),
+             format = "file"),
   tar_target(name = q3_fig_enc_map, fig_q3_us_ps_enc_map(q3_enc, areas_all, wcpfc_sf, high_seas_sf, land,
                                                          file.path(report_fig_dir, "q3.4_us_ps_carrier_encounters_map.png"),
                                                          effort = q3_enc_fleet_effort), format = "file"),
@@ -607,14 +630,15 @@ list(
   # Preliminary objects for the benchmark (pipeline 00 store, read-only; tracked as files) ----
   tar_target(
     name = prelim_object_files,
-    file.path(prelim_store, "objects", c("q1_data", "hours_wcpfc", "vessels", "reopening_check", "hours_hi_pmnm")),
-    format = "file"
+    if (offline) character(0) else file.path(prelim_store, "objects", c("q1_data", "hours_wcpfc", "vessels", "reopening_check", "hours_hi_pmnm")),
+    format = if (offline) "rds" else "file"
   ),
-  tar_target(name = prelim, stats::setNames(lapply(prelim_object_files, readRDS), basename(prelim_object_files))),
+  tar_target(name = prelim, if (length(prelim_object_files) == 0) NULL else
+    stats::setNames(lapply(prelim_object_files, readRDS), basename(prelim_object_files))),
 
   # Facts quoted in the report, computed the same way for both analyses ----
   tar_target(name = facts_bq, compute_report_facts(q1_data, hours_wcpfc, vessels, reopening_check, hours_pm, band_trips)),
-  tar_target(name = facts_prelim, compute_report_facts(prelim$q1_data, prelim$hours_wcpfc, prelim$vessels,
+  tar_target(name = facts_prelim, if (is.null(prelim)) NULL else compute_report_facts(prelim$q1_data, prelim$hours_wcpfc, prelim$vessels,
                                                        prelim$reopening_check, prelim$hours_hi_pmnm, prelim_band_trips)),
 
   # Figures (same functions and file names as the preliminary slides) -> figures/preliminary_analysis/bq/ ----
@@ -757,7 +781,7 @@ list(
   # Tables for the report ----
   tar_target(name = unit_tables, build_unit_tables(monument_fishing, transits, unit_areas)),
   tar_target(name = monument_fishing_table, report_fishing_table_all(monument_fishing, unit_areas)),
-  tar_target(name = benchmark_table, facts_table(facts_prelim, facts_bq, report_fact_labels())),
+  tar_target(name = benchmark_table, if (is.null(facts_prelim)) NULL else facts_table(facts_prelim, facts_bq, report_fact_labels())),
   tar_target(name = coverage_table, report_coverage_table(effort_by_area_us)),
   tar_target(name = areas_table, report_areas_table(areas_all)),
 

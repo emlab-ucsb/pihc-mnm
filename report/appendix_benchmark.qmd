@@ -37,7 +37,8 @@ GFW's pipeline 5 fishing model. The BigQuery analysis reproduces the preliminary
 ```{r}
 #| label: tbl-benchmark-all
 #| tbl-cap: "All numbers quoted in the preliminary slides, computed with the same code from the preliminary analysis (GFW public API) and from the BigQuery data. Shares in % are of US fishing hours (both gears) in the WCPFC Convention Area. Vessels are distinct vessels with fishing hours: GFW vessel_ids in the preliminary analysis, MMSIs here."
-knitr::kable(format_facts_table(benchmark_table), align = c("l", "r", "r", "r"), row.names = FALSE)
+if (is.null(benchmark_table)) cat("Benchmark table not built (offline build without the preliminary analysis store).") else
+  knitr::kable(format_facts_table(benchmark_table), align = c("l", "r", "r", "r"), row.names = FALSE)
 ```
 
 ## Pipelines and data

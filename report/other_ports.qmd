@@ -5,8 +5,14 @@
 #| include: false
 source(here::here("report", "_common.R"))
 targets::tar_load(c("q3_fig_ports_year", "q3_fig_prearrival_ports", "q3_tab_ports",
-                    "q3_fig_enc_map", "q3_tab_enc"),
+                    "q3_fig_enc_map", "q3_tab_enc", "q3_fig_hours_route"),
                   store = report_store)
+# ports grouped as "Other ports" in the figures: all but the 7 with most arrivals (as in q3_port_levels())
+q3_other_ports <- readr::read_csv(q3_tab_ports, show_col_types = FALSE)$Port[-(1:7)]
+q3_other_ports_txt <- paste0(tools::toTitleCase(tolower(sub(" ANCHORAGE.*$| \\(.*$", "", q3_other_ports))), " ",
+                             sub("^.*(\\([A-Z]+\\))$", "\\1", q3_other_ports))
+q3_other_ports_txt <- sprintf("Other ports (%d): %s", length(q3_other_ports),
+                              paste(paste(head(q3_other_ports_txt, -1), collapse = ", "), "and", tail(q3_other_ports_txt, 1)))
 ```
 
 @sec-pago-pago looked at the vessels arriving at Pago Pago. This section looks at the other side of the same
@@ -43,13 +49,13 @@ where it fishes.
 
 ```{r}
 #| label: fig-q3-ports-year
-#| fig-cap: "Arrivals of US purse seiners after a fishing trip per year, by port, January 2015 - September 2026. Trips with apparent fishing inside the WCPFC Convention Area. Labels: vessels arriving per year. 2015 has incomplete AIS coverage."
+#| fig-cap: !expr 'paste0("Arrivals of US purse seiners after a fishing trip per year, by port, January 2015 - September 2026. Trips with apparent fishing inside the WCPFC Convention Area. Labels: vessels arriving per year. 2015 has incomplete AIS coverage. ", q3_other_ports_txt, " (@tbl-q3-ports).")'
 fig(q3_fig_ports_year)
 ```
 
 ```{r}
 #| label: tbl-q3-ports
-#| tbl-cap: "Ports where US purse seiners arrived after a fishing trip, January 2015 - September 2026 (ports with 5 or more arrivals): arrivals, vessels, years with arrivals, apparent fishing hours on the trips before arriving (inside the WCPFC Convention Area) and where those hours were (US EEZs, monuments included, other EEZs and the high seas)."
+#| tbl-cap: "Ports where US purse seiners arrived after a fishing trip, January 2015 - September 2026 (all ports): arrivals, vessels, years with arrivals, apparent fishing hours on the trips before arriving (inside the WCPFC Convention Area) and where those hours were (US EEZs, monuments included, other EEZs and the high seas)."
 tb <- readr::read_csv(q3_tab_ports, show_col_types = FALSE) |>
   dplyr::mutate(`Fishing hours before arriving` = scales::comma(`Fishing hours before arriving`))
 knitr::kable(tb, row.names = FALSE)
@@ -73,7 +79,7 @@ hours on trips to other ports.
 
 ```{r}
 #| label: fig-q3-prearrival
-#| fig-cap: "Where the US purse seiners fished before arriving at each port: share of the apparent fishing hours inside the WCPFC Convention Area on the trips ending at each port, January 2015 - September 2026, and total hours. Monument areas are counted in their EEZ (Rose Atoll in the American Samoa EEZ, PIHMNM in the other US EEZs)."
+#| fig-cap: !expr 'paste0("Where the US purse seiners fished before arriving at each port: share of the apparent fishing hours inside the WCPFC Convention Area on the trips ending at each port, January 2015 - September 2026, and total hours. Monument areas are counted in their EEZ (Rose Atoll in the American Samoa EEZ, PIHMNM in the other US EEZs). ", q3_other_ports_txt, " (@tbl-q3-ports).")'
 fig(q3_fig_prearrival_ports)
 ```
 
@@ -123,6 +129,19 @@ tb <- readr::read_csv(q3_tab_enc, show_col_types = FALSE, col_types = readr::col
 knitr::kable(tb, row.names = FALSE)
 ```
 
+Following the catch rather than the vessel changes little overall (@fig-q3-hours-route). If all the fishing
+before each encounter had gone onto the carrier, about 4,980 of the 225,657 fishing hours (2%) would have
+arrived with a carrier instead of with the purse seiner: about 2,320 hours at Bangkok and 440 at Songkhla
+(Thailand), 1,510 at Majuro, 490 at Pohnpei and 220 at Funafuti. Most of it was in 2020 (2,700 hours). None of it
+went to Pago Pago. This is an upper bound, since an encounter does not confirm a transshipment and part of the catch
+may have stayed on board.
+
+```{r}
+#| label: fig-q3-hours-route
+#| fig-cap: "Fishing hours of the US purse seiners inside the WCPFC Convention Area per year, by the port where they could have arrived. Top: with the purse seiners (the trip's arrival port). Bottom: with a carrier met at sea, on the trips with an encounter: the fishing before an encounter is counted at that carrier's next port, in the year of the carrier's arrival (fishing between two encounters goes to the carrier of the later one), and only the fishing after the last encounter stays with the purse seiner. The bottom panel is an upper bound. Separate y axes."
+fig(q3_fig_hours_route)
+```
+
 ::: {.callout-note title="To discuss: question 3"}
 - **Fleet:** US-flagged tuna purse seiners only, as in the SOW. The same figures can be made for the US longliners
   (their arrivals are mostly at Honolulu and Pago Pago, so we left them out).
@@ -132,6 +151,9 @@ knitr::kable(tb, row.names = FALSE)
 - **References:** the WCPFC rule that purse seiners transship in port, and the COVID-19 measures that moved
   transshipment out of port in 2020-2021, need a reference before the text says why the 2020-2021 encounters took
   place off Pohnpei and Funafuti.
+- **Fishing hours via carriers (@fig-q3-hours-route):** they include the hours scored as fishing in the cells of the
+  encounters off Pohnpei and Funafuti (about 920 hours, mostly time spent waiting or alongside the carrier), which the
+  map leaves out. Drop them here too?
 - **Port distance:** "off Pohnpei / Funafuti" means within 100 km of the port. The encounters were 20 to 80 km out.
 - **Fishing at the encounter spots:** 923 hours scored as fishing in the cells of the encounters off Pohnpei and
   Funafuti are left out of the map as likely waiting or transshipment time. The Pago Pago carrier map

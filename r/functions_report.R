@@ -31,12 +31,19 @@ report_extents_sql <- function(ext = gg_unit_ext, pad = 0.2) {
 # Last-modified time of a BigQuery table (free metadata call). Downloads depend on it, so they run
 # again when pipeline 01 rebuilds the table.
 bq_table_modified <- function(bq_project, bq_dataset, table) {
+  if (identical(Sys.getenv("PIHC_OFFLINE"), "1")) return("offline")
   bigrquery::bq_table_meta(bigrquery::bq_table(bq_project, bq_dataset, table))$lastModifiedTime
 }
 
 # Runs `sql` (its dry-run estimate is logged first) and writes the result to a CSV, gzipped when the
 # path ends in .gz. Returns the path (for format = "file" targets).
 download_bq_query_to_csv <- function(sql, path, billing_project) {
+  # offline mode (PIHC_OFFLINE=1): reuse the CSV already downloaded, without querying BigQuery
+  if (identical(Sys.getenv("PIHC_OFFLINE"), "1")) {
+    if (!file.exists(path)) stop("Offline mode: ", path, " is missing (it needs a BigQuery download)")
+    message("Offline mode: reusing ", path)
+    return(path)
+  }
   bq_dry_run_check(sql, billing_project, max_gb = Inf)
   tb <- bigrquery::bq_project_query(billing_project, sql)
   d <- bigrquery::bq_table_download(tb, n_max = Inf, bigint = "numeric", quiet = TRUE)

@@ -2,8 +2,13 @@
 # targets::tar_load(), so tar_quarto() sees the dependencies).
 # Report helpers (format_facts_table() and others): the chapters run in Quarto's own R process
 source(here::here("r", "functions_report.R"))
-report_store <- targets::tar_config_get("store", project = "02_report",
-                                        config = here::here("_targets.yaml"))
+# Store of pipeline 02: under PIHC_PROJ_DIR when set (e.g. a local copy of the Nextcloud folder), otherwise the
+# path in _targets.yaml (the Nextcloud mount on sequoia)
+report_store <- if (nzchar(Sys.getenv("PIHC_PROJ_DIR"))) {
+  file.path(Sys.getenv("PIHC_PROJ_DIR"), "data", "_targets", "02_report")
+} else {
+  targets::tar_config_get("store", project = "02_report", config = here::here("_targets.yaml"))
+}
 hh <- function(x) {
   if (is.null(x) || length(x) == 0 || is.na(x)) return("n/a")
   if (abs(x) > 0 && abs(x) < 10) formatC(x, format = "f", digits = 1) else format(round(x), big.mark = ",")
