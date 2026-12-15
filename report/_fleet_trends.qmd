@@ -11,7 +11,7 @@ f <- facts_bq
 US-flagged fishing activity in the WCPFC Convention Area has declined over the last decade, both in terms of
 fleet size (@fig-fleet-vessels) and apparent fishing effort (@fig-fleet-effort). The number of US drifting
 longliners with apparent fishing peaked at 161 in 2019 and fell to 138 in 2025 (@fig-fleet-vessels), and the
-fishing effort in their fishing grounds fell even more, from a peak of about 315,000 hours in 2019 to 173,000
+fishing effort in their fishing grounds fell even more significantly, from a peak of about 315,000 hours in 2019 to 173,000
 hours in 2025 (@fig-fleet-effort), a decline of 45%. The US tuna purse seine fleet declined much more sharply.
 The number of active purse seine vessels fell from 28 in 2017 to 8 in 2025 and 3 in the first nine months of
 2026. Their apparent fishing effort fell from a peak of about 38,000 hours in 2018 to about 2,000 hours a year
@@ -29,13 +29,13 @@ seiners fished along the equator, `r pc(f$ps_other_pct, 0)` of their hours in ot
 fig("figures/public_comment/fig13_fleet_vessels.png")
 ```
 
-To see whether foreign-flagged fleets took up the grounds the US-flagged fleets left, we compared US and
-non-US fishing within the "US fishing grounds", defined for each gear as the 1° cells where the US fleet fished
+To see whether other foreign-flagged fleets took up the grounds the US-flagged fleets left, we compared US and
+non-US fishing within the ‘US fishing grounds’, defined for each gear as the 1º cells where the US fleet fished
 at least 10 hours a year on average in either of the periods 2016-2020 or 2021-2025. These grounds (575 cells
 for longline and 704 for purse seine) hold over 99% of the US longline and 94% of the US purse seine fishing
 hours. US longliners are the main fleet in their own grounds, with 55 to 68% of all longline fishing hours each
-year (@fig-fleet-effort). Non-US longline effort in these areas did not increase as US effort fell, but
-declined by a similar amount. Between 2019, when US longline effort peaked, and 2025, non-US longline effort
+year (@fig-fleet-effort). Non-US longline effort in these areas did not increase as US effort fell, but it
+also declined by a similar amount. Between 2019, when US longline effort peaked, and 2025, non-US longline effort
 fell by 42%, from about 149,000 to 87,000 apparent fishing hours, while US effort fell by 45%. US purse
 seiners, in contrast, were always a minor part of the fishing in their grounds, at about 7 to 15% of the
 apparent fishing hours until 2023, falling to 3% in 2024 and 2025 as the US fleet nearly disappeared. Non-US
@@ -45,18 +45,18 @@ fleet.
 
 ```{r}
 #| label: fig-fleet-effort
-#| fig-cap: "Apparent fishing hours per year by US and non-US fleets in the US fishing grounds, for each gear. Numbers above the coloured bars are the US share of all apparent fishing hours in the grounds that year. 2015 has incomplete AIS coverage."
+#| fig-cap: "Apparent fishing hours per year by US and non-US fleets in the US fishing grounds, for each gear. Numbers above the colored bars represent the US share of all apparent fishing hours in the grounds that year. 2015 has incomplete AIS coverage."
 fig("figures/public_comment/fig14_fleet_effort.png")
 ```
 
 Comparing 2016-2020 with 2021-2025 by area shows how the US fleets changed within their grounds
 (@fig-grounds-ll, @fig-grounds-ps). US longliners fished less across more than half of their grounds, and in
 most of those areas non-US longliners also fished less or hardly fished at all. US longliners also increased
-their effort in some areas, mainly in waters south and south-west of Hawaiʻi, where non-US longline fishing
+part of their effort in some areas, mainly to waters south and south-west of Hawaiʻi, where non-US longline fishing
 fell, and south of Johnston Atoll, where non-US longliners increased their fishing. Areas where US effort fell
 while non-US effort rose (dark blue cells in @fig-grounds-change) are few and small, mostly north and
 north-east of Hawaiʻi, and accounted for only about 4% of the US longline fishing in 2016-2020. US purse
-seiners fished less across almost all of their grounds, nearly always where non-US purse seine fishing also
+seiners fished less across almost all of their grounds, nearly always where non-US purse seiners fishing also
 declined. The few areas where non-US effort rose while US effort fell had accounted for only about 2% of US
 purse seine fishing in 2016-2020, and lie mostly at the eastern edge of the grounds, near Jarvis and Kingman
 and Palmyra. In nearby areas of that same edge, both fleets also increased their fishing.
@@ -64,23 +64,23 @@ and Palmyra. In nearby areas of that same edge, both fleets also increased their
 Overall, the decline of the US fleets does not appear to come from foreign fleets moving into their grounds,
 but from the US fleets fishing less within them, with US longliners also moving part of their fishing to other
 areas. Note that this analysis covers only the WCPFC Convention Area. It does not include fishing east of
-150°W, so any shift of US effort to those waters would not be captured here.
+150°W and north of 4°S (outside the Convention Area), so any shift of US effort to those waters would not be captured here.
 
 ```{r}
 #| label: fig-grounds-ll
-#| fig-cap: "US and foreign drifting longline fishing grounds in 2016-2020 and 2021-2025 within the WCPFC Convention Area. Apparent fishing hours per year in 1° cells, and the change between the two periods."
+#| fig-cap: "US and foreign drifting longliners fishing grounds in 2016-2020 and 2021-2025 within the WCPFC area. The maps show apparent fishing hours per year in 1° cells, and the change between the two periods."
 fig("figures/public_comment/fig15a_longline_period_maps.png")
 ```
 
 ```{r}
 #| label: fig-grounds-ps
-#| fig-cap: "US and foreign tuna purse seine fishing grounds in 2016-2020 and 2021-2025 within the WCPFC Convention Area. Apparent fishing hours per year in 1° cells, and the change between the two periods."
+#| fig-cap: "US and foreign purse seiners fishing grounds in 2016-2020 and 2021-2025 within the WCPFC area. The maps show apparent fishing hours per year in 1° cells, and the change between the two periods."
 fig("figures/public_comment/fig15b_purse_seine_period_maps.png")
 ```
 
 ```{r}
 #| label: fig-grounds-change
-#| fig-cap: "Change in US and non-US fishing in the US fishing grounds. Each 1° cell where the US fleet of each gear fished at least 10 hours a year in 2016-2020 or 2021-2025, coloured by the change in US and non-US fishing hours per year between the two periods. Dark blue: US effort fell while non-US effort rose."
+#| fig-cap: "Change in US and non-US fishing in the US fishing grounds. Data represented for each one-degree cell where the US fleet of each gear fished at least 10 hours a year in 2016-2020 or 2021-2025, coloured by the change in US and non-US fishing hours per year between the two periods. Dark blue: US effort fell while non-US effort rose."
 fig("figures/public_comment/fig15_grounds_change_maps.png")
 ```
 
