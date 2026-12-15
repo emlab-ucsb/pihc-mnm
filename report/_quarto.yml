@@ -23,6 +23,7 @@ book:
   appendices:
     - appendix_units.qmd
     - appendix_reopening.qmd
+    - appendix_pmnm.qmd
     - appendix_monuments.qmd
     - appendix_fleets.qmd
     - appendix_pago_pago.qmd

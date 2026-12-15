@@ -1661,3 +1661,134 @@ fig_bq_reopening_map <- function(bins, areas_all, wcpfc, high_seas, land, path) 
                    panel.grid = ggplot2::element_blank(), legend.position = "bottom", legend.box = "horizontal")
   gg_save(p, path, 12, 8.2, dpi = 200)
 }
+
+# ---- Papahānaumokuākea and the Hawaiʻi longline fleet (report 1.3, SOW question 4) --------
+
+# The Hawaiʻi longline fleet, as a proxy for the Hawaii Longline Association, defined by its trips: the fishing of US
+# drifting longliners on trips that start and end at a Hawaiʻi port (anchorages in the main Hawaiian Islands: Honolulu,
+# Barbers Point, Hilo, Kahului, Lahaina, ...), January 2015 - September 2026.
+# te: fishing hours by trip and area of the Hawaiʻi trips, with each trip's duration and distance
+# (sql/report_hi_ll_trip_effort_us.sql); ports: all US longline trips by vessel and port pair
+# (sql/report_ll_trip_ports_us.sql). Periods and years are those of the trip's departure.
+# Returns:
+# - zones: fishing hours and vessels by zone and period (before the expansion, trips leaving Jan 2015 - Aug 2016;
+#   after, Sep 2016 - Sep 2026), with shares of the fleet's hours and vessels. The Hawaiʻi EEZ is given without the
+#   monument and the rings.
+# - years: per year, the fleet's hours and vessels, those inside the monument (2006 monument and 2016 expansion) and
+#   inside or within 50 km of it.
+# - trips: per year of departure, Hawaiʻi trips with fishing, their median duration (days) and distance (km), and the
+#   trips with fishing in the 2016 expansion.
+build_pmnm_fleet <- function(te, ports) {
+  x <- dplyr::mutate(te, period = ifelse(departure_time < as.POSIXct("2016-09-01", tz = "UTC"), "before", "after"),
+                     year = as.integer(format(departure_time, "%Y"))) |>
+    dplyr::filter(year >= 2015)
+  mon <- c("PMNM-PM-core", "PMNM-PM-expansion"); rings <- paste0("PMNM-PM-buf", c(10, 25, 50))
+  region <- x$layer == "region"
+  # hours per vessel in a zone, optionally minus its hours in other zones (Hawaiʻi EEZ without the monument and rings)
+  zone <- function(label, ids, minus = NULL) {
+    v <- dplyr::summarise(dplyr::filter(x, area_id %in% ids), h = sum(fishing_hours), .by = c(period, ssvid))
+    if (!is.null(minus)) v <- dplyr::left_join(v, dplyr::summarise(dplyr::filter(x, area_id %in% minus), m = sum(fishing_hours),
+                                                                     .by = c(period, ssvid)), by = c("period", "ssvid")) |>
+      dplyr::mutate(h = h - dplyr::coalesce(m, 0))
+    dplyr::summarise(dplyr::filter(v, h > 1e-6), hours = sum(h), vessels = dplyr::n_distinct(ssvid), .by = period) |>
+      dplyr::mutate(zone = label)
+  }
+  zones <- dplyr::bind_rows(
+    zone("Papahānaumokuākea (2006 monument and 2016 expansion)", mon),
+    zone("0-10 km ring", rings[1]), zone("10-25 km ring", rings[2]), zone("25-50 km ring", rings[3]),
+    zone("Inside or within 50 km of the monument", c(mon, rings)),
+    zone("Rest of the Hawaiʻi EEZ", "EEZ-HI", c(mon, rings)),
+    zone("High seas", "REGION-HS"), zone("Other EEZs", "REGION-OTHER"),
+    zone("WCPFC Convention Area", c("REGION-US", "REGION-HS", "REGION-OTHER")))
+  tot <- dplyr::filter(zones, zone == "WCPFC Convention Area") |> dplyr::select(period, th = hours, tv = vessels)
+  zones <- dplyr::left_join(zones, tot, by = "period") |>
+    dplyr::mutate(pct_hours = 100 * hours / th, pct_vessels = 100 * vessels / tv) |> dplyr::select(-th, -tv)
+  years <- dplyr::summarise(x,
+    fleet_hours = sum(fishing_hours[layer == "region"]), fleet_vessels = dplyr::n_distinct(ssvid[layer == "region"]),
+    in_hours = sum(fishing_hours[area_id %in% mon]), in_vessels = dplyr::n_distinct(ssvid[area_id %in% mon]),
+    near_hours = sum(fishing_hours[area_id %in% c(mon, rings)]),
+    near_vessels = dplyr::n_distinct(ssvid[area_id %in% c(mon, rings)]), .by = year) |>
+    dplyr::arrange(year)
+  # one row per trip (every trip here has fishing: rows are kept only with fishing hours)
+  tr <- dplyr::summarise(x, year = dplyr::first(year), ssvid = dplyr::first(ssvid), duration_hours = dplyr::first(duration_hours),
+                         distance_km = dplyr::first(distance_km), in_expansion = any(area_id == "PMNM-PM-expansion"),
+                         .by = trip_id) |>
+    dplyr::summarise(trips = dplyr::n(), vessels = dplyr::n_distinct(ssvid), median_days = stats::median(duration_hours) / 24,
+                     median_km = stats::median(distance_km, na.rm = TRUE), trips_in_expansion = sum(in_expansion), .by = year) |>
+    dplyr::arrange(year)
+  ports$fishing_hours[is.na(ports$fishing_hours)] <- 0
+  hi <- ports$departure_hawaii %in% TRUE & ports$arrival_hawaii %in% TRUE
+  list(zones = zones, years = years, trips = tr, n_fleet = dplyr::n_distinct(x$ssvid[region]),
+       fleet_share_ll_hours = 100 * sum(ports$fishing_hours[hi]) / sum(ports$fishing_hours))
+}
+
+# The Hawaiʻi longline fleet and its ports (appendix of report 1.3), from all US longline trips by vessel and port
+# pair (sql/report_ll_trip_ports_us.sql). Only trips with apparent fishing (inside the WCPFC Convention Area) count.
+# Hawaiʻi trips start and end at a Hawaiʻi port. Returns the vessels with at least one Hawaiʻi trip (the fleet), the
+# share of their trips and fishing hours on Hawaiʻi trips (pooled and per vessel), their other trips, and the US
+# longliners with no Hawaiʻi trip.
+build_hawaii_fleet <- function(ports) {
+  d <- dplyr::mutate(ports, fishing_hours = dplyr::coalesce(fishing_hours, 0), trips = trips_fishing,
+                     hi = departure_hawaii %in% TRUE & arrival_hawaii %in% TRUE,
+                     hi_end = departure_hawaii %in% TRUE | arrival_hawaii %in% TRUE,
+                     pago = departure_port %in% "PAGO PAGO HARBOR" | arrival_port %in% "PAGO PAGO HARBOR") |>
+    dplyr::filter(trips > 0)
+  v <- dplyr::summarise(d, hi_trips = sum(trips[hi]), n_trips = sum(trips), hi_hours = sum(fishing_hours[hi]),
+                        hours = sum(fishing_hours), pago_trips = sum(trips[pago]), .by = ssvid) |>
+    dplyr::mutate(hi_share = hi_trips / n_trips, hi_hours_share = hi_hours / hours)
+  h <- dplyr::filter(v, hi_trips > 0); o <- dplyr::filter(v, hi_trips == 0)
+  oh <- dplyr::filter(d, ssvid %in% h$ssvid, !hi)
+  mixed <- h$hi_share < 1
+  list(n_all = nrow(v), trips_all = sum(v$n_trips), hours_all = sum(v$hours),
+       n = nrow(h), trips = sum(h$n_trips), hi_trips = sum(h$hi_trips), hi_hours = sum(h$hi_hours), hours = sum(h$hours),
+       n_only_hi = sum(!mixed), mean_share_mixed = mean(h$hi_share[mixed]), mean_hours_share_mixed = mean(h$hi_hours_share[mixed]),
+       least = h[which.min(h$hi_share), c("hi_trips", "n_trips", "hi_share", "hi_hours_share")],
+       other_trips = sum(oh$trips), other_trips_hi_end = sum(oh$trips[oh$hi_end]), other_trips_pago = sum(oh$trips[oh$pago]),
+       n_other = nrow(o), n_other_pago_only = sum(o$pago_trips == o$n_trips), n_other_some_pago = sum(o$pago_trips > 0 & o$pago_trips < o$n_trips),
+       other_hours = sum(o$hours))
+}
+
+
+# Papahānaumokuākea in the format of the Johnston figure of the public comment (report 1.3): US longline apparent
+# fishing hours per month inside the 2016 expansion (top, one blue, shaded: before the proclamation of Aug 26, 2016),
+# and all US apparent fishing per day per 0.1 deg cell before the expansion (Jan 2015 - Aug 2016, left) and after it
+# (Sep 2016 - Sep 2026, right), one blue on a linear scale, with only the monument boundaries.
+# pm_hours: hours_pm (monthly hours by area); g: effort_grid_us
+fig_bq_pmnm_band <- function(pm_hours, g, areas_all, wcpfc, high_seas, land, path, cont_max = 0.1) {
+  code <- "PM"; crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
+  split <- as.Date("2016-09-01")
+  bins <- lapply(list(B = g$month < split, A = g$month >= split), function(k)
+    dplyr::summarise(dplyr::rename(g[k, ], lon = lon_bin, lat = lat_bin), h = sum(fishing_hours), .by = c(lon, lat)))
+  cl <- c("Jan 2015 - Aug 2016 (before the expansion)", "Sep 2016 - Sep 2026 (closed)")
+  cells <- dplyr::bind_rows(
+    dplyr::mutate(gg_per_day_cells(bins, "B", as.numeric(split - as.Date("2015-01-01")), code, crs), period = cl[1]),
+    dplyr::mutate(gg_per_day_cells(bins, "A", as.numeric(as.Date("2026-10-01") - split), code, crs), period = cl[2]))
+  cells$period <- factor(cells$period, levels = cl)
+  map <- gg_unit_map(cells, L, code, crs, facet = TRUE, line_nrow = 1, base = 15, box = "horizontal", mon_names = FALSE,
+                     fill_cap = cont_max, fill_mult = 1000, fill_title_position = "left", monuments_only = TRUE,
+                     fill_title = "US apparent fishing, hours per day per 0.1° cell, ×10⁻³") +
+    ggplot2::guides(colour = "none",
+                    fill = ggplot2::guide_colourbar(title.position = "left", title.vjust = 0.9, direction = "horizontal",
+                                                    barwidth = grid::unit(12, "lines"), barheight = grid::unit(0.8, "lines"),
+                                                    theme = ggplot2::theme(legend.frame = ggplot2::element_rect(colour = "black", linewidth = 0.4),
+                                                                           legend.ticks = ggplot2::element_line(colour = "black", linewidth = 0.4)))) +
+    ggplot2::theme(legend.location = "panel", legend.justification.bottom = "center",
+                   legend.title = ggplot2::element_text(size = 13, margin = ggplot2::margin(r = 10)),
+                   legend.text = ggplot2::element_text(size = 11, margin = ggplot2::margin(t = 6)))
+  m <- dplyr::filter(pm_hours, period_type == "year", area_id == "PMNM-PM-expansion") |>
+    dplyr::mutate(date = as.Date(paste0(time_range, "-01"))) |>
+    dplyr::summarise(hours = sum(fishing_hours), .by = date)
+  bars <- ggplot2::ggplot(m, ggplot2::aes(date + 14, hours)) +
+    ggplot2::annotate("rect", xmin = as.Date("2015-01-01"), xmax = split, ymin = -Inf, ymax = Inf, fill = gg_col$shade) +
+    ggplot2::geom_col(width = 26, fill = gg_blues[4]) +
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.1)), labels = scales::label_comma()) +
+    ggplot2::labs(x = NULL, y = "Apparent fishing hours", caption = gg_2015_note) + gg_theme(15) + gg_bars_theme() +
+    gg_month_axis() +
+    ggplot2::theme(axis.title.y = ggplot2::element_text(size = 11),
+                   plot.caption = ggplot2::element_text(size = 10, colour = gg_col$ink2, hjust = 0), plot.caption.position = "plot")
+  # size the figure so the two map panels span the same width as the monthly chart
+  e <- gg_ext(gg_unit_ext[[code]]$x, gg_unit_ext[[code]]$y, crs)
+  W <- 12; panel_w <- (W - 0.9) / 2; map_h <- panel_w / (diff(e$x) / diff(e$y)); bars_h <- 2.3
+  p <- patchwork::wrap_plots(bars, map, ncol = 1, heights = c(bars_h, map_h))
+  gg_save(p, path, W, bars_h + map_h + 3.1)
+}

@@ -1,0 +1,52 @@
+# Papahānaumokuākea and the Hawaiʻi longline fleet {#sec-app-pmnm-fleet}
+
+```{r}
+#| label: setup-app-pmnm-fleet
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(c("pmnm_fleet", "hawaii_fleet"), store = report_store)
+hf <- hawaii_fleet
+fmt <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+```
+
+## The Hawaiʻi longline fleet {#sec-app-hawaii-fleet}
+
+The Hawaiʻi longline fleet is defined by its trips from and back to Hawaiʻi. For context, from January 2015 to September 2026, `r nn(hf$n_all)` US drifting longliners made `r nn(hf$trips_all)` fishing trips (GFW voyages, port to port). Of these vessels, `r nn(hf$n)` made `r nn(hf$hi_trips)` trips that started and ended at a Hawaiʻi port (mostly Honolulu, but also Barbers Point on Oʻahu, Hilo, Kahului and Lahaina). While `r nn(hf$n_only_hi)` of them fished only on Hawaiʻi trips, we consider the remaining `r nn(hf$n - hf$n_only_hi)` to be Hawaiʻi-based as well, since on average their Hawaiʻi round trips were `r pc(100 * hf$mean_share_mixed, 0)` of their total trips and carried `r pc(100 * hf$mean_hours_share_mixed, 0)` of their total apparent fishing hours. Of these, the vessel least tied to Hawaiʻi still made `r pc(100 * hf$least$hi_share, 0)` of its trips from and to there. The apparent fishing of these `r nn(hf$n)` vessels on their Hawaiʻi trips, `r pc(pmnm_fleet$fleet_share_ll_hours, 0)` of all US longline fishing hours, is the fishing of the Hawaiʻi longline fleet analysed in @sec-pmnm. Less than 1% of their fishing hours occurred on the few trips that did not start and end in Hawaiʻi, and is not considered here.
+
+The `r nn(hf$n_other)` US longliners with no Hawaiʻi trips make up the rest of the US fleet, with `r pc(100 * hf$other_hours / hf$hours_all, 0)` of all US longline fishing hours. `r nn(hf$n_other_pago_only)` of these fished only from Pago Pago (the American Samoa fleet), and the other `r nn(hf$n_other - hf$n_other_pago_only)` fished mostly from ports in New Zealand, French Polynesia, Fiji or the US West Coast, some of them with occasional trips to or from Pago Pago.
+
+## Fishing near Papahānaumokuākea {#sec-app-pmnm-fleet-zones}
+
+The tables below give the fishing of the Hawaiʻi longline fleet (on its Hawaiʻi trips) by zone and per year of departure. Vessels are distinct MMSIs with apparent fishing in the zone or year. 2015 and 2016 have incomplete AIS coverage.
+
+```{r}
+#| label: tbl-app-pmnm-zones
+#| tbl-cap: "Apparent fishing hours and vessels of the Hawaiʻi longline fleet (Hawaiʻi trips) by zone, for the trips that left before the 2016 expansion (January 2015 - August 2016) and after it (September 2016 - September 2026), with their shares of the fleet's hours and vessels in the WCPFC Convention Area. The rings are outside the monument boundary, and the rest of the Hawaiʻi EEZ excludes the monument and the rings. Vessels do not add up across rows."
+x <- tidyr::pivot_wider(pmnm_fleet$zones, names_from = period, values_from = c(hours, vessels, pct_hours, pct_vessels))
+data.frame(Zone = x$zone,
+           `Hours before` = fmt(x$hours_before), `% before` = fmt(x$pct_hours_before, 2), `Vessels before` = x$vessels_before,
+           `Hours after` = fmt(x$hours_after), `% after` = fmt(x$pct_hours_after, 2), `Vessels after` = x$vessels_after,
+           `% of vessels after` = fmt(x$pct_vessels_after, 1), check.names = FALSE) |>
+  knitr::kable(align = "lrrrrrrr", row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-app-pmnm-years
+#| tbl-cap: "The Hawaiʻi longline fleet (Hawaiʻi trips) per year of departure: vessels and apparent fishing hours in the WCPFC Convention Area, inside Papahānaumokuākea (2006 monument and 2016 expansion), and inside or within 50 km of it. 2016 includes the months before the expansion; 2026 is January - September."
+y <- pmnm_fleet$years
+data.frame(Year = y$year, Vessels = y$fleet_vessels, `Fishing hours` = fmt(y$fleet_hours),
+           `Vessels inside` = y$in_vessels, `Hours inside` = fmt(y$in_hours, 1),
+           `Vessels inside or within 50 km` = y$near_vessels, `Hours inside or within 50 km` = fmt(y$near_hours),
+           `% of hours inside or within 50 km` = fmt(100 * y$near_hours / y$fleet_hours, 2), check.names = FALSE) |>
+  knitr::kable(align = "lrrrrrrr", row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-app-pmnm-trips
+#| tbl-cap: "Hawaiʻi trips with fishing of the Hawaiʻi longline fleet by year of departure (GFW voyages from and to Hawaiʻi ports): trips, vessels, median duration and distance travelled, and trips with apparent fishing inside the 2016 expansion of Papahānaumokuākea."
+t <- pmnm_fleet$trips
+data.frame(Year = t$year, Trips = fmt(t$trips), Vessels = t$vessels, `Median duration (days)` = fmt(t$median_days, 1),
+           `Median distance (km)` = fmt(t$median_km), `Trips fishing in the expansion` = t$trips_in_expansion,
+           check.names = FALSE) |>
+  knitr::kable(align = "lrrrrr", row.names = FALSE)
+```

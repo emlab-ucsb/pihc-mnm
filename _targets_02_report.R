@@ -378,6 +378,36 @@ list(
     },
     format = "file"
   ),
+  # US longline trips by vessel and port pair, and fishing hours by area of the Hawaiʻi trips (report 1.3)
+  tar_file_read(
+    name = ll_trip_ports_us_csv,
+    command = "sql/report_ll_trip_ports_us.sql",
+    read = {
+      ais_messages_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, trips_table = "pihcmnm_trips"),
+        path = file.path(data_out_dir, "ll_trip_ports_us.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  tar_file_read(
+    name = hi_ll_trip_effort_us_csv,
+    command = "sql/report_hi_ll_trip_effort_us.sql",
+    read = {
+      ais_messages_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset, trips_table = "pihcmnm_trips",
+                     trip_effort_table = "pihcmnm_trip_effort_by_area"),
+        path = file.path(data_out_dir, "hi_ll_trip_effort_us.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
   # Foreign fishing hours per 0.1 deg cell x vessel class, 2015 - Sep 2026 (fleet-context map)
   tar_file_read(
     name = effort_grid_foreign_csv,
@@ -725,6 +755,15 @@ list(
   tar_target(fig07b_rose_plots, fig_gg_rose_plots(q1_data, file.path(images_dir, "bq_slide07b_rose_atoll_plots.png")), format = "file"),
   tar_target(fig08a_pmnm_map, fig_bq_pmnm_map(effort_grid_us, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "bq_slide08a_papahanaumokuakea_map.png")), format = "file"),
+  # Question 4: the Hawaiʻi longline fleet (the fishing on trips from and to Hawaiʻi ports) and
+  # Papahānaumokuākea; the slide figures again in the document format (no titles), for report 1.3
+  tar_target(name = ll_trip_ports, readr::read_csv(ll_trip_ports_us_csv, show_col_types = FALSE,
+    col_types = readr::cols(ssvid = "c"))),
+  tar_target(name = hawaii_fleet, build_hawaii_fleet(ll_trip_ports)),
+  tar_target(name = pmnm_fleet, build_pmnm_fleet(
+    readr::read_csv(hi_ll_trip_effort_us_csv, show_col_types = FALSE, col_types = readr::cols(ssvid = "c")), ll_trip_ports)),
+  tar_target(fig_pmnm_band_doc, pc_fig(fig_bq_pmnm_band(hours_pm, effort_grid_us, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(report_fig_dir, "q4.1_pmnm_band.png")), width = 8.4), format = "file"),
   tar_target(fig08b_pmnm_bars, fig_gg_pmnm_bars(hours_pm, file.path(images_dir, "bq_slide08b_papahanaumokuakea_bars.png")), format = "file"),
   tar_target(fig09a_fleet_map, fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "bq_slide09a_fleet_map.png"), part = "map"), format = "file"),

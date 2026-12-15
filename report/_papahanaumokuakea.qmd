@@ -4,38 +4,25 @@
 #| label: setup-pmnm
 #| include: false
 source(here::here("report", "_common.R"))
-targets::tar_load(c("facts_bq"), store = report_store)
+targets::tar_load(c("facts_bq", "pmnm_fleet", "fig_pmnm_band_doc"), store = report_store)
 f <- facts_bq
+pz <- pmnm_fleet$zones
+# value of a zone x period row of the fleet summary
+z <- function(zone, period, col) pz[[col]][pz$zone == zone & pz$period == period]
+mon <- "Papahānaumokuākea (2006 monument and 2016 expansion)"; near <- "Inside or within 50 km of the monument"
+tot <- "WCPFC Convention Area"
 ```
 
-::: {.callout-important title="To fill: question 4"}
-SOW question 4: "Where was the Hawaiian Longline Association's fishing effort geographically in relation to
-Papahānaumokuākea from 2016-Present?" (SOW component 1, applied to Papahānaumokuākea). To add:
+This section looks at where the Hawaiʻi longline fleet fished in relation to Papahānaumokuākea. Of all the fleets in the region, only this one has fishing grounds near the monument, since purse seiners and other longline fleets fish much farther south. We define such fleet as those US drifting longliners on trips from and to Hawaiʻi ports, from January 2015 to September 2026. These trips were made by `r nn(pmnm_fleet$n_fleet)` vessels and account for `r pc(pmnm_fleet$fleet_share_ll_hours, 0)` of all US longline fishing hours in the WCPFC Convention Area. Most of these vessels fished almost exclusively from Hawaiʻi, while the rest of the US longliners mostly belong the American Samoa fleet (@sec-app-hawaii-fleet). We compare the trips that from and to Hawaiʻi in the ten years after the proclamation of the 2016 expansion (September 2016 - September 2026) with those that occuring before it (January 2015 - August 2016).
 
-- **Fleet:** the HLA vessel list if Rick's list is usable, otherwise all US drifting longliners operating from
-  Hawaiʻi (proxy, kickoff decision).
-- **Maps:** fishing effort and vessels relative to the monument boundary (2016 expansion, 10/25/50 km rings, rest
-  of the Hawaiʻi EEZ, high seas), August 2016 to present.
-- **Trends:** fishing hours and vessels per year inside the expansion, in the rings and elsewhere, and the share of
-  the fleet's effort and vessels near or inside the monument.
-- **Summary table** by zone, as for the other monuments.
-- **Trip durations** of the Hawaiʻi longline trips over time (kickoff).
-- Existing material to reuse: boundary rings (@sec-boundaries), closed-area fishing in the expansion
-  (@sec-closed), the Papahānaumokuākea appendix (@sec-app-pmnm), and the US longline trends (@sec-trends).
-:::
+Papahānaumokuākea is the only monument where the AIS data cover some fishing before the monument waters were closed. From January 2015 until the proclamation of August 26, 2016, `r nn(z(mon, "before", "vessels"))` vessels fished `r hh(z(mon, "before", "hours"))` hours in the waters that later became the 2016 monument expansion. This represented `r pc(z(mon, "before", "pct_hours"), 1)` of the fleet's total fishing hours during the same time (@fig-pmnm-band). AIS coverage of the fleet was still incomplete at the time [@USCG2015], so these hours are a lower bound.
 
-### Papahānaumokuākea before and after the 2016 expansion
+In the ten years after the expansion (September 2016 - September 2026), the fleet fished mostly on the high seas (`r pc(z("High seas", "after", "pct_hours"), 0)` of its apparent fishing hours) and in the Hawaiʻi EEZ around the main Hawaiian Islands (`r pc(z("Rest of the Hawaiʻi EEZ", "after", "pct_hours"), 0)`), south-east of Papahānaumokuākea (@fig-pmnm-band). Many vessels fished near the monument, but few were detected fishing inside it. Only `r pc(z(mon, "after", "pct_hours"), 2)` of the fleet's apparent fishing hours (`r hh(z(mon, "after", "hours"))` hours) still occurred inside the monument over these ten years, by `r nn(z(mon, "after", "vessels"))` vessels, against `r pc(z(mon, "before", "pct_hours"), 1)` before the expansion. `r nn(z(near, "after", "vessels"))` of the `r nn(z(tot, "after", "vessels"))` vessels (`r pc(z(near, "after", "pct_vessels"), 0)`) fished within 50 km of it at least once in these ten years.
 
-Papahānaumokuākea is the only monument where the AIS data cover some fishing before the closure. US
-longliners fished `r hh(f$pm_exp_before_h)` hours from January 2015 to August 2016 in the waters that became
-the 2016 expansion, before the proclamation of August 26, 2016, and `r hh(f$pm_exp_after_h)` hours in the ten
-years after it (@sec-closed). AIS coverage of US longliners was still incomplete in 2015 and early 2016
-[@USCG2015], so the hours before the expansion are a lower bound. All fishing there was drifting longline
-(@sec-app-pmnm).
+```{r}
+#| label: fig-pmnm-band
+#| fig-cap: "US fishing around Papahānaumokuākea. Top: US apparent fishing hours per month inside the 2016 expansion, January 2015 - September 2026 (shaded: before the proclamation of August 26, 2016). Only drifting longliners fished in the expansion, no purse seiners. Bottom: US apparent fishing hours per day per 0.1° cell (×10⁻³) before the expansion (January 2015 - August 2016, left) and after it, while closed (September 2016 - September 2026, right). Map values are averaged per day so that the two periods, of about 1.7 and 10 years, can be compared."
+fig(fig_pmnm_band_doc)
+```
 
-::: {.callout-note title="To discuss: question 4"}
-Question 4 (Hawaiʻi Longline Association fleet relative to Papahānaumokuākea) is covered here only with all US
-longliners as a proxy, through the boundary rings and the before and after hours. Open: whether the vessel
-list from Rick gives a usable HLA fleet, and whether to add a short section of its own (share of the Hawaiʻi
-fleet's effort near or inside the monument, August 2016 to present) with the existing figures.
-:::
+Around Hawaiʻi more broadly, between 2016-2020 and 2021-2025 US longliners fished less across more than half of their grounds and increased part of their effort in some areas, mainly to waters south and south-west of Hawaiʻi (@sec-trends).
