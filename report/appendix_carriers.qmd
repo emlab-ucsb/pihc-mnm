@@ -5,7 +5,7 @@
 #| include: false
 source(here::here("report", "_common.R"))
 targets::tar_load(c("q2_fig_carrier_encounters_year", "q2_fig_carrier_map", "q2_tab_encounters_location",
-                    "q2_fig_carrier_trips_ports", "q2_fig_carrier_next_port"), store = report_store)
+                    "q2_fig_carrier_trips_ports"), store = report_store)
 ```
 
 @sec-other-ports-encounters looks at the US purse seiners only. This appendix gives, for context, the published
@@ -50,7 +50,7 @@ knitr::kable(tb, row.names = FALSE)
 ## Where the carriers went next
 
 We group the encounters into carrier trips (from one port to the next) with at least one encounter with the fleet:
-947 trips by 164 carriers (@fig-app-carrier-trips, @fig-app-carrier-next-port).
+947 trips by 164 carriers (@fig-app-carrier-trips, @fig-app-q2-carrier-next-port).
 
 - **After meeting non-US longliners** (636 trips), carriers went mostly to Asian ports, above all Kaohsiung (Taiwan,
   26%) and Busan (Korea, 19%), and to Papeete, Majuro and Apia. The share ending in Asian ports grew from about half
@@ -65,10 +65,4 @@ Only 4 of the 947 carrier trips ended at Pago Pago, none after meeting a US vess
 #| label: fig-app-carrier-trips
 #| fig-cap: "Carrier trips with at least one encounter with the fleet inside the WCPFC Convention Area, per year of arrival, by the fleet met and by the port where the trip ended. A trip that met two fleets counts in both panels. No carrier met a US longliner."
 fig(q2_fig_carrier_trips_ports)
-```
-
-```{r}
-#| label: fig-app-carrier-next-port
-#| fig-cap: "Port where each carrier trip with at least one encounter with the fleet ended, January 2015 - September 2026, by the fleet met (top 10 ports, Pago Pago in red). A trip that met two fleets counts in both panels."
-fig(q2_fig_carrier_next_port)
 ```

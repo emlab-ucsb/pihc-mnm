@@ -496,27 +496,27 @@ tab_q2_carrier_trip_ports <- function(ct, path, min_trips = 5) {
 }
 is_pp_port <- function(port, port_label = "PAGO PAGO HARBOR") startsWith(port, port_label)
 
-# Longline fishing trips arriving at the port (types fishing and chained, q2_arrivals), per year and fleet, split by
+# Longline and purse seine fishing trips arriving at the port (types fishing and chained, q2_arrivals), per year, gear and fleet, split by
 # whether the vessel met a carrier at sea (published encounter) on the trip that holds its pre-arrival fishing
 fig_q2_ll_carrier_trips <- function(arrivals, enc, path) {
   car <- dplyr::filter(enc, is_published, partner_group == "Carrier")
-  d <- arrivals |> dplyr::filter(is_visit, type %in% c("fishing", "chained"), gear == "Drifting longline") |>
+  d <- arrivals |> dplyr::filter(is_visit, type %in% c("fishing", "chained"), gear %in% c("Drifting longline", "Tuna purse seine")) |>
     dplyr::mutate(met = factor(dplyr::if_else(effort_trip_id %in% car$fleet_trip_id | trip_id %in% car$fleet_trip_id,
                                               "Met a carrier on the trip", "No carrier encounter"),
                                levels = c("No carrier encounter", "Met a carrier on the trip")),
                   year = factor(year, levels = q2_year_levels(arrivals$year)))
-  lab <- d |> dplyr::group_by(year, fleet) |>
+  lab <- d |> dplyr::group_by(year, gear, fleet) |>
     dplyr::summarise(n = dplyr::n(), k = sum(met == "Met a carrier on the trip"), .groups = "drop") |>
     dplyr::filter(k > 0) |> dplyr::mutate(lab = scales::percent(k / n, accuracy = 1))
-  p <- ggplot2::ggplot(dplyr::count(d, year, fleet, met), ggplot2::aes(year, n, fill = met)) +
+  p <- ggplot2::ggplot(dplyr::count(d, year, gear, fleet, met), ggplot2::aes(year, n, fill = met)) +
     ggplot2::geom_col(width = 0.75) +
     ggplot2::geom_text(data = lab, ggplot2::aes(year, n, label = lab), inherit.aes = FALSE, vjust = -0.4, size = 3.4,
                        fontface = "bold", colour = enc_group_col[["Carrier"]]) +
-    ggplot2::facet_wrap(~fleet, nrow = 1) +
+    ggplot2::facet_grid(gear ~ fleet, scales = "free_y") +
     ggplot2::scale_fill_manual(values = c(`No carrier encounter` = "#c5cacf", `Met a carrier on the trip` = enc_group_col[["Carrier"]]), name = NULL) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.1))) + gg_year_axis() +
-    ggplot2::labs(title = "Longline fishing trips arriving at Pago Pago that met a carrier at sea",
+    ggplot2::labs(title = "Longline and purse seine fishing trips arriving at Pago Pago that met a carrier at sea",
                   subtitle = "Trips ending at Pago Pago with fishing inside WCPFC, per year of arrival, and those with at least one published encounter with a carrier on the trip. Labels: share of trips",
                   x = NULL, y = "Trips") + gg_theme(12) + gg_bars_theme()
-  gg_save(p, path, 14, 6)
+  gg_save(p, path, 14, 10)
 }
