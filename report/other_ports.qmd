@@ -22,17 +22,12 @@ involving 39 vessels and 26 ports.
 
 ## Use of Pago Pago and other ports
 
-The US purse seiners arrived less often, but Pago Pago stayed their main port (@fig-q3-ports-year). Their arrivals
-fell from 679 in 2015-2019 (37 vessels) to 262 in 2020-2023 (20 vessels) and 51 in 2024-2026 (14 vessels). Pago
-Pago's share of the arrivals rose from 27% in 2015-2019, when Majuro (31%) and Pohnpei (23%) took more, to 47% in
-2020-2023, when Majuro fell to 13% and Rabaul (Papua New Guinea), Manta (Ecuador) and Tarawa (Kiribati) took 6%
-each. In 2024-2026 it was 31%, with Majuro, Pohnpei and Papeete (French Polynesia) at 12% each, and some vessels
-also used ports in the eastern Pacific (Manta, Mazatlán and Paita, 20% of the arrivals). Over the whole period Pago Pago took 319 of the 992 arrivals (32%), ahead of
-Majuro (249) and Pohnpei (171). Most of the fleet moved between Pago Pago and the ports of the Pacific Island
-countries where it fishes: 25 of the 39 vessels arrived at Pago Pago at least once, and only 3 arrived nowhere else.
+As seen in @sec-pago-pago, the activity of the US purse seiners has declined in recent years, and while their
+arrivals at Pago Pago also fell, it has remained their main port since 2020 (@fig-q3-ports-year). The ports that were
+historically important for the fleet lost weight: Pago Pago's share of the arrivals rose from 27% in 2015-2019, when
+Majuro (31%) and Pohnpei (23%) dominated, to 47% in 2020-2023 and 31% in 2024-2026.
 
-The fleet did not move to other US ports: the only other US port in the data is Barbers Point (Hawaiʻi), with 2
-arrivals in 2021-2022. The fall in arrivals is therefore a fall in the fleet's activity rather than a shift away
+The fall in port arrivals is therefore a fall in the fleet's activity rather than a shift away
 from Pago Pago, although part of it may come from the drop in AIS coverage of the US purse seine trips after 2023
 (@fig-app-q2-coverage).
 
@@ -42,21 +37,13 @@ from Pago Pago, although part of it may come from the drop in AIS coverage of th
 fig(q3_fig_ports_year)
 ```
 
-## Where they fished before arriving
 
-As for the vessels arriving at Pago Pago (@sec-pago-pago), the fishing before each arrival took place away from
-the monuments (@fig-q3-prearrival). On the trips ending at Pago Pago, 2.3% of the hours were inside a monument or
-within 50 km of one, mostly around Jarvis, and on the trips ending at other ports 0.4%. The rest was mostly in
-other countries' EEZs and on the high seas: 49% and 45% of the hours on the trips to Pago Pago, and 78% and 21% on
-the trips to other ports. The other US EEZs and the American Samoa EEZ held 4% of the hours on the trips to Pago
-Pago and less than 1% on the trips to other ports. Trips to Pohnpei were almost entirely in other EEZs, and trips to
-Kiritimati (London) and Manta mostly on the high seas.
+Whichever port they arrived at, the US purse seiners fished away from the monuments and mostly outside US waters
+(@fig-q3-prearrival). Of the 225,657 fishing hours on the trips before an arrival, 69% were in other countries'
+EEZs, 29% on the high seas and 1.6% in US EEZs, and only 1.0% in the 0-50 km periphery of a monument, mostly
+around Jarvis.
 
-```{r}
-#| label: fig-q3-prearrival
-#| fig-cap: !expr 'paste0("Where the US purse seiners fished before arriving at each port: share of the apparent fishing hours inside the WCPFC Convention Area on the trips ending at each port, January 2015 - September 2026, and total hours. Red: fishing inside a monument or within 50 km of it, taken out of the area where it lies. ", q3_other_ports_txt, ".")'
-fig(q3_fig_prearrival_ports)
-```
+
 
 ## Fish carriers {#sec-other-ports-encounters}
 
