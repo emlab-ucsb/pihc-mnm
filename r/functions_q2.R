@@ -245,6 +245,22 @@ fig_q2_types_coverage <- function(arrivals, path, min_coverage = 0.5) {
   gg_save(p, path, 18, 9)
 }
 
+# Mean AIS coverage (hours with positions / trip hours, departure to arrival) of every longline and purse seine
+# trip arriving at Pago Pago, with or without fishing, per year, US and non-US. Trips without positions count as 0.
+fig_q2_coverage <- function(arrivals, path) {
+  d <- arrivals |> dplyr::filter(is_visit, gear %in% c("Drifting longline", "Tuna purse seine")) |>
+    dplyr::mutate(cov = dplyr::coalesce(pmin(coverage, 1), 0)) |>
+    dplyr::group_by(year, gear, fleet) |> dplyr::summarise(cov = mean(cov), .groups = "drop") |>
+    dplyr::mutate(year = factor(year, levels = q2_year_levels(arrivals$year)), gear = droplevels(factor(gear)))
+  p <- ggplot2::ggplot(d, ggplot2::aes(year, cov, colour = fleet, group = fleet)) +
+    ggplot2::geom_line(linewidth = 0.8) + ggplot2::geom_point(size = 2.3) +
+    ggplot2::facet_wrap(~gear) + ggplot2::scale_colour_manual(values = q2_fleet_col, name = NULL) +
+    ggplot2::scale_y_continuous(labels = scales::percent, limits = c(0, 1), breaks = seq(0, 1, 0.2)) + gg_year_axis() +
+    ggplot2::labs(x = NULL, y = "Mean AIS coverage of trip time") + gg_theme(12) +
+    ggplot2::theme(legend.position = "bottom", axis.text.x = ggplot2::element_text(size = 8.5))
+  gg_save(p, path, 14, 6.5)
+}
+
 # ---- Where the vessels arriving at Pago Pago fished: grid maps and US / non-US overlap -------------------------
 
 q2_periods <- c(`2015-2019` = 2019, `2020-2023` = 2023, `2024-Sep 2026` = 2026)

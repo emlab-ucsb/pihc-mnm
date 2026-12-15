@@ -608,6 +608,8 @@ list(
              format = "file"),
   tar_target(name = q2_tab_carrier_trip_ports,
              tab_q2_carrier_trip_ports(carrier_trips, file.path(report_fig_dir, "q2.17_carrier_trip_ports.csv")), format = "file"),
+  tar_target(name = q2_fig_coverage, pc_fig(fig_q2_coverage(q2_arrivals, file.path(report_fig_dir, "q2_coverage.png")), width = 9),
+             format = "file"),
   tar_target(name = q2_fig_types_coverage, fig_q2_types_coverage(q2_arrivals, file.path(report_fig_dir, "q2.a1_types_coverage.png")),
              format = "file"),
 

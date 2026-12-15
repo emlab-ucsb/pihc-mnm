@@ -5,7 +5,7 @@
 #| include: false
 source(here::here("report", "_common.R"))
 targets::tar_load(c("q2_fig_pre_share", "q2_fig_flags", "q2_fig_ll_carrier_trips",
-                    "q2_tab_raw_published", "q2_fig_encounters_year"), store = report_store)
+                    "q2_tab_raw_published", "q2_fig_encounters_year", "q2_fig_coverage"), store = report_store)
 ```
 
 ## Share of the fishing before arriving by area
@@ -22,6 +22,14 @@ fig(q2_fig_pre_share)
 #| label: fig-app-q2-flags
 #| fig-cap: "Non-US fishing vessels arriving at Pago Pago Harbor per year, by flag (ISO3 code), drifting longliners and tuna purse seiners."
 fig(q2_fig_flags)
+```
+
+## AIS coverage of the trips arriving {#sec-app-pago-pago-coverage}
+
+```{r}
+#| label: fig-app-q2-coverage
+#| fig-cap: "AIS coverage of the drifting longline and tuna purse seine trips arriving at Pago Pago Harbor: mean share of the trip time, from departure to arrival, with AIS positions, per year of arrival, US and non-US. All arrivals, with or without apparent fishing. Trips without AIS positions count as 0%. Non-US purse seine: 1 trip in 2025 and 1 in 2026."
+fig(q2_fig_coverage)
 ```
 
 ## Non-US longliners that meet carriers before arriving {#sec-app-pago-pago-ll-carriers}
