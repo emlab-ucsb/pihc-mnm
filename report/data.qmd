@@ -22,7 +22,9 @@ We extracted every position of the vessels and area of interest once, into our o
 (`emlab-gcp.pihc_mnm.pihcmnm_ais_messages`, 951 million positions):
 
 - **Vessels:** drifting longliners and purse seiners of any flag, by GFW's product gear type for each
-  year (`prod_geartype`, the class shown in GFW's map and API). This report uses the US-flagged ones,
+  year (`prod_geartype`, the class shown in GFW's map and API). The analysis selected every vessel GFW classifies
+  as a drifting longliner or a purse seiner (classes `drifting_longlines`, `tuna_purse_seines`, `purse_seines`
+  and `other_purse_seines`). This report uses the US-flagged ones,
   the scope of the preliminary analysis.
 - **Area:** the WCPFC Convention Area (GFW's region tag on each position).
 - **Period:** January 1, 2015 - September 30, 2026.

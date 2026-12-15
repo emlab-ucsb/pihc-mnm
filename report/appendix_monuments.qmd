@@ -7,9 +7,7 @@ source(here::here("report", "_common.R"))
 targets::tar_load(
   c("facts_bq", "unit_tables",
     "fig06a_hb_pk_maps", "fig06b_hb_pk_bars", "fig07a_rose_map", "fig07b_rose_plots", "fig08a_pmnm_map", "fig08b_pmnm_bars",
-    "fig_buffer_JO", "fig_buffer_JV", "fig_buffer_WK", "fig_buffer_HB", "fig_buffer_PK", "fig_buffer_RA", "fig_buffer_PM",
-    "fig_transit_JO", "fig_transit_JV", "fig_transit_WK", "fig_transit_HB", "fig_transit_PK", "fig_transit_RA",
-    "fig_transit_PM"),
+    "fig_buffer_JO", "fig_buffer_JV", "fig_buffer_WK", "fig_buffer_HB", "fig_buffer_PK", "fig_buffer_RA", "fig_buffer_PM"),
   store = report_store
 )
 f <- facts_bq
@@ -59,7 +57,7 @@ knitr::kable(supp_table(supp("closed_area_fishing_vessels_trips.csv")), row.name
 ```{r}
 #| label: units-jo
 #| results: asis
-unit_sections("JO", "Johnston", unit_tables, fig_buffer_JO, fig_transit_JO)
+unit_sections("JO", "Johnston", unit_tables, fig_buffer_JO)
 ```
 
 ## Jarvis Island
@@ -67,7 +65,7 @@ unit_sections("JO", "Johnston", unit_tables, fig_buffer_JO, fig_transit_JO)
 ```{r}
 #| label: units-jv
 #| results: asis
-unit_sections("JV", "Jarvis", unit_tables, fig_buffer_JV, fig_transit_JV)
+unit_sections("JV", "Jarvis", unit_tables, fig_buffer_JV)
 ```
 
 ## Wake Island
@@ -78,7 +76,7 @@ January 2015 to September 2026, including during the 2025 reopening.
 ```{r}
 #| label: units-wk
 #| results: asis
-unit_sections("WK", "Wake", unit_tables, fig_buffer_WK, fig_transit_WK)
+unit_sections("WK", "Wake", unit_tables, fig_buffer_WK)
 ```
 
 ## Howland and Baker, Kingman and Palmyra
@@ -101,13 +99,13 @@ fig(fig06b_hb_pk_bars)
 ```{r}
 #| label: units-hb
 #| results: asis
-unit_sections("HB", "Howland & Baker", unit_tables, fig_buffer_HB, fig_transit_HB, prefix = "Howland & Baker: ")
+unit_sections("HB", "Howland & Baker", unit_tables, fig_buffer_HB, prefix = "Howland & Baker: ")
 ```
 
 ```{r}
 #| label: units-pk
 #| results: asis
-unit_sections("PK", "Kingman & Palmyra", unit_tables, fig_buffer_PK, fig_transit_PK, prefix = "Kingman & Palmyra: ")
+unit_sections("PK", "Kingman & Palmyra", unit_tables, fig_buffer_PK, prefix = "Kingman & Palmyra: ")
 ```
 
 ## Rose Atoll
@@ -132,7 +130,7 @@ fig(fig07b_rose_plots)
 ```{r}
 #| label: units-ra
 #| results: asis
-unit_sections("RA", "Rose Atoll", unit_tables, fig_buffer_RA, fig_transit_RA)
+unit_sections("RA", "Rose Atoll", unit_tables, fig_buffer_RA)
 ```
 
 ## Papahānaumokuākea {#sec-app-pmnm}
@@ -157,5 +155,5 @@ fig(fig08b_pmnm_bars)
 ```{r}
 #| label: units-pm
 #| results: asis
-unit_sections("PM", "Papahānaumokuākea", unit_tables, fig_buffer_PM, fig_transit_PM)
+unit_sections("PM", "Papahānaumokuākea", unit_tables, fig_buffer_PM)
 ```

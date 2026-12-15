@@ -5,38 +5,22 @@
 #| include: false
 source(here::here("report", "_common.R"))
 targets::tar_load(
-  c("facts_bq", "unit_tables", "fig_where_fleet_map", "fig_unit_hv_JO", "fig_unit_hv_JV", "fig_unit_hv_WK",
-    "fig_unit_hv_HB", "fig_unit_hv_PK", "fig_unit_hv_RA", "fig_unit_hv_PM"),
+  c("facts_bq", "fig_where_fleet_map", "q1_data", "hours_wcpfc"),
   store = report_store
 )
 f <- facts_bq
-# Transits inside a monument unit (all its monument areas together, e.g. the 0-50 nm core and the 50-200 nm area):
-# non-fishing hours, share moving faster than 4 knots, distance, mean moving speed (weighted by moving hours),
-# vessels and trips. Vessels and trips come from the unit totals, so a vessel crossing both areas counts once.
-transit_txt <- function(code) {
-  u <- unit_tables[[code]]; n <- u$n
-  if (is.null(u$transit) || n$transit_hours == 0) return("US vessels had no non-fishing presence inside the monument")
-  m <- u$transit[startsWith(u$transit$Area, "Monument"), ]
-  kn <- weighted.mean(m$`Mean speed moving (kn)`, m$`Of which moving > 4 kn`)
-  sprintf("US vessels spent **%s non-fishing hours** inside the monument (%s moving faster than 4 knots), covering **%s km** at a mean speed of **%s knots** while moving, on %s trips by %s vessels",
-          hh(n$transit_hours), pc(100 * n$transit_moving / n$transit_hours, 0), nn(n$transit_km),
-          formatC(kn, format = "f", digits = 1), nn(n$transit_trips), nn(n$transit_vessels))
-}
-closed_txt <- function(code) {
-  n <- unit_tables[[code]]$n
-  if (n$closed_rows == 0) return("no apparent fishing inside the monument while it was closed")
-  sprintf("%s hours of apparent fishing inside the monument while it was closed, on %s trips by %s vessels",
-          hh(n$closed_hours), nn(n$closed_rows), nn(n$closed_vessels))
-}
+# US drifting longliners per year, 2017-2025 (2015-2016 left out: AIS required on US fishing vessels >= 65 ft only
+# from March 2016)
+llv <- dplyr::filter(q1_data$fleet_year, gear == "longline", year %in% 2017:2025)$vessels
+# share of US longline hours in non-US EEZs (the rest of f$ll_*_pct: high seas, Hawaiʻi and American Samoa EEZs)
+ll_dom <- dplyr::filter(hours_wcpfc, period_type == "year", grepl("longline", geartype),
+                        layer == "eez" | area_id %in% c("REGION-HS", "REGION-OTHER"))
+ll_other_pct <- 100 * sum(ll_dom$fishing_hours[ll_dom$area_id == "REGION-OTHER"]) / sum(ll_dom$fishing_hours)
+ll_us_other_pct <- 100 * sum(ll_dom$fishing_hours[ll_dom$layer == "eez" & !ll_dom$area_id %in% c("EEZ-HI", "EEZ-AS")]) /
+  sum(ll_dom$fishing_hours)
 ```
 
-This section summarises US drifting longline and tuna purse seine fishing in and around each monument unit from
-January 2015 to September 2026. For each unit it shows where the US fleets fished, whether there was any fishing
-inside the monument outside the periods when it was open, and how much US vessels crossed the monument without
-fishing (transits). Transits are AIS positions inside a trip that GFW does not classify as fishing, excluding
-positions after AIS gaps longer than 12 hours. Fishing intensity in the buffer areas just outside each boundary is
-compared in @sec-boundaries, the fishing inside closed areas is examined in @sec-closed, and the fleet trends are
-in @sec-trends. The tables for each unit are in @sec-app-monuments.
+The two US fleets fish in different parts of the WCPFC Convention Area, and only some of the monuments lie next to their grounds (@fig-ov-where).
 
 ```{r}
 #| label: fig-ov-where
@@ -44,107 +28,6 @@ in @sec-trends. The tables for each unit are in @sec-app-monuments.
 fig(fig_where_fleet_map)
 ```
 
-US longline fishing is concentrated around Hawaiʻi and American Samoa, and US purse seine fishing along the
-equator (@fig-ov-where, @sec-app-fleets). Johnston Atoll and Papahānaumokuākea lie at the edge of the Hawaiʻi
-longline grounds, Rose Atoll inside the American Samoa longline grounds, and Jarvis, Howland and Baker, and
-Kingman and Palmyra in the equatorial purse seine grounds. Wake lies away from all of them.
+Between `r nn(min(llv))` and `r nn(max(llv))` US drifting longliners fished in the Convention Area each year from 2017 (i.e., the first year with complete AIS coverage [@USCG2015]) to 2025, around Hawaiʻi and American Samoa. From January 2015 to September 2026, `r pc(f$ll_hs_pct, 1)` of their apparent fishing hours were on the high seas, `r pc(f$ll_hi_pct, 1)` in the Hawaiʻi EEZ, `r pc(f$ll_as_pct, 1)` in the American Samoa EEZ, `r pc(ll_us_other_pct, 1)` in the other US EEZs and only `r pc(ll_other_pct, 1)` in other countries' EEZs. Papahānaumokuākea and Johnston Atoll lie at the edge of the Hawaiʻi grounds, and Rose Atoll inside the American Samoa grounds, so these are the only monuments next to areas the longliners fish heavily. The longliners also fished seasonally on the high seas east of New Zealand, far from the monuments. This fishing is not examined further (@sec-app-units-nz).
 
-### Johnston Atoll
-
-```{r}
-#| label: fig-ov-johnston
-#| fig-cap: "Johnston Atoll: US apparent fishing hours (left) and US vessels with apparent fishing (right) per 0.1° cell, January 2015 - September 2026, drifting longliners and tuna purse seiners, each on a linear scale. Vessels are distinct MMSIs with at least one fishing position in the cell."
-fig(fig_unit_hv_JO)
-```
-
-- **Reopening:** `r nn(f$jo_w_v)` US drifting longliners fished `r hh(f$jo_w_h)` hours inside the 50-200 nm area
-  on `r nn(f$jo_trips)` trips (@sec-reopening). No purse seiner fished there at any time.
-- **Outside the reopening:** `r closed_txt("JO")` (January 2015 - March 2025), at most `r hh(f$jo_closed_max_h)`
-  hours in any month and in only `r nn(f$jo_closed_months)` months (@sec-closed, @tbl-closed-jo). None after the
-  court order of August 8, 2025.
-- **Transits:** `r transit_txt("JO")` (@tbl-transit-jo). Most of these hours were in the 50-200 nm area, not
-  the 0-50 nm core.
-
-### Jarvis Island
-
-```{r}
-#| label: fig-ov-jarvis
-#| fig-cap: "Jarvis Island: US apparent fishing hours (left) and US vessels with apparent fishing (right) per 0.1° cell, January 2015 - September 2026, drifting longliners and tuna purse seiners, each on a linear scale. Vessels are distinct MMSIs with at least one fishing position in the cell."
-fig(fig_unit_hv_JV)
-```
-
-- **Reopening:** a single drifting longliner fished `r hh(f$jv_w_h)` hours inside the 50-200 nm area on one trip
-  from Honolulu.
-- **Outside the reopening:** `r closed_txt("JV")`, at most `r hh(f$jv_closed_max_h)` hours in any month and in
-  only `r nn(f$jv_closed_months)` months (@tbl-closed-jv). All of it was by tuna purse seiners
-  (`r pc(f$jv_closed_ps_share, 0)`), which also made `r pc(f$jv_buf_ps_share, 0)` of the US fishing hours in the
-  buffer areas just outside the boundary.
-- **Transits:** `r transit_txt("JV")` (@tbl-transit-jv).
-
-### Wake Island
-
-```{r}
-#| label: fig-ov-wake
-#| fig-cap: "Wake Island: US apparent fishing hours (left) and US vessels with apparent fishing (right) per 0.1° cell, January 2015 - September 2026, drifting longliners and tuna purse seiners, each on a linear scale. Vessels are distinct MMSIs with at least one fishing position in the cell. No US vessel fished in this area."
-fig(fig_unit_hv_WK)
-```
-
-No US longliner or purse seiner fished inside the Wake monument, or within 50 km of it, from January 2015 to
-September 2026, including during the 2025 reopening (@fig-ov-wake). There was also no US transit inside the
-monument: the only US non-fishing presence was `r hh(unit_tables$WK$transit[["Non-fishing hours"]][1])` hours
-of one vessel in the 25-50 km buffer area (@tbl-transit-wk).
-
-### Howland and Baker, Kingman and Palmyra
-
-```{r}
-#| label: fig-ov-hb
-#| fig-cap: "Howland and Baker: US apparent fishing hours (left) and US vessels with apparent fishing (right) per 0.1° cell, January 2015 - September 2026, drifting longliners and tuna purse seiners, each on a linear scale. Vessels are distinct MMSIs with at least one fishing position in the cell. The monument is the 0-50 nm core. The rest of the EEZ (50-200 nm) is open to fishing."
-fig(fig_unit_hv_HB)
-```
-
-```{r}
-#| label: fig-ov-pk
-#| fig-cap: "Kingman and Palmyra: US apparent fishing hours (left) and US vessels with apparent fishing (right) per 0.1° cell, January 2015 - September 2026, drifting longliners and tuna purse seiners, each on a linear scale. Vessels are distinct MMSIs with at least one fishing position in the cell. The monument is the 0-50 nm core. The rest of the EEZ (50-200 nm) is open to fishing."
-fig(fig_unit_hv_PK)
-```
-
-- **Fishing inside:** none. No US apparent fishing inside either monument (0-50 nm cores, closed since 2009,
-  `r hh(f$hb_pk_mon_h)` hours). US fishing in these EEZs took place in the open 50-200 nm
-  areas (@sec-app-monuments).
-- **Transits, Howland and Baker:** `r transit_txt("HB")` (@tbl-transit-hb).
-- **Transits, Kingman and Palmyra:** `r transit_txt("PK")` (@tbl-transit-pk).
-
-### Rose Atoll
-
-```{r}
-#| label: fig-ov-rose
-#| fig-cap: "Rose Atoll: US apparent fishing hours (left) and US vessels with apparent fishing (right) per 0.1° cell, January 2015 - September 2026, drifting longliners and tuna purse seiners, each on a linear scale. Vessels are distinct MMSIs with at least one fishing position in the cell. Dashed: the American Samoa EEZ sectors."
-fig(fig_unit_hv_RA)
-```
-
-- **Fishing inside:** Rose Atoll was closed to commercial fishing throughout. There were `r closed_txt("RA")`,
-  never more than `r hh(f$ra_mon_max_year_h)` hours a year (@tbl-closed-ra).
-- **Around it:** the `r sector_name[[f$as_top_sector]]` sector had most US fishing in the American Samoa EEZ
-  (`r pc(f$as_top_sector_share, 0)` of the sectors' hours, both gears), and US fishing rose with distance from the
-  monument boundary (@fig-buffer-ra).
-- **Transits:** `r transit_txt("RA")` (@tbl-transit-ra).
-
-### Papahānaumokuākea
-
-```{r}
-#| label: fig-ov-pmnm
-#| fig-cap: "Papahānaumokuākea: US apparent fishing hours (left) and US vessels with apparent fishing (right) per 0.1° cell, January 2015 - September 2026, drifting longliners and tuna purse seiners, each on a linear scale. Vessels are distinct MMSIs with at least one fishing position in the cell. Fishing inside the 2016 expansion before its proclamation (January 2015 - August 2016) is included."
-fig(fig_unit_hv_PM)
-```
-
-- **Before the expansion:** US longliners fished `r hh(f$pm_exp_before_h)` hours from January 2015 to August 2016
-  in the waters that became the 2016 expansion (@sec-pmnm).
-- **After the expansion:** `r closed_txt("PM")` (September 2016 - September 2026, the 2006 monument and the
-  expansion together), the largest of all the monuments (@sec-closed, @tbl-closed-pm). All of it was drifting
-  longline.
-- **Transits:** `r transit_txt("PM")` (@tbl-transit-pm). Nearly all of these hours were in the 2016 expansion,
-  not the 2006 monument.
-
-::: {.callout-important title="To fill: rest of question 1"}
-Still missing from SOW component 1: a summary table by zone and gear, and the trip durations of the US fleets over time (kickoff).
-:::
+The US tuna purse seiners fish along the equator instead, mostly in other countries' EEZs (`r pc(f$ps_other_pct, 0)` of their apparent fishing hours) and on the high seas (`r pc(f$ps_hs_pct, 0)`), with only `r pc(f$ps_us_pct, 0)` in US EEZs. Jarvis Island, Howland and Baker, and Kingman and Palmyra lie inside these grounds. The fleet shrank from `r nn(f$ps_v_2018)` vessels fishing in 2018 to `r nn(f$ps_v_2025)` in 2025 (@sec-trends). Wake Island lies away from the grounds of both fleets: no US vessel fished within 50 km of it. See @sec-app-units for more detail on the activity around each monument.

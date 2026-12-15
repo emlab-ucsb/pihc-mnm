@@ -301,6 +301,28 @@ list(
     },
     format = "file"
   ),
+  # US non-fishing presence (transits) by vessel x gear x zone over the whole study area (EEZs, American Samoa
+  # sectors, regions, WCPFC), same definition as transits_by_area_us_csv (summary table of appendix A)
+  tar_file_read(
+    name = transits_by_zone_us_csv,
+    command = "sql/report_transits_by_zone_us.sql",
+    read = {
+      ais_messages_modified
+      zones_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     ais_messages_table = "pihcmnm_ais_messages", zones_table = "zones",
+                     layers = "'eez', 'as_sector', 'region'",
+                     gap_hours = gap_hours, transit_speed_knots = transit_speed_knots,
+                     min_trip_duration_minutes = min_trip_duration_minutes,
+                     max_trip_duration_days = max_trip_duration_days),
+        path = file.path(data_out_dir, "transits_by_zone_us.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
   # US non-fishing hours per 0.1 deg cell x year around each monument unit (transit maps)
   tar_file_read(
     name = transit_grid_us_csv,
@@ -334,6 +356,23 @@ list(
                      fishing_score_threshold = fishing_score_threshold,
                      pixel_size = pixel_size, extents_sql = report_extents_sql()),
         path = file.path(data_out_dir, "vessel_grid_us.csv"),
+        billing_project = billing_project
+      )
+    },
+    format = "file"
+  ),
+  # US drifting longline fishing hours per vessel x month south of 30 S (east of New Zealand, appendix A)
+  tar_file_read(
+    name = nz_ll_vessels_us_csv,
+    command = "sql/report_nz_longline_vessels_us.sql",
+    read = {
+      ais_messages_modified
+      download_bq_query_to_csv(
+        sql = readr::read_file(!!.x) |>
+          glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                     ais_messages_table = "pihcmnm_ais_messages",
+                     fishing_score_threshold = fishing_score_threshold, lat_max = -30),
+        path = file.path(data_out_dir, "nz_longline_vessels_us.csv"),
         billing_project = billing_project
       )
     },
@@ -786,19 +825,19 @@ list(
   tar_map(
     values = list(code = c("JO", "JV", "WK", "HB", "PK", "RA", "PM")),
     tar_target(fig_buffer, fig_bq_buffer_density(hours_units, unit_areas, code,
-      file.path(images_dir, paste0("bq_buffer_density_", code, ".png"))), format = "file"),
-    tar_target(fig_transit, fig_bq_transit_map(transit_grid, areas_all, wcpfc_sf, high_seas_sf, land, code,
-      file.path(images_dir, paste0("bq_transit_map_", code, ".png"))), format = "file")
+      file.path(images_dir, paste0("bq_buffer_density_", code, ".png"))), format = "file")
   ),
   # Overview section (report 1.1): US fishing by fleet with the monuments, and per unit the hours and vessels per cell
   tar_target(fig_where_fleet_map, fig_bq_where_fleet_map(gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(report_fig_dir, "q1.0_where_fleet_map.png")), format = "file"),
   tar_target(name = vessel_grid, readr::read_csv(vessel_grid_us_csv, show_col_types = FALSE)),
-  tar_map(
-    values = list(code = c("JO", "JV", "WK", "HB", "PK", "RA", "PM")),
-    tar_target(fig_unit_hv, fig_bq_unit_hours_vessels(grid_bins, vessel_grid, areas_all, wcpfc_sf, high_seas_sf, land, code,
-      file.path(report_fig_dir, paste0("q1.0_unit_hours_vessels_", code, ".png"))), format = "file")
-  ),
+  tar_target(name = transits_by_zone, readr::read_csv(transits_by_zone_us_csv, col_types = readr::cols(ssvid = "c"))),
+  tar_target(name = zone_summary, build_zone_summary(effort_by_area_us, transits, transits_by_zone)),
+  tar_target(name = nz_ll_vessels, readr::read_csv(nz_ll_vessels_us_csv, col_types = readr::cols(ssvid = "c", month = "D"))),
+  tar_target(fig_nz_longline, fig_bq_nz_longline(effort_grid_us, nz_ll_vessels, q1_data$fleet_year, areas_all, wcpfc_sf,
+    high_seas_sf, land, file.path(report_fig_dir, "q1.0_nz_longline.png")), format = "file"),
+  tar_target(fig_units_hv, fig_bq_units_hours_vessels(grid_bins, vessel_grid, transit_grid, areas_all, wcpfc_sf, high_seas_sf, land,
+    c("JO", "JV", "WK", "HB", "PK", "RA", "PM"), file.path(report_fig_dir, "q1.0_units_hours_vessels.png")), format = "file"),
   tar_target(fig09c_fleet_foreign_map, fig_bq_fleet_map(gear_bins_foreign, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "bq_slide09c_fleet_foreign_map.png"),
     title = "Where non-US fleets fish, Jan 2015 - Sep 2026",

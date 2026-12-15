@@ -415,7 +415,7 @@ gg_cap_of <- function(labs) {
 gg_unit_map <- function(cells, L, code, crs, facet = FALSE, lw = 1.6, fill_nrow = 1, line_nrow = 1, base = 11, box = "vertical", mon_names = TRUE,
                         fill_title = gg_int_unit, fill_labs = gg_int_labs, fill_drop = TRUE,
                         fill_values = gg_blues, ext = NULL, linear = gg_linear(), fill_cap = NULL, fill_mult = NULL,
-                        fill_direction = "horizontal", fill_title_position = "top", monuments_only = FALSE) {
+                        fill_direction = "horizontal", fill_title_position = "top", monuments_only = FALSE, rings = TRUE) {
   e0 <- if (is.null(ext)) gg_unit_ext[[code]] else ext; e <- gg_ext(e0$x, e0$y, crs); cs <- gg_cell_size(0.1, crs)
   cells <- gg_in_ext(cells, e)
   if (linear) {
@@ -428,7 +428,7 @@ gg_unit_map <- function(cells, L, code, crs, facet = FALSE, lw = 1.6, fill_nrow 
     (if (linear) gg_linear_fill(fill_values, cm$cap, fill_title, cm$mult, 1, fill_direction, title_position = fill_title_position)
      else ggplot2::scale_fill_manual(values = stats::setNames(fill_values, fill_labs), name = fill_title, drop = fill_drop,
                                      guide = ggplot2::guide_legend(nrow = fill_nrow, title.position = "top", order = 1))) +
-    gg_lines(L, e, lw, rings = code, sectors = code == "RA", wcpfc = FALSE, nrow = line_nrow, mon_names = mon_names,
+    gg_lines(L, e, lw, rings = if (rings) code, sectors = code == "RA", wcpfc = FALSE, nrow = line_nrow, mon_names = mon_names,
              monuments_only = monuments_only) +
     (if (facet) ggplot2::facet_wrap(~period)) +
     ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +

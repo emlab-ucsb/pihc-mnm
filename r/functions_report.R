@@ -1324,26 +1324,6 @@ fig_bq_fleet_effort <- function(grid_path, path, early = 2016:2020, late = 2021:
   gg_save(p, path, 11, 9.8, dpi = 180, note = TRUE)
 }
 
-# US non-fishing (transit) hours per 0.1 deg cell around a monument unit, 2015 - Sep 2026
-fig_bq_transit_map <- function(grid, areas_all, wcpfc, high_seas, land, code, path) {
-  crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
-  e0 <- gg_unit_ext[[code]]
-  m <- grid |> dplyr::group_by(lon = lon_bin, lat = lat_bin) |> dplyr::summarise(h = sum(hours), .groups = "drop")
-  lon <- ifelse(m$lon > 0 & e0$x[1] < -179, m$lon - 360, m$lon)
-  m$lon <- lon
-  m <- m[m$lon >= e0$x[1] - 0.1 & m$lon <= e0$x[2] & m$lat >= e0$y[1] - 0.1 & m$lat <= e0$y[2] & m$h > 0, ]
-  br <- c(0, 1, 2.5, 5, 10, 25, 50, Inf); labs <- c("<1", "1-2.5", "2.5-5", "5-10", "10-25", "25-50", "50+")
-  cells <- gg_cells(m, 0.1, crs, 1); cells$k <- gg_cut(cells$v, br, labs)
-  purples <- c("#efe6f5", "#d8c3e6", "#bd9bd3", "#9e72bd", "#7f4ea3", "#5f3184", "#3d1a5c")
-  # linear 0 to 100+ h, as on the closed-fishing transit map
-  p <- gg_unit_map(cells, L, code, crs, fill_title = "US non-fishing hours per 0.1° cell, 2015 - Sep 2026",
-                   fill_labs = labs, fill_values = purples, fill_nrow = 1, line_nrow = 2, fill_cap = 100) +
-    ggplot2::labs(title = sprintf("%s: US non-fishing presence (transits)", gg_unit_name[[code]]),
-                  subtitle = "Positions not classified as fishing, inside a trip (not in port), excluding positions after AIS gaps > 12 h") +
-    ggplot2::theme(legend.position = "bottom")
-  gg_save(p, path, 8.6, 8.2, dpi = 200, trim = TRUE)
-}
-
 # Where a fleet fishes, one map per gear (stacked), with the preliminary fleet-map styling. Separate maps
 # so neither gear hides the other (e.g. the large non-US purse seine fleet under the longline layer).
 fig_bq_fleet_map <- function(gear_bins, areas_all, wcpfc, high_seas, land, path, title, subtitle) {
@@ -1468,27 +1448,159 @@ fig_bq_where_fleet_map <- function(gear_bins, areas_all, wcpfc, high_seas, land,
   gg_save(p, path, 14, 7, dpi = 200)
 }
 
-# One monument unit: US apparent fishing hours (left) and distinct US vessels with fishing (right) per 0.1 deg cell,
-# January 2015 - September 2026, both gears, each on a linear scale from 0 to its maximum in the map extent.
-# vgrid: the vessel grid download (sql/report_vessel_grid_us.sql), one row per cell.
-fig_bq_unit_hours_vessels <- function(bins, vgrid, areas_all, wcpfc, high_seas, land, code, path) {
-  crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
-  e <- gg_ext(gg_unit_ext[[code]]$x, gg_unit_ext[[code]]$y, crs)
-  hrs <- gg_in_ext(gg_per_day_cells(bins, sprintf("Y%d", 2015:2026), 1, code, crs), e)
-  ves <- gg_in_ext(gg_per_day_cells(list(V = dplyr::transmute(vgrid, lon = lon_bin, lat = lat_bin, h = vessels)), "V", 1,
-                                    code, crs), e)
+# All monument units in one figure, one row per unit (panel labels A, B, ...): US apparent fishing hours (left) and
+# distinct US vessels with fishing (middle) per 0.1 deg cell, and US transit (non-fishing, in trip) hours per cell (right),
+# January 2015 - September 2026, both gears. Each measure on one linear scale shared by all rows (hours and vessels: 0 to
+# the maximum over all maps; transits: 0 to 100+ h, as they gather in a few corridors). Column headings on top, and one
+# horizontal colour bar under each column at the bottom. Boundary lines are described in the caption (no line legend).
+# vgrid: the vessel grid download (sql/report_vessel_grid_us.sql); tgrid: transit_grid (sql/report_transit_grid_us.sql)
+fig_bq_units_hours_vessels <- function(bins, vgrid, tgrid, areas_all, wcpfc, high_seas, land, codes, path) {
   greens <- c("#e5f5e0", "#c7e9c0", "#a1d99b", "#74c476", "#41ab5d", "#238b45", "#005a32")
-  panel <- function(cells, cols, title, sub) {
-    gg_unit_map(cells, L, code, crs, line_nrow = 2, base = 12, mon_names = FALSE, fill_values = cols,
-                fill_cap = max(c(cells$v, 1)), fill_title = title) +
-      ggplot2::labs(subtitle = sub) + ggplot2::theme(legend.position = "bottom")
+  purples <- c("#efe6f5", "#d8c3e6", "#bd9bd3", "#9e72bd", "#7f4ea3", "#5f3184", "#3d1a5c")
+  vbins <- list(V = dplyr::transmute(vgrid, lon = lon_bin, lat = lat_bin, h = vessels),
+                T = dplyr::summarise(dplyr::rename(tgrid, lon = lon_bin, lat = lat_bin), h = sum(hours), .by = c(lon, lat)))
+  d <- lapply(stats::setNames(codes, codes), function(code) {
+    crs <- gg_unit_crs(code)
+    e <- gg_ext(gg_unit_ext[[code]]$x, gg_unit_ext[[code]]$y, crs)
+    list(crs = crs, e = e, L = gg_layers_data(areas_all, wcpfc, high_seas, land, crs),
+         hrs = gg_in_ext(gg_per_day_cells(bins, sprintf("Y%d", 2015:2026), 1, code, crs), e),
+         ves = gg_in_ext(gg_per_day_cells(vbins, "V", 1, code, crs), e),
+         tra = gg_in_ext(gg_per_day_cells(vbins, "T", 1, code, crs), e))
+  })
+  cap_h <- max(unlist(lapply(d, function(x) x$hrs$v))); cap_v <- max(unlist(lapply(d, function(x) x$ves$v)))
+  cols <- list(list(cells = "hrs", pal = gg_blues, cap = cap_h, head = "Apparent fishing hours", unit = "Apparent fishing hours per 0.1° cell"),
+               list(cells = "ves", pal = greens, cap = cap_v, head = "Number of vessels", unit = "Vessels per 0.1° cell"),
+               list(cells = "tra", pal = purples, cap = 100, head = "Transit hours", unit = "Transit hours per 0.1° cell"))
+  centre <- ggplot2::element_text(hjust = 0.5, face = "bold", size = 16, margin = ggplot2::margin(b = 8))
+  # maps without legends: the colour bars go in a row of their own, one under each column
+  panel <- function(code, k, m) {
+    x <- d[[code]]; cl <- cols[[m]]
+    p <- gg_unit_map(x[[cl$cells]], x$L, code, x$crs, base = 12, mon_names = FALSE, fill_values = cl$pal,
+                     fill_cap = cl$cap, fill_title = cl$head, rings = FALSE) + ggplot2::guides(colour = "none", fill = "none")
+    if (k == 1) p <- p + ggplot2::labs(title = cl$head) + ggplot2::theme(plot.title = centre)
+    # unit label above the left map of each row
+    p + ggplot2::labs(subtitle = if (m == 1) sprintf("%s. %s", LETTERS[k], gg_unit_name[[code]]) else " ") +
+      ggplot2::theme(plot.subtitle = ggplot2::element_text(face = "bold", size = 15))
   }
-  none <- if (nrow(hrs) == 0) "No US fishing in this area" else NULL
-  p1 <- panel(hrs, gg_blues, "US apparent fishing hours per 0.1° cell", none)
-  p2 <- panel(ves, greens, "US vessels with apparent fishing per 0.1° cell", none)
-  # one legend for the boundary lines (the same in both panels), the two colour bars side by side
-  p <- (patchwork::wrap_plots(p1, p2, nrow = 1, guides = "collect") & ggplot2::theme(legend.position = "bottom")) +
-    patchwork::plot_annotation(title = sprintf("%s: Jan 2015 - Sep 2026, drifting longliners and tuna purse seiners",
-                                               gg_unit_name[[code]]))
-  gg_save(p, path, 13, 7.4, dpi = 200)
+  maps <- unlist(lapply(seq_along(codes), function(k) lapply(1:3, function(m) panel(codes[k], k, m))), recursive = FALSE)
+  # a colour bar alone, as wide as the column, centred under it
+  bar <- function(cl) {
+    ggplot2::ggplot(data.frame(v = c(0, cl$cap)), ggplot2::aes(0, 0, fill = v)) +
+      ggplot2::geom_tile(alpha = 0) +
+      gg_linear_fill(cl$pal, cl$cap, cl$unit) +
+      ggplot2::guides(fill = ggplot2::guide_colourbar(title.position = "top", title.hjust = 0.5, direction = "horizontal",
+                                                      barwidth = grid::unit(18, "lines"), barheight = grid::unit(1.1, "lines"))) +
+      ggplot2::theme_void(14) +
+      ggplot2::theme(legend.position = "inside", legend.position.inside = c(0.5, 0.5),
+                     legend.title = ggplot2::element_text(size = 15), legend.text = ggplot2::element_text(size = 13))
+  }
+  hs <- vapply(d, function(x) diff(x$e$y) / diff(x$e$x), 0)
+  p <- patchwork::wrap_plots(c(maps, lapply(cols, bar)), ncol = 3, heights = c(hs, 0.18))
+  gg_save(p, path, 15, 4.6 * sum(hs) + 0.5 * length(codes) + 1.8, dpi = 150)
+}
+
+# US drifting longline fishing on the high seas east of New Zealand (south of 30 S, appendix A): map of fishing hours
+# per 0.1 deg cell (left), hours per calendar month (seasonality, top right) and vessels per year with their share of
+# the US longliners fishing in the WCPFC Convention Area that year (bottom right). Jan 2015 - Sep 2026.
+# g: effort_grid_us; v: the per vessel x month download (sql/report_nz_longline_vessels_us.sql); fy: q1_data$fleet_year
+fig_bq_nz_longline <- function(g, v, fy, areas_all, wcpfc, high_seas, land, path) {
+  ext <- list(x = c(-190, -128), y = c(-48, -28))
+  crs <- gg_crs(-38, -160); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
+  e <- gg_ext(ext$x, ext$y, crs)
+  m <- dplyr::filter(g, vessel_class == "drifting_longlines") |>
+    dplyr::mutate(lon = ifelse(lon_bin > 0, lon_bin - 360, lon_bin)) |>
+    dplyr::filter(lon >= ext$x[1] - 0.1, lon <= ext$x[2], lat_bin >= ext$y[1] - 0.1, lat_bin <= ext$y[2]) |>
+    dplyr::group_by(lon, lat = lat_bin) |> dplyr::summarise(h = sum(fishing_hours), .groups = "drop")
+  cells <- gg_in_ext(gg_cells(m, 0.1, crs), e)
+  cs <- gg_cell_size(0.1, crs)
+  map <- ggplot2::ggplot() + gg_ocean(L) +
+    ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2]) +
+    gg_linear_fill(grDevices::colorRampPalette(c("#f2f2f2", gg_col$ll, "#101010"))(11)[2:8], max(cells$v),
+                   "US drifting longline, apparent fishing hours per 0.1° cell") +
+    gg_lines(L, e, 1, wcpfc = TRUE, nrow = 2, mon_names = FALSE) +
+    ggplot2::scale_x_continuous(breaks = c(180, -170, -160, -150, -140, -130)) +
+    ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
+    ggplot2::labs(title = "Where", x = NULL, y = NULL) + gg_theme(12) +
+    ggplot2::theme(legend.position = "bottom", legend.box = "vertical", legend.box.just = "left",
+                   panel.background = ggplot2::element_rect(fill = gg_col$ocean), panel.grid = ggplot2::element_blank())
+  mo <- dplyr::summarise(dplyr::group_by(v, m = as.integer(format(month, "%m"))), h = sum(fishing_hours), .groups = "drop") |>
+    dplyr::right_join(data.frame(m = 1:12), by = "m") |> dplyr::mutate(h = dplyr::coalesce(h, 0))
+  p_mo <- ggplot2::ggplot(mo, ggplot2::aes(factor(m, labels = month.abb), h)) +
+    ggplot2::geom_col(fill = gg_col$ll, width = 0.75) +
+    ggplot2::scale_y_continuous(labels = scales::comma, expand = ggplot2::expansion(c(0, 0.05))) +
+    ggplot2::labs(title = "When: apparent fishing hours per calendar month, all years", x = NULL, y = "Hours") +
+    gg_theme(12) + gg_bars_theme()
+  yr <- dplyr::summarise(dplyr::group_by(v, year = as.integer(format(month, "%Y"))), vessels = dplyr::n_distinct(ssvid),
+                         .groups = "drop") |>
+    dplyr::left_join(dplyr::transmute(dplyr::filter(fy, gear == "longline"), year, fleet = vessels), by = "year") |>
+    dplyr::mutate(lab = sprintf("%.0f%%", 100 * vessels / fleet))
+  p_yr <- ggplot2::ggplot(yr, ggplot2::aes(factor(year), vessels)) + gg_year_axis() +
+    ggplot2::geom_col(fill = gg_col$ll, width = 0.75) +
+    ggplot2::geom_text(ggplot2::aes(label = lab), vjust = -0.4, size = 3.6, colour = gg_col$ink2) +
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.15))) +
+    ggplot2::labs(title = "Who: vessels per year (labels: % of all US longliners that year)",
+                  x = NULL, y = "Vessels") +
+    gg_theme(12) + gg_bars_theme()
+  p <- patchwork::wrap_plots(map, patchwork::wrap_plots(p_mo, p_yr, ncol = 1), nrow = 1, widths = c(1.15, 1))
+  gg_save(p, path, 15, 6.5, dpi = 200, note = TRUE)
+}
+
+# Summary by zone and gear (SOW component 1c, appendix A), January 2015 - September 2026: apparent fishing hours, their
+# share of the gear's hours in the WCPFC Convention Area, vessels (distinct MMSIs with fishing in the zone) and their
+# share of the gear's vessels, and transit hours (non-fishing, in trip, no long AIS gap). Each monument is one row (all
+# its areas, open periods included). Zones that contain a monument (Hawaiʻi EEZ, American Samoa south-east sector, the
+# Howland & Baker and Kingman & Palmyra EEZs) are given without it: a vessel's hours there are its hours in the zone
+# minus its hours in the monument, and the vessel counts when that difference is positive.
+# e: effort_by_area_us; tr: transits (monuments, per vessel x area x trip); tz: transits_by_zone (per vessel x zone)
+build_zone_summary <- function(e, tr, tz) {
+  mon <- c(`Johnston Atoll` = "PIHMNM-JO", `Jarvis Island` = "PIHMNM-JV", `Wake Island` = "PIHMNM-WK",
+           `Howland & Baker` = "PIHMNM-HB", `Kingman & Palmyra` = "PIHMNM-PK", `Rose Atoll` = "RAMNM-RA",
+           `Papahānaumokuākea` = "PMNM-PM")
+  unit <- function(x) sub("-(core|expansion)$", "", x)
+  # hours per gear, vessel and area (monument areas of a unit summed into the unit)
+  fish <- dplyr::filter(e, fishing_hours > 0) |>
+    dplyr::mutate(gear = gear_group(vessel_class), area = ifelse(layer == "monument", unit(area_id), area_id)) |>
+    dplyr::summarise(h = sum(fishing_hours), .by = c(gear, ssvid, area))
+  trans <- dplyr::bind_rows(
+    dplyr::filter(tr, grepl("-(core|expansion)$", area_id)) |> dplyr::mutate(area = unit(area_id)),
+    dplyr::mutate(tz, area = area_id)) |>
+    dplyr::mutate(gear = gear_group(vessel_class)) |>
+    dplyr::summarise(h = sum(hours), .by = c(gear, ssvid, area))
+  # other EEZs are not a zone polygon: WCPFC minus US EEZs minus high seas per vessel, as in sql/pihcmnm_effort_by_area.sql
+  other <- dplyr::filter(trans, area %in% c("WCPFC", "REGION-US", "REGION-HS")) |>
+    dplyr::summarise(h = sum(h[area == "WCPFC"]) - sum(h[area != "WCPFC"]), .by = c(gear, ssvid)) |>
+    dplyr::mutate(area = "REGION-OTHER")
+  trans <- dplyr::bind_rows(trans, other)
+  zone <- function(d, ids, minus = NULL) {
+    x <- dplyr::summarise(dplyr::filter(d, area %in% ids), h = sum(h), .by = c(gear, ssvid))
+    if (!is.null(minus)) {
+      m <- dplyr::summarise(dplyr::filter(d, area %in% minus), m = sum(h), .by = c(gear, ssvid))
+      x <- dplyr::left_join(x, m, by = c("gear", "ssvid")) |> dplyr::mutate(h = h - dplyr::coalesce(m, 0)) |> dplyr::select(-m)
+    }
+    dplyr::summarise(dplyr::filter(x, h > 1e-6), hours = sum(h), vessels = dplyr::n_distinct(ssvid), .by = gear)
+  }
+  zones <- c(as.list(stats::setNames(lapply(mon, function(k) list(k)), names(mon))), list(
+    `Howland & Baker EEZ, 50-200 nm` = list("EEZ-HB", "PIHMNM-HB"),
+    `Kingman & Palmyra EEZ, 50-200 nm` = list("EEZ-PK", "PIHMNM-PK"),
+    `American Samoa EEZ, north sector` = list("AS-N"),
+    `American Samoa EEZ, central sector` = list("AS-C"),
+    `American Samoa EEZ, south-east sector (without Rose Atoll)` = list("AS-SE", "RAMNM-RA"),
+    `Hawaiʻi EEZ (without Papahānaumokuākea)` = list("EEZ-HI", "PMNM-PM"),
+    `Other EEZs` = list("REGION-OTHER"), `High seas` = list("REGION-HS"), `WCPFC Convention Area` = list("WCPFC")))
+  rows <- dplyr::bind_rows(lapply(names(zones), function(k) {
+    z <- zones[[k]]
+    dplyr::full_join(zone(fish, z[[1]], if (length(z) > 1) z[[2]]),
+                     dplyr::select(zone(trans, z[[1]], if (length(z) > 1) z[[2]]), gear, transit_hours = hours), by = "gear") |>
+      dplyr::mutate(zone = k)
+  }))
+  tot <- dplyr::filter(rows, zone == "WCPFC Convention Area") |> dplyr::select(gear, th = hours, tv = vessels)
+  # every zone for both gears, also with no fishing or no transit
+  expand.grid(zone = names(zones), gear = c("longline", "purse_seine"), stringsAsFactors = FALSE) |>
+    dplyr::left_join(rows, by = c("zone", "gear")) |>
+    dplyr::left_join(tot, by = "gear") |>
+    dplyr::mutate(dplyr::across(c(hours, transit_hours), ~ dplyr::coalesce(.x, 0)), vessels = dplyr::coalesce(vessels, 0L),
+                  pct_hours = 100 * hours / th, pct_vessels = 100 * vessels / tv,
+                  zone = factor(zone, levels = names(zones))) |>
+    dplyr::arrange(gear, zone) |>
+    dplyr::select(gear, zone, hours, pct_hours, vessels, pct_vessels, transit_hours)
 }

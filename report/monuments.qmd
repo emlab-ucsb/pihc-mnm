@@ -1,5 +1,19 @@
 # Fishing in and around PIHMNM, Rose Atoll and Papahānaumokuākea {#sec-part-monuments}
 
+```{r}
+#| label: setup-part-monuments
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load("effort_by_area_us", store = report_store)
+# US fishing hours and distinct vessels (MMSIs) per GFW vessel class, all of the WCPFC Convention Area, 2015 - Sep 2026
+cls <- effort_by_area_us |>
+  dplyr::filter(layer == "total", fishing_hours > 0) |>
+  dplyr::summarise(h = sum(fishing_hours), v = dplyr::n_distinct(ssvid), .by = vessel_class)
+cl <- function(k, w) { x <- cls[cls$vessel_class == k, ]; if (nrow(x) == 0) 0 else x[[w]] }
+```
+
+This chapter covers US fishing in and around the monuments from January 2015 to September 2026. All the US vessels in the analysis ([Data and methods](data.qmd)) fell in two classes: `r nn(cl("drifting_longlines", "v"))` drifting longliners with `r hh(cl("drifting_longlines", "h"))` apparent fishing hours, and `r nn(cl("tuna_purse_seines", "v"))` tuna purse seiners with `r hh(cl("tuna_purse_seines", "h"))` hours, from January 2015 to September 2026, the only US purse seiners in the region. In @sec-overview we describe in general terms where each fleet fishes and where the monuments lie relative to those grounds. Subsequent sections provide further details: the 2025 reopening (@sec-reopening), Hawaii longliners fishign around Papahānaumokuākea (@sec-pmnm), fishing just outside the boundaries (@sec-boundaries), apparent fishing inside closed areas (@sec-closed) and the trends of the US and non-US fleets (@sec-trends).
+
 {{< include _overview.qmd >}}
 
 {{< include _reopening.qmd >}}

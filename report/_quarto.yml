@@ -21,6 +21,7 @@ book:
     - open_items.qmd
     - references.qmd
   appendices:
+    - appendix_units.qmd
     - appendix_reopening.qmd
     - appendix_monuments.qmd
     - appendix_fleets.qmd

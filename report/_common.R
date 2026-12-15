@@ -49,7 +49,7 @@ unit_open_period <- list(
   JV = c("the 50-200 nm area", "during the 2025 reopening (April 25 - August 8, 2025)"),
   WK = c("the 50-200 nm area", "during the 2025 reopening (April 25 - August 8, 2025)"),
   PM = c("the 2016 expansion", "before the proclamation of August 26, 2016"))
-unit_sections <- function(code, name, ut, fig_buffer, fig_transit, prefix = "") {
+unit_sections <- function(code, name, ut, fig_buffer, prefix = "") {
   h3 <- function(x) paste0("### ", prefix, if (nzchar(prefix)) tolower(substr(x, 1, 1)) else substr(x, 1, 1), substr(x, 2, nchar(x)))
   u <- ut[[code]]; n <- u$n; lc <- tolower(code)
   op <- unit_open_period[[code]]   # NULL when closed throughout
@@ -65,20 +65,17 @@ unit_sections <- function(code, name, ut, fig_buffer, fig_transit, prefix = "") 
   } else {
     out <- c(out,
       if (n$transit_hours == 0) {
-        sprintf("US vessels had no non-fishing presence inside the monument in 2015 - Sep 2026, only in its buffer areas (@tbl-transit-%s, @fig-transit-%s).", lc, lc)
+        sprintf("US vessels had no non-fishing presence inside the monument in 2015 - Sep 2026, only in its buffer areas (@tbl-transit-%s, @fig-app-u-units).", lc)
       } else {
-        sprintf("Inside the monument, US vessels spent **%s non-fishing hours** in 2015 - Sep 2026, %s of them moving faster than 4 knots, on %s by %s, covering %s km (@tbl-transit-%s, @fig-transit-%s).",
-                hh(n$transit_hours), hh(n$transit_moving), plural(n$transit_trips, "trip"), plural(n$transit_vessels, "vessel"), nn(n$transit_km), lc, lc)
+        sprintf("Inside the monument, US vessels spent **%s non-fishing hours** in 2015 - Sep 2026, %s of them moving faster than 4 knots, on %s by %s, covering %s km (@tbl-transit-%s, @fig-app-u-units).",
+                hh(n$transit_hours), hh(n$transit_moving), plural(n$transit_trips, "trip"), plural(n$transit_vessels, "vessel"), nn(n$transit_km), lc)
       },
       md_tbl(u$transit, sprintf("%s: US non-fishing presence (transits) by area, 2015 - Sep 2026. Positions inside a trip (not in port), excluding positions after AIS gaps longer than 12 h.", name),
              paste0("transit-", lc)))
     if (!is.null(u$routes)) out <- c(out, md_tbl(u$routes, sprintf("%s: most frequent trips (departure → arrival port) with non-fishing presence inside the monument.", name),
                                                  paste0("routes-", lc)))
   }
-  out <- c(out, "",
-    sprintf("![%s: US non-fishing hours per 0.1° cell, 2015 - Sep 2026 (positions inside a trip, excluding positions after AIS gaps longer than 12 h).](%s){#fig-transit-%s}",
-            name, copy_fig(fig_transit), lc), "",
-    h3("Vessels fishing inside the monument"), "")
+  out <- c(out, "", h3("Vessels fishing inside the monument"), "")
   if (n$closed_rows == 0 && n$open_rows == 0) {
     out <- c(out, if (is.na(open_period)) "No US fishing positions inside the monument (closed to commercial fishing throughout)." else
       sprintf("No US fishing positions inside the monument, either while it was closed or while %s.", open_period), "")

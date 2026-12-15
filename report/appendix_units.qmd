@@ -1,0 +1,128 @@
+# Monument units: fishing, vessels and transits {#sec-app-units}
+
+```{r}
+#| label: setup-app-units
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load(
+  c("facts_bq", "unit_tables", "fig_units_hv"),
+  store = report_store
+)
+f <- facts_bq
+# Transits inside a monument unit (all its monument areas together, e.g. the 0-50 nm core and the 50-200 nm area):
+# non-fishing hours, share moving faster than 4 knots, distance, mean moving speed (weighted by moving hours),
+# vessels and trips. Vessels and trips come from the unit totals, so a vessel crossing both areas counts once.
+transit_txt <- function(code) {
+  u <- unit_tables[[code]]; n <- u$n
+  if (is.null(u$transit) || n$transit_hours == 0) return("No US vessel crossed the monument without fishing")
+  m <- u$transit[startsWith(u$transit$Area, "Monument"), ]
+  kn <- weighted.mean(m$`Mean speed moving (kn)`, m$`Of which moving > 4 kn`)
+  sprintf("US vessels crossed the monument without fishing for %s hours (%s of them faster than 4 knots), covering %s km at a mean speed of %s knots while moving, on %s trips by %s vessels",
+          hh(n$transit_hours), pc(100 * n$transit_moving / n$transit_hours, 0), nn(n$transit_km),
+          formatC(kn, format = "f", digits = 1), nn(n$transit_trips), nn(n$transit_vessels))
+}
+closed_txt <- function(code) {
+  n <- unit_tables[[code]]$n
+  if (n$closed_rows == 0) return("no apparent fishing inside the monument while it was closed")
+  sprintf("%s hours of apparent fishing inside the monument, on %s trips by %s vessels",
+          hh(n$closed_hours), nn(n$closed_rows), nn(n$closed_vessels))
+}
+targets::tar_load(c("effort_grid_us", "effort_by_area_us", "nz_ll_vessels", "fig_nz_longline", "q1_data", "zone_summary"),
+                  store = report_store)
+# US drifting longline fishing in the southern high seas east of New Zealand: cells south of 30 S
+ll <- dplyr::filter(effort_grid_us, vessel_class == "drifting_longlines")
+nz <- dplyr::filter(ll, lat_bin < -30)
+nz_lon <- ifelse(nz$lon_bin < 0, nz$lon_bin, nz$lon_bin - 360) # degrees west as negative
+nz_yr <- tapply(nz$fishing_hours, format(nz$month, "%Y"), sum)
+nz_season <- 100 * sum(nz$fishing_hours[format(nz$month, "%m") %in% c("12", "01", "02", "03")]) / sum(nz$fishing_hours)
+# vessels: distinct US longliner MMSIs fishing south of 30 S, against all US longliners with fishing in the WCPFC area
+nz_v <- dplyr::n_distinct(nz_ll_vessels$ssvid)
+ll_v <- dplyr::n_distinct(effort_by_area_us$ssvid[effort_by_area_us$layer == "total" & effort_by_area_us$fishing_hours > 0 &
+                                                  effort_by_area_us$vessel_class == "drifting_longlines"])
+nz_vy <- dplyr::summarise(dplyr::group_by(nz_ll_vessels, year = as.integer(format(month, "%Y"))),
+                          v = dplyr::n_distinct(ssvid), .groups = "drop") |>
+  dplyr::left_join(dplyr::transmute(dplyr::filter(q1_data$fleet_year, gear == "longline"), year, fleet = vessels), by = "year")
+nz_vmax <- nz_vy[which.max(nz_vy$v), ]
+zone_tbl <- function(g) {
+  x <- dplyr::filter(zone_summary, gear == g)
+  data.frame(Zone = as.character(x$zone), h = format(round(x$hours), big.mark = ","), ph = sprintf("%.2f", x$pct_hours),
+             v = x$vessels, pv = sprintf("%.1f", x$pct_vessels), t = format(round(x$transit_hours), big.mark = ",")) |>
+    knitr::kable(col.names = c("Zone", "Fishing hours", "% of fishing hours", "Vessels", "% of vessels", "Transit hours"),
+                 align = "lrrrrr", row.names = FALSE)
+}
+deg <- function(x, ns) sprintf("%.0f°%s", abs(x), ns)
+```
+
+## Summary by zone {#sec-app-units-zones}
+
+The tables below summarise US fishing and transits by zone for each gear. Each monument is one row, with all its areas together and including the periods when it was open to fishing. The EEZs that contain a monument (the Hawaiʻi EEZ, the American Samoa south-east sector, and the Howland and Baker and Kingman and Palmyra EEZs) are given without it. Other EEZs are all the EEZs in the Convention Area that are not US EEZs.
+
+```{r}
+#| label: tbl-app-u-zones-ll
+#| tbl-cap: "Drifting longliners: US apparent fishing hours, vessels and transit hours by zone, January 2015 - September 2026. Shares are of all US drifting longline fishing hours and vessels in the WCPFC Convention Area. Vessels are distinct MMSIs with apparent fishing in the zone and do not add up across rows. Transit hours: positions not classified as fishing, inside a trip (time in port excluded) and not after an AIS gap longer than 12 hours."
+zone_tbl("longline")
+```
+
+```{r}
+#| label: tbl-app-u-zones-ps
+#| tbl-cap: "Tuna purse seiners: US apparent fishing hours, vessels and transit hours by zone, January 2015 - September 2026. Shares are of all US tuna purse seine fishing hours and vessels in the WCPFC Convention Area. Vessels are distinct MMSIs with apparent fishing in the zone and do not add up across rows. Transit hours: positions not classified as fishing, inside a trip (time in port excluded) and not after an AIS gap longer than 12 hours."
+zone_tbl("purse_seine")
+```
+
+## Monument units {#sec-app-units-maps}
+
+@fig-app-u-units maps US fishing hours, vessels and transits around each monument unit. The paragraphs below it summarise, for
+each unit, fishing inside the monument during and outside the periods when it was open, and US transits through
+it. The tables cited are in @sec-app-monuments.
+
+```{r}
+#| label: fig-app-u-units
+#| fig-cap: "US apparent fishing hours (left), US vessels with apparent fishing (middle) and US transit hours (right) per 0.1° cell around each monument unit, January 2015 - September 2026, drifting longliners and tuna purse seiners together. Each measure is on one linear scale shared by all the maps (transits capped at 100 hours per cell). Transit hours are positions not classified as fishing, inside a trip (time in port excluded) and not after an AIS gap longer than 12 hours. Vessels are distinct MMSIs with at least one fishing position in the cell. Black: monument boundaries (the 0-50 nm cores and the 50-200 nm areas, or Papahānaumokuākea's 2006 monument and 2016 expansion). Brown: US EEZs (dashed in F: the American Samoa EEZ sectors). Purple: high seas boundary. A: Johnston Atoll. B: Jarvis Island. C: Wake Island. D: Howland and Baker. E: Kingman and Palmyra. F: Rose Atoll. G: Papahānaumokuākea."
+fig(fig_units_hv)
+```
+
+**A) Johnston Atoll.** During the 2025 reopening, `r nn(f$jo_w_v)` US drifting longliners fished `r hh(f$jo_w_h)`
+hours inside the 50-200 nm area on `r nn(f$jo_trips)` trips (@sec-reopening). While the area was closed (January 2015 -
+March 2025) there were `r closed_txt("JO")`, never more than `r hh(f$jo_closed_max_h)` hours in a month
+(@tbl-closed-jo), and none after the court order of August 8, 2025. No purse seiner fished inside the monument.
+`r transit_txt("JO")` (@tbl-transit-jo), almost all in the 50-200 nm area.
+
+**B) Jarvis Island.** During the reopening, a single drifting longliner fished `r hh(f$jv_w_h)` hours inside the
+50-200 nm area on one trip from Honolulu. While closed there were `r closed_txt("JV")`, at most
+`r hh(f$jv_closed_max_h)` hours in a month (@tbl-closed-jv), all by tuna purse seiners, which also made
+`r pc(f$jv_buf_ps_share, 0)` of the US fishing hours just outside the boundary. `r transit_txt("JV")`
+(@tbl-transit-jv).
+
+**C) Wake Island.** No US vessel fished inside the monument or within 50 km of it, including during the 2025
+reopening, and none crossed it: the only US non-fishing presence was
+`r hh(unit_tables$WK$transit[["Non-fishing hours"]][1])` hours of one vessel in the 25-50 km buffer area
+(@tbl-transit-wk).
+
+**D) Howland and Baker.** There was no US fishing inside the monument (the 0-50 nm core, closed since 2009). US
+fishing in this EEZ was by purse seiners in the open 50-200 nm area (@tbl-app-u-zones-ps). `r transit_txt("HB")`
+(@tbl-transit-hb).
+
+**E) Kingman and Palmyra.** There was no US fishing inside the monument (the 0-50 nm core, closed since 2009) either.
+Both longliners and purse seiners fished in the open 50-200 nm area (@tbl-app-u-zones-ll, @tbl-app-u-zones-ps).
+`r transit_txt("PK")` (@tbl-transit-pk).
+
+**F) Rose Atoll.** The monument was closed to commercial fishing throughout, yet there were `r closed_txt("RA")`,
+never more than `r hh(f$ra_mon_max_year_h)` hours a year (@tbl-closed-ra). Around it, the
+`r sector_name[[f$as_top_sector]]` sector had most US fishing in the American Samoa EEZ
+(`r pc(f$as_top_sector_share, 0)` of the sectors' hours, both gears), and US fishing rose with distance from the
+boundary (@fig-buffer-ra). `r transit_txt("RA")` (@tbl-transit-ra).
+
+**G) Papahānaumokuākea.** US longliners fished `r hh(f$pm_exp_before_h)` hours from January 2015 to August 2016 in
+the waters that became the 2016 expansion (@sec-pmnm). After it there were `r closed_txt("PM")`, the most of any
+monument (@sec-closed, @tbl-closed-pm), all by drifting longliners. `r transit_txt("PM")` (@tbl-transit-pm), nearly
+all in the 2016 expansion.
+
+## US longline fishing east of New Zealand {#sec-app-units-nz}
+
+Away from Hawaiʻi and American Samoa, US drifting longliners also fished, mostly on the high seas, east of New Zealand (@fig-ov-where). From January 2015 to September 2026 they fished `r hh(sum(nz$fishing_hours))` hours south of 30°S, `r pc(100 * sum(nz$fishing_hours) / sum(ll$fishing_hours), 1)` of all US longline fishing hours in the Convention Area. `r nn(nz_v)` of the `r nn(ll_v)` US longliners (`r pc(100 * nz_v / ll_v, 0)`) fished there. The fishing was seasonal: `r pc(nz_season, 0)` of the hours were in December to March, and it took place every year, with most hours in `r names(which.max(nz_yr))` (`r hh(max(nz_yr))` hours) reducing down to `r hh(ceiling(max(nz_yr[c("2024", "2025")]) / 100) * 100)` hours a year in 2024 and 2025. Despite not being associated to any of the Monuments de its distance from them (more than 2,000 km from the nearest monument), these hours are included in the US totals and in the high seas share of the US longline fleet (@sec-overview).
+
+```{r}
+#| label: fig-app-u-nz
+#| fig-cap: "US drifting longline fishing south of 30°S, east of New Zealand, January 2015 - September 2026. Left: apparent fishing hours per 0.1° cell. Top right: apparent fishing hours per calendar month, all years together. Bottom right: US longliners fishing there per year, with their share of all US longliners fishing in the WCPFC Convention Area that year (2015 and 2016 have incomplete AIS coverage)."
+fig(fig_nz_longline)
+```
