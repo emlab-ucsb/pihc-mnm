@@ -15,106 +15,60 @@ q3_other_ports_txt <- sprintf("Other ports (%d): %s", length(q3_other_ports),
                               paste(paste(head(q3_other_ports_txt, -1), collapse = ", "), "and", tail(q3_other_ports_txt, 1)))
 ```
 
-@sec-pago-pago looked at the vessels arriving at Pago Pago. This section looks at the other side of the same
-question for the US purse seine fleet: which other ports it uses, how this has changed since 2015, and where it
-fished before arriving at each port. It then looks at encounters at sea between fish carriers and the
-longliners and purse seiners of the fleet, the activity that could point to transshipment at sea, and where
-those encounters took place: inside the monuments, elsewhere in the US EEZs, in other countries' EEZs or on the
-high seas.
+This section looks at the US purse seine fleet: whether its use of Pago Pago changed and whether it moved to other
+ports, where it fished before arriving at each port, and whether carriers took part of its catch elsewhere. We use
+the 992 arrivals at the end of a US purse seine trip with apparent fishing inside the WCPFC Convention Area from
+January 2015 to September 2026, by 39 vessels at 26 ports (arrival rules in [Data and methods](data.qmd)). As in
+@sec-pago-pago, an arrival does not confirm that fish were landed.
 
-We use every trip of a US-flagged tuna purse seiner from January 2015 to September 2026 (GFW voyages,
-[Data and methods](data.qmd)) and keep the 992 arrivals at the end of a trip with apparent fishing inside the WCPFC Convention Area,
-by 39 vessels at 26 ports. Trips are classed as in @sec-pago-pago: moves between anchorages of the same port and
-short stops right after a fishing trip are not counted as new arrivals. An arrival does not confirm that fish
-were landed.
+## Use of Pago Pago and other ports
 
-## Ports used by the US purse seiners
+The US purse seiners arrived less often, but Pago Pago stayed their main port (@fig-q3-ports-year). Their arrivals
+fell from 679 in 2015-2019 (37 vessels) to 262 in 2020-2023 (20 vessels) and 51 in 2024-2026 (14 vessels). Pago
+Pago's share of the arrivals rose from 27% in 2015-2019, when Majuro (31%) and Pohnpei (23%) took more, to 47% in
+2020-2023, and was 31% in 2024-2026, when some vessels also used ports in the eastern Pacific (Manta, Mazatlán and
+Paita, about 20% of the arrivals). Over the whole period Pago Pago took 319 of the 992 arrivals (32%), ahead of
+Majuro (249) and Pohnpei (171). Most of the fleet moved between Pago Pago and the ports of the Pacific Island
+countries where it fishes: 25 of the 39 vessels arrived at Pago Pago at least once, and only 3 arrived nowhere else.
 
-Pago Pago is the main port of the US purse seine fleet, but not its only one. Over the whole period it took 319
-of the 992 arrivals after fishing (32%), against 249 at Majuro (Marshall Islands) and 171 at Pohnpei (Federated
-States of Micronesia), and these three ports took 74% of all arrivals (@fig-q3-ports-year, @tbl-q3-ports). The
-mix changed as the fleet shrank:
-
-- **2015-2019:** 679 arrivals by 37 vessels. Majuro took 31%, Pago Pago 27% and Pohnpei 23%, followed by Funafuti (Tuvalu,
-  8%) and Kiritimati (London, Kiribati, 4%).
-- **2020-2023:** 262 arrivals by 20 vessels. Pago Pago's share rose to 47%, while Majuro fell to 13% and Pohnpei to
-  4%. Rabaul (Papua New Guinea), Manta (Ecuador) and Tarawa (Kiribati) took 6% each.
-- **2024-2026:** 51 arrivals by 14 vessels. Pago Pago took 31%, and Majuro, Pohnpei and Papeete (French Polynesia) 12%
-  each. Ports in the eastern Pacific (Manta, Mazatlán in Mexico, and Paita in Peru) took about 20%, as some vessels
-  moved between the western and eastern Pacific.
-
-Of the 39 US purse seiners, 25 arrived at Pago Pago at least once and 14 never did. Only 3 arrived at Pago Pago
-and nowhere else, so most of the fleet moved between Pago Pago and the ports of the Pacific Island countries
-where it fishes.
+The fleet did not move to other US ports: the only other US port in the data is Barbers Point (Hawaiʻi), with 2
+arrivals in 2021-2022. The fall in arrivals is therefore a fall in the fleet's activity rather than a shift away
+from Pago Pago, although part of it may come from the drop in AIS coverage of the US purse seine trips after 2023
+(@fig-app-q2-coverage).
 
 ```{r}
 #| label: fig-q3-ports-year
-#| fig-cap: !expr 'paste0("Arrivals of US purse seiners after a fishing trip per year, by port, January 2015 - September 2026. Trips with apparent fishing inside the WCPFC Convention Area. Labels: vessels arriving per year. 2015 has incomplete AIS coverage. ", q3_other_ports_txt, " (@tbl-q3-ports).")'
+#| fig-cap: !expr 'paste0("Arrivals of US purse seiners after a fishing trip per year, by port, January 2015 - September 2026. Trips with apparent fishing inside the WCPFC Convention Area. Labels: vessels arriving per year. 2015 has incomplete AIS coverage. ", q3_other_ports_txt, ".")'
 fig(q3_fig_ports_year)
-```
-
-```{r}
-#| label: tbl-q3-ports
-#| tbl-cap: "Ports where US purse seiners arrived after a fishing trip, January 2015 - September 2026 (all ports): arrivals, vessels, years with arrivals, apparent fishing hours on the trips before arriving (inside the WCPFC Convention Area) and where those hours were (US EEZs, monuments included, other EEZs and the high seas)."
-tb <- readr::read_csv(here::here(q3_tab_ports), show_col_types = FALSE) |>
-  dplyr::mutate(`Fishing hours before arriving` = scales::comma(`Fishing hours before arriving`))
-knitr::kable(tb, row.names = FALSE)
 ```
 
 ## Where they fished before arriving
 
-The US purse seiners fished almost entirely outside US waters, whichever port they went to (@fig-q3-prearrival).
-Of the 225,657 apparent fishing hours on the trips before an arrival, 32% were on trips ending at Pago Pago. On
-those trips, 49% of the hours were in other countries' EEZs, 46% on the high seas and 5% in US EEZs (the American
-Samoa EEZ and the US EEZs around Howland and Baker, Jarvis and Kingman and Palmyra). On the trips to the other ports,
-78% of the hours were in other countries' EEZs, 21% on the high seas and less than 1% in US EEZs. Trips to
-Pohnpei were almost entirely in other EEZs (97%), and trips to Kiritimati and Manta mostly on the high seas.
-
-Fishing inside a monument was rare and only at Jarvis. Over the whole period, the US purse seiners fished about
-66 hours inside the Jarvis 50-200 nm area, which was closed to commercial fishing: 50 hours on 5 trips that ended at
-Pago Pago (2018 and 2022-2024) and 16 hours on 3 trips that ended at other ports (2015 and 2020). No US purse
-seiner fished inside the reopened area during the 2025 reopening (@sec-reopening). The rings just outside the
-Jarvis monument were fished more, for example about 680 hours in the 25-50 km ring on trips to Pago Pago and 310
-hours on trips to other ports.
+As for the vessels arriving at Pago Pago (@sec-pago-pago), the fishing before each arrival took place away from
+the monuments (@fig-q3-prearrival). On the trips ending at Pago Pago, 2.3% of the hours were inside a monument or
+within 50 km of one, mostly around Jarvis, and on the trips ending at other ports 0.4%. The rest was mostly in
+other countries' EEZs and on the high seas: 49% and 45% of the hours on the trips to Pago Pago, and 78% and 21% on
+the trips to other ports. The other US EEZs and the American Samoa EEZ held 4% of the hours on the trips to Pago
+Pago and less than 1% on the trips to other ports. Trips to Pohnpei were almost entirely in other EEZs, and trips to
+Kiritimati (London) and Manta mostly on the high seas.
 
 ```{r}
 #| label: fig-q3-prearrival
-#| fig-cap: !expr 'paste0("Where the US purse seiners fished before arriving at each port: share of the apparent fishing hours inside the WCPFC Convention Area on the trips ending at each port, January 2015 - September 2026, and total hours. Monument areas are counted in their EEZ (Rose Atoll in the American Samoa EEZ, PIHMNM in the other US EEZs). ", q3_other_ports_txt, " (@tbl-q3-ports).")'
+#| fig-cap: !expr 'paste0("Where the US purse seiners fished before arriving at each port: share of the apparent fishing hours inside the WCPFC Convention Area on the trips ending at each port, January 2015 - September 2026, and total hours. Red: fishing inside a monument or within 50 km of it, taken out of the area where it lies. ", q3_other_ports_txt, ".")'
 fig(q3_fig_prearrival_ports)
 ```
 
-## Encounters at sea with fish carriers {#sec-other-ports-encounters}
+## Fish carriers {#sec-other-ports-encounters}
 
-Here we use the encounters at sea between fish carriers and US purse seiners, as defined in
-[Data and methods](data.qmd#sec-methods-encounters). **An encounter does not confirm a transshipment.**
-
-From January 2015 to September 2026, **US purse seiners met a carrier 66 times**: 12 purse seiners and 10 carriers
-(60 encounters with Panama-flagged carriers and 6 with a Korean one), on 23 carrier trips (@tbl-q3-enc,
-@fig-q3-enc-map). **All 66 took place inside other countries' EEZs, none inside a monument, a US EEZ or on the high
-seas.** They fall into two groups:
-
-- **Off Pohnpei and Funafuti, 2020-2021 (51 encounters).** 18 encounters 20 to 45 km off Pohnpei (Federated States of
-  Micronesia) and 33 encounters 55 to 80 km off Funafuti (Tuvalu), by 5 purse seiners and 9 carriers. They were long (median
-  14 hours) and repeated on consecutive days. After them the carriers went to Thailand's tuna canning ports: Bangkok
-  (all 18 off Pohnpei and 11 off Funafuti) and Songkhla (11), or to Funafuti and Majuro. In Pohnpei and Funafuti,
-  purse seiners normally meet carriers in port, which AIS does not count as an encounter. These meetings just
-  outside the ports coincide with the COVID-19 pandemic.
-- **On the fishing grounds, 2017-2023 (15 encounters).** Short meetings (median 3 hours) between 2°S and 5°N, 150°E and
-  168°E, after which the carriers went to Pohnpei (8) or Majuro (6), and once to Bangkok.
-
-The purse seiners fished about 4,050 hours on the 24 trips on which they met a carrier, before their last encounter
-(@fig-q3-enc-map), across the equatorial waters from about 8°S to 7°N and 150°E to 175°W. This is the fishing whose
-catch could have been loaded onto the carriers, and the data cannot show how much of it was, if any. Another 923
-hours that GFW's model scores as fishing fall in the same cells as the encounters off Pohnpei and Funafuti (549 hours
-in one cell off Funafuti). They are more likely time spent waiting or alongside the carriers than fishing, so they
-are left out.
-
-No carrier that met a US purse seiner went next to Pago Pago. One US purse seiner met carriers 9 times off Funafuti in
-December 2020 and then arrived at Pago Pago, while those carriers went on to Bangkok.
-
-For comparison, the carriers met the other fleets far more often: 5,478 encounters with non-US longliners (mostly on
-the high seas) and 1,401 with non-US purse seiners (mostly in other countries' EEZs). US longliners never met a
-carrier, and none of the 6,945 encounters of all fleets took place inside a monument or a US EEZ (@sec-app-carriers).
+US purse seiners rarely met carriers at sea, and no carrier they met went on to Pago Pago (@fig-q3-enc-map,
+@tbl-q3-enc). From January 2015 to September 2026, 12 US purse seiners met 10 carriers 66 times, on 23 carrier trips,
+all inside other countries' EEZs and none inside a monument, a US EEZ or on the high seas. Most of these encounters
+(51) took place in 2020-2021 just outside the ports of Pohnpei and Funafuti, where purse seiners normally meet
+carriers in port, and the carriers then went mostly to Thailand's tuna canning ports of Bangkok and Songkhla. Even if
+all the fishing before each encounter had gone onto the carrier, about 4,980 of the 225,657 fishing hours (2%) would
+have arrived with a carrier instead of with the purse seiner, mostly in 2020: 2,760 hours at Bangkok and Songkhla and
+the rest at Majuro, Pohnpei and Funafuti, and none at Pago Pago (@fig-q3-hours-route). As in
+@sec-pago-pago-carriers, an encounter does not confirm a transshipment, so this is an upper bound.
 
 ```{r}
 #| label: fig-q3-enc-map
@@ -128,13 +82,6 @@ fig(q3_fig_enc_map)
 tb <- readr::read_csv(here::here(q3_tab_enc), show_col_types = FALSE, col_types = readr::cols(.default = "c"))
 knitr::kable(tb, row.names = FALSE)
 ```
-
-Following the catch rather than the vessel changes little overall (@fig-q3-hours-route). If all the fishing
-before each encounter had gone onto the carrier, about 4,980 of the 225,657 fishing hours (2%) would have
-arrived with a carrier instead of with the purse seiner: about 2,320 hours at Bangkok and 440 at Songkhla
-(Thailand), 1,510 at Majuro, 490 at Pohnpei and 220 at Funafuti. Most of it was in 2020 (2,700 hours). None of it
-went to Pago Pago. This is an upper bound, since an encounter does not confirm a transshipment and part of the catch
-may have stayed on board.
 
 ```{r}
 #| label: fig-q3-hours-route

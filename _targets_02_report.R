@@ -657,7 +657,7 @@ list(
   tar_target(name = q3_monuments, q2_monument_visits(dplyr::filter(q3_arrivals, landing), q3_effort, reopening_dates)),
   tar_target(name = q3_fig_ports_year, fig_q3_ports_year(q3_arrivals, file.path(report_fig_dir, "q3.1_us_ps_ports_year.png")), format = "file"),
   tar_target(name = q3_fig_prearrival_ports,
-             fig_q3_prearrival_ports(q3_pre, q3_arrivals, file.path(report_fig_dir, "q3.2_us_ps_prearrival_ports.png")), format = "file"),
+             fig_q3_prearrival_ports(q3_pre, q3_effort, q3_arrivals, file.path(report_fig_dir, "q3.2_us_ps_prearrival_ports.png")), format = "file"),
   tar_target(name = q3_tab_ports, tab_q3_ports(q3_arrivals, q3_pre, file.path(report_fig_dir, "q3.3_us_ps_ports.csv"), min_arrivals = 1), format = "file"),
   tar_target(name = q3_enc, q3_us_ps_enc(enc)),
   tar_target(name = q3_enc_fleet_trips, prep_q3_enc_fleet_trips(q3_enc, enc_trips)),

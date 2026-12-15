@@ -157,19 +157,19 @@ q2_pre_groups <- function(pre, effort) {
     dplyr::group_by(trip_id, from) |> dplyr::summarise(h = sum(fishing_hours), .groups = "drop") |>
     tidyr::pivot_wider(names_from = from, values_from = h, values_fill = 0)
   for (v in c("r_as", "r_us", "r_out")) if (!v %in% names(ring)) ring[[v]] <- 0
-  w <- pre |> dplyr::select(trip_id, effort_trip_id, year, gear, fleet, area_class, fishing_hours) |>
-    tidyr::pivot_wider(names_from = area_class, values_from = fishing_hours, values_fill = 0) |>
+  ids <- setdiff(names(pre), c("area_class", "fishing_hours"))  # kept as they are (year, gear, fleet, port, ...)
+  w <- pre |> tidyr::pivot_wider(names_from = area_class, values_from = fishing_hours, values_fill = 0) |>
     dplyr::left_join(ring, by = c(effort_trip_id = "trip_id")) |>
     dplyr::mutate(dplyr::across(c(r_as, r_us, r_out), ~ dplyr::coalesce(.x, 0)),
                   as = `American Samoa N` + `American Samoa C` + `American Samoa SE`,
                   r_as = pmin(r_as, as), r_us = pmin(r_us, `Other US EEZs`),
                   r_hs = pmin(r_out, `High seas`), r_oe = pmin(r_out - r_hs, `Other EEZs`))
-  w |> dplyr::transmute(year, gear, fleet,
+  w |> dplyr::transmute(dplyr::across(dplyr::all_of(ids)),
                         `Monument or within 50 km` = `PIHMNM 50-200 nm` + `PIHMNM other areas` + `Rose Atoll` +
                           `Papahānaumokuākea` + r_as + r_us + r_hs + r_oe,
                         `American Samoa EEZ` = as - r_as, `Other US EEZs` = `Other US EEZs` - r_us,
                         `Other EEZs` = `Other EEZs` - r_oe, `High seas` = `High seas` - r_hs) |>
-    tidyr::pivot_longer(-c(year, gear, fleet), names_to = "area_group", values_to = "fishing_hours")
+    tidyr::pivot_longer(-dplyr::all_of(ids), names_to = "area_group", values_to = "fishing_hours")
 }
 q2_group_mon_col <- c(`Monument or within 50 km` = "#c0392b", q2_group_col)
 
