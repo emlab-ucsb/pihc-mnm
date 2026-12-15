@@ -426,6 +426,32 @@ q2_shared_by_region <- function(g, areas_all, res = 1, min_hours = 1) {
 
 # Table: for each gear x fleet x area, % of the fleet's total fishing hours in the area, and % in shared cells there.
 # Written as CSV, returns the path.
+# Share of each fleet's fishing before arriving at Pago Pago in the 0-50 km ring around each monument (the 10, 25
+# and 50 km bands together, outside the monument), formatted as text: "-" no fishing, "<0.01%" below 0.005%.
+tab_q2_rings <- function(effort, pre, path) {
+  nm <- c(`PIHMNM-JO` = "Johnston", `PIHMNM-JV` = "Jarvis", `PIHMNM-WK` = "Wake", `PIHMNM-HB` = "Howland and Baker",
+          `PIHMNM-PK` = "Kingman and Palmyra", `RAMNM-RA` = "Rose Atoll", `PMNM-PM` = "Papahānaumokuākea")
+  cols <- c("Drifting longline US", "Drifting longline Non-US", "Tuna purse seine US", "Tuna purse seine Non-US")
+  k <- dplyr::distinct(pre, effort_trip_id, gear, fleet)
+  tot <- pre |> dplyr::group_by(gear, fleet) |> dplyr::summarise(tot = sum(fishing_hours), .groups = "drop")
+  r <- effort |> dplyr::filter(grepl("-buf", area_id)) |>
+    dplyr::inner_join(k, by = c(trip_id = "effort_trip_id")) |>
+    dplyr::mutate(Monument = unname(nm[sub("-buf.*", "", area_id)])) |>
+    dplyr::group_by(Monument, gear, fleet) |> dplyr::summarise(h = sum(fishing_hours), .groups = "drop")
+  r <- dplyr::bind_rows(r, r |> dplyr::group_by(gear, fleet) |> dplyr::summarise(h = sum(h), .groups = "drop") |>
+                          dplyr::mutate(Monument = "All monuments")) |>
+    dplyr::left_join(tot, by = c("gear", "fleet")) |>
+    dplyr::mutate(pct = 100 * h / tot, col = paste(gear, fleet),
+                  v = dplyr::case_when(h <= 0 ~ "-", pct < 0.005 ~ "<0.01%", TRUE ~ sprintf("%.2f%%", pct)))
+  t <- tidyr::expand_grid(Monument = c(unname(nm), "All monuments"), col = cols) |>
+    dplyr::left_join(dplyr::select(r, Monument, col, v), by = c("Monument", "col")) |>
+    dplyr::mutate(v = dplyr::coalesce(v, "-")) |>
+    tidyr::pivot_wider(names_from = col, values_from = v)
+  dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
+  readr::write_csv(t, path)
+  path
+}
+
 tab_q2_overlap_regions <- function(s, path) {
   t <- s |> dplyr::filter(!is.na(area)) |> dplyr::group_by(gear, fleet) |> dplyr::mutate(tot = sum(h)) |>
     dplyr::group_by(gear, fleet, area, tot) |>

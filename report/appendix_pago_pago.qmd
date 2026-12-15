@@ -5,7 +5,7 @@
 #| include: false
 source(here::here("report", "_common.R"))
 targets::tar_load(c("q2_fig_pre_share", "q2_fig_flags", "q2_fig_ll_carrier_trips",
-                    "q2_tab_raw_published", "q2_fig_encounters_year", "q2_fig_coverage"), store = report_store)
+                    "q2_tab_raw_published", "q2_fig_encounters_year", "q2_fig_coverage", "q2_tab_rings"), store = report_store)
 ```
 
 ## Share of the fishing before arriving by area
@@ -14,6 +14,16 @@ targets::tar_load(c("q2_fig_pre_share", "q2_fig_flags", "q2_fig_ll_carrier_trips
 #| label: fig-app-q2-pre-share
 #| fig-cap: "Where vessels fished before arriving at Pago Pago: share of the apparent fishing hours per year of arrival in the American Samoa EEZ, other US EEZs, other EEZs and the high seas, US and non-US, by gear. Monument areas are counted in their EEZ."
 fig(q2_fig_pre_share)
+```
+
+## Fishing near the monuments before arriving {#sec-app-pago-pago-rings}
+
+```{r}
+#| label: tbl-app-q2-rings
+#| tbl-cap: "Fishing before arriving at Pago Pago within 50 km of each monument: share of each fleet's apparent fishing hours (January 2015 - September 2026, inside the WCPFC Convention Area) in the 0-50 km ring around the monument, outside the monument itself. For Johnston, Jarvis and Wake the ring is around the expanded boundary. -: no fishing."
+tb <- readr::read_csv(here::here(q2_tab_rings), show_col_types = FALSE, col_types = readr::cols(.default = "c"))
+names(tb) <- sub("Drifting longline ", "Longline ", sub("Tuna purse seine ", "Purse seine ", names(tb)))
+knitr::kable(tb, row.names = FALSE, align = c("l", "r", "r", "r", "r"))
 ```
 
 ## Non-US vessels arriving, by flag

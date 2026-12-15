@@ -5,7 +5,7 @@
 #| include: false
 source(here::here("report", "_common.R"))
 targets::tar_load(c("q2_fig_us_nonus", "q2_fig_pre_hours",
-                    "q2_fig_grid_map_ll", "q2_fig_grid_map_ps", "q2_fig_overlap_map", "q2_tab_overlap_regions",
+                    "q2_fig_grid_map_ll", "q2_fig_grid_map_ps", "q2_tab_overlap_regions",
                     "q2_fig_carrier_pp_trips", "q2_tab_carrier_pp_trips",
                     "q2_fig_carrier_pp_map"),
                   store = report_store)
@@ -35,11 +35,7 @@ Part of the fall in US purse seine arrivals after 2023 may come from the data ra
 
 ## Where vessels fished before arriving
 
-**Monuments.** Almost none of the fishing before arriving at Pago Pago took place inside a monument (@fig-q2-pre-hours). Across January 2015 to September 2026, US purse seiners fished 50 hours inside the Jarvis 50-200 nm area on trips ending at Pago Pago (2018, 2022, 2023 and 2024, all while it was closed), 0.07% of their hours before arriving. Longliners fished 23 hours inside Rose Atoll on US trips and 10 hours on non-US trips (all in 2018). No trip arriving at Pago Pago fished inside the PIHMNM during the 2025 reopening or after it. The Johnston longliners of the reopening all left from and returned to Honolulu (@sec-reopening).
-
-**Longline.** US longliners fished almost only inside the American Samoa EEZ (98% of their hours), most of it in the central sector (57%), with about 21% each in the north and south-east sectors. About 8% of their hours (about 24,000 hours) were in the 0-50 km rings around Rose Atoll, in the south-east of the EEZ. Non-US longliners fished mostly on the high seas (93%) and in other countries' EEZs (7%), and only 0.2% inside the American Samoa EEZ.
-
-**Purse seine.** Purse seiners fished along the equator. US purse seiners fished 49% of their hours in other countries' EEZs, 46% on the high seas and 5% in US EEZs. About 2% of their hours were in the 0-50 km rings around Jarvis, Howland and Baker, and Kingman and Palmyra. Non-US purse seiners fished 85% of their hours on the high seas and 15% in other countries' EEZs. The share of each area per year is in @fig-app-q2-pre-share.
+The fishing before arriving at Pago Pago took place away from the monuments (@fig-q2-pre-hours). Only a small share of it fell in the 0-50 km periphery of a monument (@tbl-app-q2-rings). The largest share is around Rose Atoll, with 8.4% of the US longline hours, which is expected since most US longline effort is concentrated inside the American Samoa EEZ, where Rose Atoll lies. Beyond that, only 2.3% of the US and 2.9% of the non-US purse seine hours fell around the monuments, mostly around Jarvis, as did 0.3% of the non-US longline hours, mostly around Johnston and Jarvis.
 
 ```{r}
 #| label: fig-q2-pre-hours
@@ -47,9 +43,9 @@ Part of the fall in US purse seine arrivals after 2023 may come from the data ra
 fig(q2_fig_pre_hours)
 ```
 
-### Separate or shared fishing grounds
+US longliners arriving at Pago Pago fish close to port. Almost all of their fishing (98% of the hours) took place inside the American Samoa EEZ, between about 10°S and 17°S, most of it in the central sector (57%) and about 21% each in the north and south-east sectors (@fig-q2-map-ll). Over 99.8% of their hours were more than 1,000 km from the islands of the PIHMNM, and none fell within 50 km of a PIHMNM unit. Non-US longliners fished different grounds, mostly on the high seas (93%) from about 30°N to 35°S and in other countries' EEZs (7%), with only 0.2% inside the American Samoa EEZ. Their trips are also much longer, with a median of 110 days from port to port (interquartile range 69 to 168) against 24 days (13 to 46) for US longliners.
 
-US and non-US longliners arriving at Pago Pago fish largely separate grounds (@fig-q2-map-ll). US longline effort sits inside the American Samoa EEZ, while non-US longline effort spreads across the high seas from about 30°N to 35°S. Non-US longliners also stay out much longer, with a median trip of 110 days from port to port (interquartile range 69 to 168) against 24 days (13 to 46) for US longliners. Purse seiners of both groups fish the same equatorial grounds, on the high seas and in other countries' EEZs (@fig-q2-map-ps), and their trips are of similar length (median 34 days for US and 36 days for non-US purse seiners).
+Purse seiners of both groups share the same equatorial grounds, on the high seas and in other countries' EEZs (@fig-q2-map-ps), on trips of similar length (median 34 days for US and 36 days for non-US purse seiners). US purse seiners fished 49% of their hours in other countries' EEZs, 46% on the high seas and 5% in US EEZs, and non-US purse seiners 85% on the high seas and 15% in other countries' EEZs. The share of each area per year is in @fig-app-q2-pre-share.
 
 ```{r}
 #| label: fig-q2-map-ll
@@ -63,13 +59,7 @@ fig(q2_fig_grid_map_ll)
 fig(q2_fig_grid_map_ps)
 ```
 
-At a coarser scale, the 1° cells where both groups fished show the same picture (@fig-q2-overlap, @tbl-q2-overlap). In longline, the shared cells lie along the edge of the American Samoa EEZ, with US fishing inside it and non-US fishing on the high seas just outside. Shared cells hold 40% of the US longline hours, almost all of them inside the US EEZ, and about 14% of the non-US longline hours, almost all of them on the high seas. Only 0.2% of the non-US longline hours are inside US EEZs. In purse seine, shared cells hold 70% of the US hours and 97% of the non-US hours, on the high seas and in other countries' EEZs.
-
-```{r}
-#| label: fig-q2-overlap
-#| fig-cap: "Where US and non-US vessels arriving at Pago Pago fished: 1° cells with at least 1 apparent fishing hour in January 2015 - September 2026 (all years together) by US vessels only, non-US vessels only, or both."
-fig(q2_fig_overlap_map)
-```
+At a coarser scale, the 1° cells where both groups fished show the same picture (@tbl-q2-overlap). In longline, the shared cells lie along the edge of the American Samoa EEZ, with US fishing inside it and non-US fishing on the high seas just outside. Shared cells hold 40% of the US longline hours, almost all of them inside the US EEZ, and about 14% of the non-US longline hours, almost all of them on the high seas. In purse seine, shared cells hold 70% of the US hours and 97% of the non-US hours, on the high seas and in other countries' EEZs.
 
 ```{r}
 #| label: tbl-q2-overlap

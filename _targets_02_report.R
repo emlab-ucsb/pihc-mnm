@@ -539,6 +539,8 @@ list(
              fig_q2_overlap_map(q2_grid, areas_all, wcpfc_sf, high_seas_sf, land, file.path(report_fig_dir, "q2.5_overlap_map.png")),
              format = "file"),
   tar_target(name = q2_shared_regions, q2_shared_by_region(q2_grid, areas_all)),
+  tar_target(name = q2_tab_rings, tab_q2_rings(q2_effort, q2_pre, file.path(report_fig_dir, "q2_rings_by_monument.csv")),
+             format = "file"),
   tar_target(name = q2_tab_overlap_regions, tab_q2_overlap_regions(q2_shared_regions, file.path(report_fig_dir, "q2.7_overlap_by_area.csv")),
              format = "file"),
   # Q2 fish carriers and Q3 potential transshipment (r/functions_q2_encounters.R) ----
