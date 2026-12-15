@@ -1,0 +1,9 @@
+/* Wide tables (vessel and trip lists): one line per cell, and scroll sideways instead of wrapping */
+.nowrap-table .cell-output-display,
+.nowrap-table div:has(> table) {
+  overflow-x: auto;
+}
+.nowrap-table table td,
+.nowrap-table table th {
+  white-space: nowrap;
+}

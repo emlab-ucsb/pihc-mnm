@@ -48,8 +48,10 @@ knots (purse seiners).
 
 ```{r}
 #| label: tbl-app-closed-list
+#| classes: nowrap-table
 #| tbl-cap: "US vessels and trips with apparent fishing inside the monument areas while closed, January 2015 - September 2026. Fishing hours inside and outside the area on the same trip, and AIS coverage of the trip."
-knitr::kable(supp_table(supp("closed_area_fishing_vessels_trips.csv")), row.names = FALSE, digits = 1)
+x <- supp_table(supp("closed_area_fishing_vessels_trips.csv"))
+knitr::kable(x, row.names = FALSE, digits = 1, align = vessel_align(x))
 ```
 
 ## Johnston Atoll

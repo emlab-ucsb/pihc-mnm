@@ -4,7 +4,7 @@
 #| label: setup-app-reopening
 #| include: false
 source(here::here("report", "_common.R"))
-targets::tar_load(c("facts_bq", "fig01_band_month", "fig02a_share_where", "fig05_jarvis"), store = report_store)
+targets::tar_load(c("facts_bq", "fig01_band_month", "fig02a_share_where", "app_fig_jarvis"), store = report_store)
 f <- facts_bq
 # Supplementary lists of the public comment (pipeline 03), copied next to the book so they can be downloaded
 supp_dir <- "data/bq_gfw_public_comment/supplementary"
@@ -25,7 +25,14 @@ supp_table <- function(x) {
 }
 ```
 
-## US fishing inside the reopened area per month
+## US fishing in the reopened area {#sec-app-reopening-area}
+
+From April 25 to August 8, 2025, US vessels fished `r hh(f$band_w_h)` hours inside the reopened 50-200 nm area, all
+with drifting longlines, by `r nn(f$band_w_v)` vessels, with a peak of `r hh(f$band_may25_h)` hours from
+`r nn(f$band_may25_v)` vessels in May 2025 (@fig-app-band-month). While the area was closed (2015-2024), there were
+never more than `r hh(f$band_closed_max_h)` hours in a month, from at most `r nn(f$band_closed_max_v)` vessels, and
+only `r nn(f$band_closed_months)` of the 120 months had any fishing. After the court order, from September 2025 to
+September 2026, there were `r hh(f$band_after_h)` hours inside the area.
 
 ```{r}
 #| label: fig-app-band-month
@@ -33,14 +40,15 @@ supp_table <- function(x) {
 fig(fig01_band_month)
 ```
 
-- **`r hh(f$band_w_h)` hours** of US fishing inside the reopened area from April 25 to August 8, 2025, all
-  drifting longline, by `r nn(f$band_w_v)` vessels. Peak in May 2025: `r hh(f$band_may25_h)` hours from
-  `r nn(f$band_may25_v)` vessels.
-- **At most `r hh(f$band_closed_max_h)` hours** in any month while the area was closed (2015-2024), from at
-  most `r nn(f$band_closed_max_v)` vessels. Only `r nn(f$band_closed_months)` of 120 months had any fishing.
-- **`r hh(f$band_after_h)` hours** inside the area after the court order, September 2025 - September 2026.
-
-## The reopening in relative terms
+In relative terms, the reopened area took only a small part of the US fleet's fishing (@fig-app-share-where). During
+the reopening, `r pc(f$share_w)` of all US fishing hours in the WCPFC Convention Area (both gears) took place inside
+the PIHMNM. The share was highest in May 2025, at `r pc(f$share_may25)`, and in every other month of 2015-2026 it was
+at most `r pc(f$share_max_outside)`. The `r nn(f$band_w_v)` vessels that fished inside were
+`r pc(100 * f$band_w_v / f$fleet_w_ll, 0)` of the `r nn(f$fleet_w_ll)` US drifting longliners fishing in the Convention
+Area during the reopening. Within the reopened area, Johnston took `r pc(100 * f$jo_w_h / f$band_w_h, 0)` of the hours
+(`r hh(f$jo_w_h)`), almost all in the south-east of its 50-200 nm area, next to grounds the longline fleet already
+fished. At Jarvis, `r nn(f$jv_w_v)` longliner fished `r hh(f$jv_w_h)` hours at the northern edge of the area, and at
+Wake there were `r hh(f$wk_w_h)` hours of US fishing.
 
 ```{r}
 #| label: fig-app-share-where
@@ -48,25 +56,16 @@ fig(fig01_band_month)
 fig(fig02a_share_where)
 ```
 
-Almost all of the reopening effort at Johnston was in the south-east of the 50-200 nm area, next to grounds the
-longline fleet already fished (`r hh(f$jo_w_h)` hours). At Jarvis, `r nn(f$jv_w_v)` longliner fished
-`r hh(f$jv_w_h)` hours at the northern edge of the area. At Wake, there were `r hh(f$wk_w_h)` hours of US
-fishing during the reopening.
-
-## Jarvis Island {#sec-app-jarvis}
+The Jarvis longliner fished inside the monument on a single trip to and from Honolulu (@fig-app-jarvis). While the
+50-200 nm area was closed (2015-2024), there were at most `r hh(f$jv_closed_max_h)` hours of fishing in any month,
+`r pc(f$jv_closed_ps_share, 0)` of it by tuna purse seiners. The waters around Jarvis are purse seine grounds:
+`r pc(f$jv_buf_ps_share, 0)` of the US fishing hours in the Jarvis 0-50 km rings in 2015-2026 were tuna purse seine.
 
 ```{r}
 #| label: fig-app-jarvis
-#| fig-cap: "Jarvis Island: US fishing per 0.1° cell and US fishing hours per month in the monument and its buffer areas, by gear."
-fig(fig05_jarvis)
+#| fig-cap: "US fishing around Jarvis Island. Top: US apparent fishing hours per month inside the 50-200 nm area by gear, January 2015 - September 2026 (shaded: the reopening period). Bottom: US apparent fishing hours per day per 0.1° cell (×10⁻³) while the area was closed (January 2015 - March 2025, left) and during the reopening (April 25 - August 8, 2025, right). Map values are averaged per day so that the two periods can be compared."
+fig(app_fig_jarvis)
 ```
-
-- **`r hh(f$jv_w_h)` hours** from `r nn(f$jv_w_v)` drifting longliner inside the monument during the 2025
-  reopening, on a single trip to and from Honolulu.
-- **At most `r hh(f$jv_closed_max_h)` hours** in any month while the 50-200 nm area was closed (2015-2024),
-  `r pc(f$jv_closed_ps_share, 0)` of it by tuna purse seiners.
-- **Purse seine grounds:** `r pc(f$jv_buf_ps_share, 0)` of US fishing hours in the Jarvis 0-50 km rings in
-  2015-2026 were tuna purse seine.
 
 ## Vessels and trips of the reopening {#sec-app-reopening-list}
 
@@ -77,6 +76,8 @@ knots (purse seiners), a lower bound that leaves out positions that could be tra
 
 ```{r}
 #| label: tbl-app-reopening-list
+#| classes: nowrap-table
 #| tbl-cap: "US vessels and trips with fishing inside the PIHMNM 50-200 nm area during the 2025 reopening. Fishing hours inside and outside the area on the same trip, and AIS coverage of the trip."
-knitr::kable(supp_table(supp("reopening_2025_vessels_trips.csv")), row.names = FALSE, digits = 1)
+x <- supp_table(supp("reopening_2025_vessels_trips.csv"))
+knitr::kable(x, row.names = FALSE, digits = 1, align = vessel_align(x))
 ```

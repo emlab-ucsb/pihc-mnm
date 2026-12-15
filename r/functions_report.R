@@ -1604,3 +1604,60 @@ build_zone_summary <- function(e, tr, tz) {
     dplyr::arrange(gear, zone) |>
     dplyr::select(gear, zone, hours, pct_hours, vessels, pct_vessels, transit_hours)
 }
+
+# US fishing during the 2025 reopening (Apr 25 - Aug 8, both gears), hours per 0.1 deg cell on a linear scale (0 to 25+):
+# the monuments region, with the same extent as the inset of the fleet map (fig_bq_where_fleet_map()), and zooms on
+# Johnston Atoll and Jarvis Island (boxes on the region map). bins: grid_bins (W2025 = the reopening dates of 2025).
+fig_bq_reopening_map <- function(bins, areas_all, wcpfc, high_seas, land, path) {
+  crs <- gg_crs(0, -150); dg <- 6378137 * pi / 180
+  L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
+  cells <- gg_cells(gg_clip_cells(sum_bins(bins, "W2025"), wcpfc), 0.1, crs)
+  cs <- gg_cell_size(0.1, crs)
+  reg <- gg_ext(c(161, -155), c(-19, 33.5), crs)
+  jo <- gg_ext(c(-176.5, -162.5), c(10.5, 23), crs); jv <- gg_ext(c(-165, -155), c(-5, 4), crs)
+  lab <- function(lon, lat, text, ...) { p <- gg_proj(lon, lat, crs); ggplot2::annotate("text", x = p[1, 1], y = p[1, 2], label = text, ...) }
+  box <- function(e, lw = 0.6) ggplot2::annotate("rect", xmin = e$x[1], xmax = e$x[2], ymin = e$y[1], ymax = e$y[2],
+                                                 fill = NA, colour = gg_col$ink, linewidth = lw)
+  seg <- function(x1, y1, x2, y2) ggplot2::annotate("segment", x = x1, y = y1, xend = x2, yend = y2, colour = gg_col$ink,
+                                                    linewidth = 0.6, linetype = "dashed")
+  layers <- function(e, lw = 1) list(
+    gg_ocean(L),
+    ggplot2::geom_tile(data = gg_in_ext(cells, e), ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2]),
+    gg_linear_fill(gg_blues, 25, "US apparent fishing hours per 0.1° cell, Apr 25 - Aug 8, 2025"),
+    gg_lines(L, e, lw, nrow = 2, wcpfc = FALSE, mon_names = FALSE))
+  # zoom maps as grobs on the same canvas, so dashed lines can join them to their boxes on the region map
+  inset <- function(e, extra) {
+    p <- ggplot2::ggplot() + layers(e, 1.3) + extra +
+      ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE, datum = NA) +
+      ggplot2::theme_void() + ggplot2::theme(legend.position = "none", plot.margin = ggplot2::margin(0, 0, 0, 0),
+        panel.border = ggplot2::element_rect(fill = NA, colour = gg_col$ink, linewidth = 0.7),
+        panel.background = ggplot2::element_rect(fill = gg_col$ocean, colour = NA))
+    # build the grob on a throwaway device (see fig_gg_where_map())
+    grDevices::pdf(NULL); on.exit(grDevices::dev.off(), add = TRUE)
+    ggplot2::ggplotGrob(p)
+  }
+  # layout: the zooms in one column right of the region map, Johnston over Jarvis, centred on its height
+  asp <- function(e) diff(e$x) / diff(e$y)
+  H <- diff(reg$y); gap <- 4 * dg; hz <- (H - 3 * gap) / 2; wcol <- hz * max(asp(jo), asp(jv)); ymid <- mean(reg$y)
+  c0 <- reg$x[2] + 3 * gap
+  r_jo <- list(x = c0 + (wcol - hz * asp(jo)) / 2 + c(0, hz * asp(jo)), y = ymid + gap / 2 + c(0, hz))
+  r_jv <- list(x = c0 + (wcol - hz * asp(jv)) / 2 + c(0, hz * asp(jv)), y = ymid - gap / 2 - c(hz, 0))
+  p <- ggplot2::ggplot() + layers(reg) +
+    ggplot2::annotate("rect", xmin = reg$x[2], xmax = Inf, ymin = -Inf, ymax = Inf, fill = "white") +
+    box(reg, 0.5) + box(jo) + box(jv) +
+    lab(166.6, 15.2, "Wake", size = 3.6, fontface = "bold") +
+    lab(-169.5, 9.6, "Johnston", size = 3.6, fontface = "bold") + lab(-160, -5.8, "Jarvis", size = 3.6, fontface = "bold") +
+    lab(-176.5, -4.4, "Howland\n& Baker", size = 3.2) + lab(-162.4, 9.4, "Kingman\n& Palmyra", size = 3.2) +
+    lab(-168.2, -18.2, "Rose Atoll", size = 3.2) + lab(-172, 32.3, "Papahānaumokuākea", size = 3.6, fontface = "bold") +
+    ggplot2::annotation_custom(inset(jo, lab(-174, 11.2, "Johnston", size = 3.8, fontface = "bold")),
+                               r_jo$x[1], r_jo$x[2], r_jo$y[1], r_jo$y[2]) +
+    ggplot2::annotation_custom(inset(jv, lab(-160, 3.4, "Jarvis", size = 3.8, fontface = "bold")),
+                               r_jv$x[1], r_jv$x[2], r_jv$y[1], r_jv$y[2]) +
+    seg(jo$x[2], jo$y[2], r_jo$x[1], r_jo$y[2]) + seg(jo$x[2], jo$y[1], r_jo$x[1], r_jo$y[1]) +
+    seg(jv$x[2], jv$y[2], r_jv$x[1], r_jv$y[2]) + seg(jv$x[2], jv$y[1], r_jv$x[1], r_jv$y[1]) +
+    ggplot2::coord_sf(crs = crs, xlim = c(reg$x[1], c0 + wcol + dg), ylim = reg$y, expand = FALSE, datum = NA) +
+    ggplot2::labs(x = NULL, y = NULL) + gg_theme(12) +
+    ggplot2::theme(panel.border = ggplot2::element_blank(), panel.background = ggplot2::element_blank(),
+                   panel.grid = ggplot2::element_blank(), legend.position = "bottom", legend.box = "horizontal")
+  gg_save(p, path, 12, 8.2, dpi = 200)
+}

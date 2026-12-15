@@ -85,6 +85,8 @@ gg_save <- function(p, path, w, h, dpi = 160, trim = FALSE, note = FALSE) {
          else p + ggplot2::labs(caption = gg_2015_note) + cap
   }
   ggplot2::ggsave(path, p, width = w, height = h, dpi = dpi, bg = "white")
+  # shortcut: no trim where ImageMagick is missing (the offline Mac); install it to trim the white margins
+  if (trim && !nzchar(Sys.which("convert"))) { warning("ImageMagick convert not found: ", path, " not trimmed"); trim <- FALSE }
   if (trim && system2("convert", shQuote(c(path, "-trim", "+repage", "-bordercolor", "white", "-border", "8", path))) != 0)
     stop("convert failed trimming ", path)
   path
@@ -459,7 +461,8 @@ gg_unit_map_all <- function(bins, L, code, crs, ...) {
 # single_colour = TRUE (public comment): one blue palette only. Bars in one blue with no legend (the shading marks the
 # reopening), no red cells on the map (red_map ignored), and only the monument boundaries on the map
 fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, path, red = NULL, by_period = FALSE,
-                             red_map = by_period, continuous = gg_linear(), cont_max = 0.1, single_colour = FALSE) {
+                             red_map = by_period, continuous = gg_linear(), cont_max = 0.1, single_colour = FALSE,
+                             gear_bars = FALSE) {
   if (single_colour) red_map <- FALSE
   crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
   n_closed <- as.numeric(as.Date("2025-04-01") - as.Date("2015-01-01")); n_win <- as.numeric(diff(gg_window))
@@ -525,7 +528,7 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
                                                  ymin = -Inf, ymax = Inf, fill = gg_col$shade)) else list()
   bars <- ggplot2::ggplot(x, ggplot2::aes(date + 14, hours, fill = gear)) + shade +
     ggplot2::geom_col(width = 26) + (if (by_period) list() else gg_window_front()) +
-    ggplot2::scale_fill_manual(values = fill_vals, name = NULL, guide = if (single_colour) "none" else "legend") +
+    ggplot2::scale_fill_manual(values = fill_vals, name = NULL, guide = if (single_colour && !gear_bars) "none" else "legend") +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.1)), labels = scales::label_comma()) +
     ggplot2::labs(title = if (gg_titles()) sprintf("%s: US apparent fishing hours per month inside the 50-200 nm band", gg_unit_name[[code]]),
                   subtitle = paste0(if (by_period && all(x$gear_raw == "longline")) "Only drifting longliners fished in this band (no purse seiners). " else "",

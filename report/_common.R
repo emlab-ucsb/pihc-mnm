@@ -30,13 +30,19 @@ sector_name <- c(`AS-N` = "North", `AS-C` = "Central", `AS-SE` = "South-east")
 
 # A table as Markdown (pipe table with a numbered caption), for chunks with results: asis. Numeric columns get
 # thousands separators, and one decimal when any value has decimals. Identifiers (MMSI, IMO) are text.
-md_tbl <- function(x, caption, label) {
+# Column alignment of the tables that list vessels: the vessel (or carrier) name on the left, the rest centred
+vessel_align <- function(x) ifelse(names(x) %in% c("Vessel", "Carrier"), "l", "c")
+
+# vessels = TRUE: a vessel list, in a div of class nowrap-table (one line per cell, sideways scroll, styles.css) with
+# the columns aligned by vessel_align()
+md_tbl <- function(x, caption, label, vessels = FALSE) {
   for (k in names(x)) if (is.numeric(x[[k]])) {
     d <- if (any(abs(x[[k]] - round(x[[k]])) > 1e-9, na.rm = TRUE)) 1 else 0
     x[[k]] <- ifelse(is.na(x[[k]]), "", formatC(x[[k]], format = "f", digits = d, big.mark = ","))
   }
-  paste(c("", knitr::kable(x, format = "pipe", caption = sprintf("%s {#tbl-%s}", caption, label), row.names = FALSE), ""),
-        collapse = "\n")
+  tb <- knitr::kable(x, format = "pipe", caption = sprintf("%s {#tbl-%s}", caption, label), row.names = FALSE,
+                     align = if (vessels) vessel_align(x))
+  paste(c("", if (vessels) "::: {.nowrap-table}", tb, if (vessels) ":::", ""), collapse = "\n")
 }
 
 # The three subsections added to each monument unit: fishing in the buffer areas, transits, and the
@@ -86,14 +92,14 @@ unit_sections <- function(code, name, ut, fig_buffer, prefix = "") {
       sprintf("**%s by %s** had fishing positions inside the monument while it was closed (%s fishing hours, @tbl-closed-%s). This is apparent fishing detected from AIS by GFW's fishing model, not a confirmed violation.",
               plural(n$closed_rows, "trip"), plural(n$closed_vessels, "vessel"), hh(n$closed_hours), lc),
       md_tbl(u$closed, sprintf("%s: US vessels with fishing positions inside the monument while it was closed. First / last fishing ping inside the area on that trip (UTC), the time between them, fishing hours and non-fishing (transit) hours inside the same area on the same trip, and the trip's departure and arrival.", name),
-             paste0("closed-", lc)))
+             paste0("closed-", lc), vessels = TRUE))
   }
   if (n$open_rows > 0) {
     out <- c(out,
       sprintf("While %s was **open** %s, **%s by %s** fished inside (%s fishing hours, @tbl-open-%s).",
               op[1], op[2], plural(n$open_rows, "trip"), plural(n$open_vessels, "vessel"), hh(n$open_hours), lc),
       md_tbl(u$open, sprintf("%s: US vessels fishing inside the monument while %s, with the same columns as for the closed periods.", name, open_period),
-             paste0("open-", lc)))
+             paste0("open-", lc), vessels = TRUE))
   }
   cat(out, sep = "\n")
 }

@@ -8,13 +8,23 @@ targets::tar_load(c("facts_bq", "fig_reopening_map", "fig02b_hours_by_area"), st
 f <- facts_bq
 ```
 
-This section focuses on fishing activity inside the temporary reopening of the 50-200 nm band of the Pacific Islands Heritage Marine National Monument (April 25 - August 8, 2025). We focus on activity in the Johnston Atoll region; no US fishing was detected around Wake, and fishing around Jarvis was minimal, with a single longliner fishing about 25 hours inside the reopened band on a 44-day trip to and from Honolulu (@sec-app-jarvis). No purse seiner fished inside any monument during the reopening. Most US fishing during the reopening took place outside the monuments, south and east of Johnston towards Hawaiʻi and in the American Samoa EEZ (@fig-reopening-map).
+This section focuses on fishing activity inside the temporary reopening of the 50-200 nm band of the Pacific Islands Heritage Marine National Monument (April 25 - August 8, 2025). During the reopening, US vessels fished `r hh(f$band_w_h)` hours inside the reopened bands (Johnston, Jarvis and Wake together), all by longliners on `r nn(f$band_trips)` trips from Hawaiʻi. Fishing inside the band peaked in May 2025, with `r nn(f$band_may25_v)` vessels fishing `r hh(f$band_may25_h)` hours (@fig-app-band-month). Most US fishing during the reopening, however, took place outside the monuments, south and east of Johnston towards Hawaiʻi and in the American Samoa EEZ (@fig-reopening-map).
 
 ```{r}
 #| label: fig-reopening-map
-#| fig-cap: "US apparent fishing hours per 0.1° cell during the 2025 reopening (April 25 - August 8, 2025), drifting longliners and tuna purse seiners, in the WCPFC Convention Area. Insets: the PIHMNM region, and Johnston Atoll and Jarvis Island with their 50-200 nm areas."
+#| fig-cap: "US apparent fishing hours per 0.1° cell during the 2025 reopening (April 25 - August 8, 2025), drifting longliners and tuna purse seiners. Left: the monuments region, as in the inset of @fig-ov-where. Right: Johnston Atoll and Jarvis Island with their 50-200 nm areas (boxes on the left map)."
 fig(fig_reopening_map)
 ```
+
+In relative terms, the reopening was small for the US fleet. During the reopening period, only `r pc(f$share_w)` of all US apparent fishing hours of our fleet of interest took place inside the PIHMNM, with the peak in May representing `r pc(f$share_may25)` (@fig-app-share-where). Of the `r nn(f$fleet_w_ll)` US drifting longliners that fished in the study area during the reopening, only `r nn(f$band_w_v)` fished inside the bands (11 at Johnston, 1 at Jarvis). Even in May's peak, almost all US fishing took place outside the PIHMNM, in the rest of the US EEZs, in other countries' EEZs and on the high seas (@fig-hours-by-area).
+
+```{r}
+#| label: fig-hours-by-area
+#| fig-cap: "US fishing hours per month by where they happened: PIHMNM, the rest of the US EEZs, other EEZs and the high seas of the WCPFC Convention Area (areas that do not overlap). Shaded: the 2025 reopening."
+fig(fig02b_hours_by_area)
+```
+
+Most of this new fishing activity occurred in the Johnston Atoll region (`r pc(100 * f$jo_w_h / f$band_w_h, 0)` of the hours inside the reopened bands). No US fishing was detected inside Wake, and fishing in Jarvis was minimal, with a single longliner fishing about 25 hours inside the reopened band on a 44-day trip to and from Honolulu (@fig-app-jarvis). No purse seiner fished inside any monument during the reopening.
 
 Around Johnston during the reopening, 11 US drifting longliners fished about 1,140 hours inside the reopened band on 19 trips, compared with 206 hours in total over the analyzed period the band was closed (January 2015 to March 2025). No fishing was detected in the reopened band after the court order of August 8 [@USDC2025] reclosed the area (@fig-johnston-band). Most of this fishing took place in a short wave of fishing events that occurred within the first two weeks of reopening (@fig-johnston-daily). The first 8 trips fished 646 hours inside the band, 57% of the total, in only 12 days (April 27 - May 8, 2025). All of these fishing vessels left Honolulu between April 8 and April 24, around the executive order of April 17 [@WhiteHouse2025] and before the April 25 letter from the National Marine Fisheries Service (NMFS) that greenlit commercial fishing inside the monuments. This might suggest that the vessels were positioned to enter the band as soon as fishing was allowed. The days with the highest fishing effort were April 30 - May 3, with about 70 to 80 fishing hours per day and 4 to 7 vessels fishing in the monument at the same time. The remaining 11 trips fished 494 hours, 43% of the total, spread over a much longer period, between May 14 and August 1, with a median of 31 hours inside the monument per trip, about a third of the 110 hours of the first trips.
 
@@ -44,22 +54,4 @@ fig("figures/public_comment/fig04_reopening_trips.png")
 
 The vessels and trips characteristics involved in the reopening are listed in @sec-app-reopening-list.
 
-::: {.callout-note title="To discuss: fuel cost reference"}
-The draft of the public comment had a citation placeholder for fuel as the largest operating cost of longline fishing. The final public comment dropped it. Add a reference, or keep the statement without one?
-:::
-
-### The reopening in relative terms
-
-The reopening was small relative to the US fleet. During the reopening, `r pc(f$share_w)` of all US fishing hours in the WCPFC Convention Area took place inside the PIHMNM, with a peak of `r pc(f$share_may25)` in May 2025, against at most `r pc(f$share_max_outside)` in any other month (@fig-app-share-where). Of the `r nn(f$fleet_w_ll)` US drifting longliners that fished in the WCPFC Convention Area during the reopening, `r nn(f$band_w_v)` fished inside the reopened area (11 at Johnston, 1 at Jarvis). Even in May 2025, almost all US fishing took place outside the PIHMNM, in the rest of the US EEZs, in other countries' EEZs and on the high seas (@fig-hours-by-area). Fishing hours per month inside the reopened area are in @sec-app-reopening.
-
-```{r}
-#| label: fig-hours-by-area
-#| fig-cap: "US fishing hours per month by where they happened: PIHMNM, the rest of the US EEZs, other EEZs and the high seas of the WCPFC Convention Area (areas that do not overlap). Shaded: the 2025 reopening."
-fig(fig02b_hours_by_area)
-```
-
-NOAA reported 7 Hawaiʻi longline vessels and 20 trips at Johnston during the reopening, and no purse seiners [@PIFSC2025]. The AIS data show 11 vessels on 19 trips.
-
-::: {.callout-note title="To discuss: NOAA vessel count"}
-Our 11 vessels against NOAA's 7 is still unexplained. The 11 include the four vessels named by GFW in the policy background (Sapphire 2, Captain Alex, Autumn, Kīlauea). Possible reasons: NOAA counted logbook or observer trips, or some of our vessels fished only a few hours inside. The trip list (@sec-app-reopening-list) can be used to check this.
-:::
+NOAA's logbook data give a point of comparison. Up to June 30, 2025, US longliners reported 20 trips with fishing effort inside the 50-200 nm band around Johnston Atoll, and no US longline or purse seine fishing around Jarvis or Wake [@PIFSC2025]. Over the same period, the AIS data show 15 trips by 11 vessels with apparent fishing inside the Johnston band. The difference of 5 trips suggests that AIS misses part of the fishing recorded in logbooks, for example by vessels without AIS or with it switched off, short incursions not classified as fishing by GFW's model, or trips with low AIS coverage. The AIS figures in this section are therefore a lower bound of the fishing during the reopening.

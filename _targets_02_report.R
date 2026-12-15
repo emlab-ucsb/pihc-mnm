@@ -709,8 +709,8 @@ list(
   tar_target(fig03_where_map, fig_gg_where_map(grid_bins, red_cells, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(images_dir, "bq_slide03_where_map.png")), format = "file"),
   # Report figure (section 1): all US fishing during the 2025 reopening dates, blue only
-  tar_target(fig_reopening_map, fig_gg_where_map(grid_bins, NULL, areas_all, wcpfc_sf, high_seas_sf, land,
-    file.path(report_fig_dir, "q1.1_reopening_map.png"), reopening_only = TRUE), format = "file"),
+  tar_target(fig_reopening_map, fig_bq_reopening_map(grid_bins, areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(report_fig_dir, "q1.1_reopening_map.png")), format = "file"),
   tar_target(fig04_johnston, fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JO",
     file.path(images_dir, "bq_slide04_johnston.png"), red = red_cells, by_period = TRUE), format = "file"),
   tar_target(fig04b_johnston_daily, fig_bq_unit_daily(band_daily, band_trips, "PIHMNM-JO-expansion",
@@ -819,6 +819,9 @@ list(
     file.path(pc_dir, "fig13_fleet_vessels.png"), part = "vessels"), width = 7), format = "file"),
   tar_target(pc_fig14_fleet_effort, pc_fig(fig_bq_fleet_effort(effort_grid_1deg_year_csv,
     file.path(pc_dir, "fig14_fleet_effort.png")), width = 7), format = "file"),
+  # Appendix B: Jarvis in the format of the Johnston figure (one blue on the maps), bars kept by gear
+  tar_target(app_fig_jarvis, pc_fig(fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JV",
+    file.path(report_fig_dir, "q1.b3_jarvis_band.png"), single_colour = TRUE, gear_bars = TRUE), width = 8.4), format = "file"),
   tar_target(pc_fig01_jarvis, pc_fig(fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JV",
     file.path(pc_dir, "fig01_jarvis_band.png"), red = red_cells, red_map = TRUE), width = 8.4), format = "file"),
   # One buffer-density figure and one transit map per monument unit (figures/preliminary_analysis/bq/)
