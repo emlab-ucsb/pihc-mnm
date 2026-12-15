@@ -40,7 +40,9 @@ read_q2_csv <- function(path) {
 }
 
 # One row per arrival at the port inside the period, with its type and the trip that holds its pre-arrival effort
-prep_q2_arrivals <- function(trips, period, hop_max_hours = 48, stop_max_hours = 72) {
+# chain = FALSE (Pago Pago, report chapter 2): no chained type; a short trip without fishing after a stop at another
+# port is a trip without fishing, so every arrival with fishing came directly from its fishing
+prep_q2_arrivals <- function(trips, period, hop_max_hours = 48, stop_max_hours = 72, chain = TRUE) {
   t0 <- as.POSIXct(period[1], tz = "UTC"); t1 <- as.POSIXct(period[2], tz = "UTC") + 86400
   prev <- dplyr::select(trips, prev_trip_id = trip_id, prev_coverage = coverage, prev_last_fishing_lat = last_fishing_lat,
                         prev_last_fishing_lon = last_fishing_lon)
@@ -57,7 +59,7 @@ prep_q2_arrivals <- function(trips, period, hop_max_hours = 48, stop_max_hours =
       type = dplyr::case_when(
         is_port_departure & duration_hours < hop_max_hours & fish == 0 ~ "hop",
         fish > 0 ~ "fishing",
-        !is_port_departure & duration_hours < hop_max_hours & !is.na(stay_before_hours) &
+        chain & !is_port_departure & duration_hours < hop_max_hours & !is.na(stay_before_hours) &
           stay_before_hours <= stop_max_hours & dplyr::coalesce(prev_fishing_hours, 0) > 0 ~ "chained",
         TRUE ~ "no_fishing"),
       type_label = factor(q2_type_labels[type], levels = q2_type_labels),
@@ -430,4 +432,48 @@ fig_q2_trips_share <- function(arrivals, path) {
                    title = "Fishing trips arriving at Pago Pago: US and non-US",
                    subtitle = "Trips ending at Pago Pago with fishing (inside WCPFC) on the trip, per year of arrival. Labels: share of US and non-US trips",
                    ylab = "Trips", path = path)
+}
+
+# Combined figure (report chapter 2): vessels, fishing trips and apparent fishing hours arriving at Pago Pago per year,
+# US (bottom) and non-US (top), drifting longline (left) and tuna purse seine (right). Labels: US and non-US shares
+# (fishing hours only in years with min_hours or more). Same data as fig_q2_vessels_share(), fig_q2_trips_share() and
+# fig_q2_foreign_share_total().
+fig_q2_us_nonus <- function(arrivals, pre, path, min_hours = 100) {
+  v <- dplyr::filter(arrivals, is_visit, type %in% c("fishing", "chained"), gear != "Other purse seine")
+  meas <- c("Vessels", "Trips", "Apparent fishing hours")
+  d <- dplyr::bind_rows(
+    dplyr::summarise(v, h = dplyr::n_distinct(ssvid), .by = c(year, gear, fleet)) |> dplyr::mutate(measure = meas[1]),
+    dplyr::summarise(v, h = dplyr::n_distinct(trip_id), .by = c(year, gear, fleet)) |> dplyr::mutate(measure = meas[2]),
+    dplyr::filter(pre, gear != "Other purse seine") |>
+      dplyr::summarise(h = sum(fishing_hours), .by = c(year, gear, fleet)) |> dplyr::mutate(measure = meas[3])) |>
+    dplyr::mutate(gear = droplevels(factor(gear)), measure = factor(measure, levels = meas),
+                  year = factor(year, levels = q2_year_levels(v$year)))
+  lab <- d |> dplyr::group_by(measure, year, gear) |>
+    dplyr::summarise(total = sum(h), non_us = sum(h[fleet == "Non-US"]), .groups = "drop") |>
+    dplyr::filter(total >= ifelse(measure == meas[3], min_hours, 1)) |>
+    dplyr::mutate(us = total - non_us, non_us_lab = scales::percent(non_us / total, accuracy = 1),
+                  us_lab = scales::percent(1 - non_us / total, accuracy = 1)) |>
+    # when the non-US part is too thin for two labels, the US label goes inside the top of the US part, in white
+    dplyr::group_by(measure, gear) |> dplyr::mutate(us_inside = non_us < 0.08 * max(total) & non_us_lab != "0%") |> dplyr::ungroup()
+  txt <- function(data, y, vjust, colour) ggplot2::geom_text(data = data, ggplot2::aes(year, .data[[y]], label = .data[[if (y == "total") "non_us_lab" else "us_lab"]]),
+                                                            vjust = vjust, size = 2.9, fontface = "bold", colour = colour)
+  # one panel per measure and gear, each with its own y scale (patchwork), gears as column titles on the top row
+  gears <- levels(d$gear)
+  panel <- function(m, g) {
+    k <- function(x) dplyr::filter(x, measure == m, gear == g)
+    ggplot2::ggplot(k(d), ggplot2::aes(year, h)) +
+      ggplot2::geom_col(ggplot2::aes(fill = fleet), width = 0.75, position = ggplot2::position_stack(reverse = TRUE)) +
+      txt(dplyr::filter(k(lab), non_us_lab != "0%"), "total", -0.4, q2_fleet_col[["Non-US"]]) +
+      txt(dplyr::filter(k(lab), us_lab != "0%", !us_inside), "us", -0.4, q2_fleet_col[["US"]]) +
+      txt(dplyr::filter(k(lab), us_lab != "0%", us_inside), "us", 1.4, "white") +
+      ggplot2::scale_fill_manual(values = q2_fleet_col, name = NULL, drop = FALSE) +
+      ggplot2::scale_y_continuous(labels = scales::comma, expand = ggplot2::expansion(mult = c(0, 0.14))) + gg_year_axis() +
+      ggplot2::labs(title = if (m == meas[1]) g else NULL, x = NULL, y = if (g == gears[1]) m else NULL) +
+      gg_theme(12) + gg_bars_theme() +
+      ggplot2::theme(axis.text.x = ggplot2::element_text(size = 8.5),
+                     plot.title = ggplot2::element_text(face = "bold", size = 13, hjust = 0.5))
+  }
+  p <- patchwork::wrap_plots(unlist(lapply(meas, function(m) lapply(gears, function(g) panel(m, g))), recursive = FALSE),
+                             ncol = 2, guides = "collect") & ggplot2::theme(legend.position = "bottom")
+  gg_save(p, path, 14, 11)
 }

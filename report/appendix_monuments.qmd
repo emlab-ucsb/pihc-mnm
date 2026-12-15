@@ -4,6 +4,7 @@
 #| label: setup-app-monuments
 #| include: false
 source(here::here("report", "_common.R"))
+targets::tar_load("fig_closed_speed_report", store = report_store)
 supp_dir <- "data/bq_gfw_public_comment/supplementary"
 supp <- function(file) {
   dir.create(here::here("report", "supplementary"), showWarnings = FALSE)
@@ -25,11 +26,23 @@ supp_table <- function(x) {
 This appendix gives the speed check and the list of vessels and trips behind the apparent fishing inside closed
 areas (@sec-closed).
 
+## Speed check {#sec-app-closed-speed}
+
+The speed check compares the speeds of the apparent fishing inside the closed areas with the speeds of the same
+vessels' other activity in the 24 hours before and after each closed-area fishing episode: their fishing elsewhere,
+and their positions not classified as fishing while moving (transit) (@fig-app-closed-speed). The green shaded area
+marks the speeds below which these vessels rarely transit, 5.5 knots for longliners and 5 knots for purse seiners.
+Fishing positions at these speeds are hard to explain as transit wrongly classified as fishing, so the conservative
+reading of the closed-area fishing keeps only them: 67% of the longline hours and 98% of the purse seine hours inside
+the closed areas.
+
 ```{r}
 #| label: fig-app-closed-speed
-#| fig-cap: "Speeds of the vessels that fished inside the closed monument areas: their transit speeds against the speeds of their fishing positions inside the closed areas. Fishing positions at transit speeds were excluded in the conservative reading."
-fig("figures/public_comment/fig11_closed_fishing_speed.png")
+#| fig-cap: "Speeds of the vessels that fished inside the closed monument areas, by gear: distribution of the hours of their fishing positions inside the closed areas, of their fishing elsewhere and of their moving positions not classified as fishing, in the 24 hours before and after each closed-area fishing episode (hours-weighted density, share of hours per knot; speeds of 15 knots and more shown at 15). Green: speeds below which these vessels rarely transit (5.5 knots for longliners, 5 knots for purse seiners), the fishing kept in the conservative reading."
+fig(fig_closed_speed_report)
 ```
+
+## Vessels and trips {#sec-app-closed-trips}
 
 The trips of US vessels with apparent fishing inside a monument area while it was closed (the public comment's
 supplementary list, [download CSV](supplementary/closed_area_fishing_vessels_trips.csv)). Conservative hours

@@ -9,8 +9,8 @@ f <- facts_bq
 ```
 
 ::: {.callout-warning title="Draft for internal review"}
-This draft follows the structure of the SOW in three parts (@sec-overview to @sec-trends, @sec-pago-pago and
-@sec-other-ports), keeps the text of the public comment (@sec-reopening, @sec-boundaries, @sec-closed and
+This draft follows the structure of the SOW in four parts (@sec-overview to @sec-closed, @sec-pago-pago,
+@sec-other-ports and @sec-trends), keeps the text of the public comment (@sec-reopening, @sec-boundaries, @sec-closed and
 @sec-trends) and moves all supporting figures and tables to the appendices. Boxes like this one mark
 missing items and points to discuss. They are collected in [Open items](open_items.qmd) and will be removed from the final
 report.

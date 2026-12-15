@@ -1,4 +1,4 @@
-## Trends in the US fleets and competition with other fleets {#sec-trends}
+# Trends in the US fleets and competition with other fleets {#sec-trends}
 
 ```{r}
 #| label: setup-trends
@@ -21,7 +21,7 @@ The two US fleets fish different waters. From January 2015 to September 2026, US
 around Hawaiʻi and American Samoa, `r pc(f$ll_hs_pct, 0)` of their hours on the high seas,
 `r pc(f$ll_hi_pct, 0)` in the Hawaiʻi EEZ and `r pc(f$ll_as_pct, 0)` in the American Samoa EEZ. US tuna purse
 seiners fished along the equator, `r pc(f$ps_other_pct, 0)` of their hours in other countries' EEZs,
-`r pc(f$ps_hs_pct, 0)` on the high seas and `r pc(f$ps_us_pct, 0)` in US EEZs (maps in @sec-app-fleets).
+`r pc(f$ps_hs_pct, 0)` on the high seas and `r pc(f$ps_us_pct, 0)` in US EEZs (@fig-ov-where).
 
 ```{r}
 #| label: fig-fleet-vessels

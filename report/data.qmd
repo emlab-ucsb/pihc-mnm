@@ -82,7 +82,7 @@ The analysis covers research questions 1 (US longline and purse seine fishing in
 Atoll, January 2015 - September 2026, with a special look at the 2025 reopening of the PIHMNM 50-200 nm area)
 and 2 (Pago Pago Harbor), and gives a first look at question 4 (US longline fishing relative to the 2016
 Papahānaumokuākea expansion, with all US longliners as a proxy for the Hawaiʻi fleet). Part I (@sec-overview to
-@sec-trends) and @sec-other-ports use US-flagged vessels, and compare them with non-US vessels where stated.
+@sec-closed), @sec-other-ports and @sec-trends use US-flagged vessels, and compare them with non-US vessels where stated.
 @sec-pago-pago uses vessels of any flag.
 
 Effort inside the monuments is compared with effort in 10, 25 and 50 km buffer areas outside each
@@ -154,9 +154,10 @@ monument unit, the rest of the US EEZs, other EEZs and the high seas of the WCPF
   by area (the same areas as above).
 - **Trip types**, set in R from the trip and the trips before and after it:
   - *fishing trip*: apparent fishing on the trip.
-  - *short hop after a fishing trip (chained)*: no fishing, under 48 hours, after a stop of up to 72 hours at
-    another port that ended a fishing trip (for example Apia to Pago Pago). The fishing of the previous trip is
-    used.
+  - *short hop after a fishing trip (chained)*: only for the other ports of the US purse seiners (@sec-other-ports):
+    no fishing, under 48 hours, after a stop of up to 72 hours at another port that ended a fishing trip. The
+    fishing of the previous trip is used. At Pago Pago such trips count as trips without fishing, so every arrival
+    with fishing came there directly from its fishing.
   - *Pago Pago to Pago Pago move*: under 48 hours and no fishing. Treated as a move inside or near the harbour,
     not an arrival.
   - *no fishing seen*: any other trip without fishing (repositioning from distant ports, or trips with long AIS

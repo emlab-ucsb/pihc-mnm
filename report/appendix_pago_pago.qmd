@@ -4,22 +4,8 @@
 #| label: setup-app-pago-pago
 #| include: false
 source(here::here("report", "_common.R"))
-targets::tar_load(c("q2_fig_types_coverage", "q2_fig_pre_share", "q2_fig_flags", "q2_fig_ll_carrier_trips",
+targets::tar_load(c("q2_fig_pre_share", "q2_fig_flags", "q2_fig_ll_carrier_trips",
                     "q2_tab_raw_published", "q2_fig_encounters_year"), store = report_store)
-```
-
-## Arrivals by trip type and AIS coverage {#sec-app-pago-pago-types}
-
-Most arrivals at Pago Pago come at the end of a trip with apparent fishing (@fig-app-q2-types): 87% of US and 95%
-of non-US longline arrivals, and 78% of US and 89% of non-US purse seine arrivals (including short hops after a
-fishing trip). @sec-pago-pago uses only these arrivals. AIS covered nearly all of the time of longline fishing trips
-in every year. For US purse seiners, coverage fell from 2021, and in 2024-2026 more of their arrivals show no
-fishing at all, so their fishing before arriving in those years is a lower bound.
-
-```{r}
-#| label: fig-app-q2-types
-#| fig-cap: "Left: arrivals at Pago Pago Harbor per year by trip type, US and non-US, by gear. Moves from Pago Pago to Pago Pago of less than 48 hours without fishing are shown but are not counted as arrivals. Right: median share of the trip time with AIS positions (inside the WCPFC Convention Area) for the fishing trips, with the number of arrivals."
-fig(q2_fig_types_coverage)
 ```
 
 ## Share of the fishing before arriving by area

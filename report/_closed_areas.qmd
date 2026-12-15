@@ -92,11 +92,4 @@ therefore show apparent fishing, not confirmed violations. The cases deep inside
 repeated by the same vessels, are the ones most worth further review by the responsible agencies.
 
 The vessels involved in fishing inside the closed monument areas and their trips are listed in
-@sec-app-closed-list. Transits through each monument (hours, distance and speed), requested at the kickoff,
-are described in @sec-app-units-maps.
-
-::: {.callout-note title="To discuss: closed-area numbers"}
-The draft of the public comment said 5 trips with about 135 hours between December 2022 and January 2023, and 8
-vessels on more than one trip. The final public comment says 8 trips with about 177 hours, and 9 vessels. This
-report uses the final numbers. Worth a quick check against the supplementary trip list.
-:::
+@sec-app-closed-trips.

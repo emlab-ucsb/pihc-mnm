@@ -17,6 +17,7 @@ book:
     - monuments.qmd
     - pago_pago.qmd
     - other_ports.qmd
+    - fleet_trends.qmd
     - data.qmd
     - open_items.qmd
     - references.qmd
@@ -25,10 +26,8 @@ book:
     - appendix_reopening.qmd
     - appendix_pmnm.qmd
     - appendix_monuments.qmd
-    - appendix_fleets.qmd
     - appendix_pago_pago.qmd
     - appendix_carriers.qmd
-    - appendix_benchmark.qmd
 
 bibliography: references.bib
 
