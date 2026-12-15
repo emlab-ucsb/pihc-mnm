@@ -32,25 +32,28 @@ q3_port_levels <- function(a, top = 7) {
 q3_port_group <- function(port, levels) factor(dplyr::if_else(port %in% levels, port, "Other ports"), levels = levels)
 q3_port_col <- function(levels) {
   n <- setdiff(levels, "Other ports")
-  cols <- stats::setNames(c("#0d366b", "#2a6fc4", "#7fb1ee", "#00897b", "#e0a800", "#e07b39", "#8e5aa8", "#a68a63", "#6b4f2e")[seq_along(n)], n)
+  cols <- stats::setNames(c("#0d366b", "#2a6fc4", "#7fb1ee", "#00897b", "#e0a800", "#e07b39", "#8e5aa8", "#a68a63", "#6b4f2e", "#d16ba5", "#5bc0be")[seq_along(n)], n)
   cols[grepl("^PAGO PAGO", n)] <- "#c0392b"
   c(cols, `Other ports` = "#c5cacf")
 }
 
 # Figure: arrivals after fishing per year, by port (top ports, Pago Pago in red), and vessels per year as labels
-fig_q3_ports_year <- function(a, path, top = 7) {
+fig_q3_ports_year <- function(a, path, top = 10) {
   lev <- q3_port_levels(a, top)
   d <- a |> dplyr::filter(landing) |> dplyr::mutate(pg = q3_port_group(port, lev), year = factor(year, levels = q2_year_levels(a$year)))
   n <- dplyr::count(d, year, pg)
-  v <- d |> dplyr::group_by(year) |> dplyr::summarise(total = dplyr::n(), vessels = dplyr::n_distinct(ssvid), .groups = "drop")
-  p <- ggplot2::ggplot(n, ggplot2::aes(year, n, fill = pg)) + ggplot2::geom_col(width = 0.75) +
-    ggplot2::geom_text(data = v, ggplot2::aes(year, total, label = paste(vessels, "vessels")), inherit.aes = FALSE,
-                       vjust = -0.5, size = 3.2, colour = gg_col$ink2) +
+  v <- d |> dplyr::group_by(year) |> dplyr::summarise(total = dplyr::n(), .groups = "drop")
+  k <- max(v$total) * 1.05  # right axis: arrivals drawn on the 0-1 share scale
+  p <- ggplot2::ggplot(n, ggplot2::aes(year, n, fill = pg)) + ggplot2::geom_col(width = 0.75, position = "fill") +
+    ggplot2::geom_line(data = v, ggplot2::aes(year, total / k, group = 1), inherit.aes = FALSE, colour = gg_col$ink, linewidth = 0.9) +
+    ggplot2::geom_point(data = v, ggplot2::aes(year, total / k), inherit.aes = FALSE, colour = gg_col$ink, fill = "white",
+                        shape = 21, size = 2.8, stroke = 1.1) +
     ggplot2::scale_fill_manual(values = q3_port_col(lev), name = NULL) +
-    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.1))) + gg_year_axis() +
+    ggplot2::scale_y_continuous(labels = scales::percent, expand = ggplot2::expansion(mult = c(0, 0.02)),
+                                sec.axis = ggplot2::sec_axis(~ . * k, name = "Arrivals (line)")) + gg_year_axis() +
     ggplot2::labs(title = "Where the US purse seiners arrived after fishing",
-                  subtitle = "Arrivals of US-flagged purse seiners at the end of a trip with fishing inside the WCPFC Convention Area (or a short stop after one), per year, by port.\nLabels: vessels arriving that year",
-                  x = NULL, y = "Arrivals") + gg_theme(12) + gg_bars_theme() + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 2))
+                  subtitle = "Share of the arrivals of US-flagged purse seiners at the end of a trip with fishing inside the WCPFC Convention Area (or a short stop after one), per year, by port.\nLine: number of arrivals (right axis)",
+                  x = NULL, y = "Share of arrivals") + gg_theme(12) + gg_bars_theme() + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 2))
   gg_save(p, path, 13, 7)
 }
 
@@ -62,7 +65,7 @@ q3_prearrival <- function(a, classes) {
 }
 
 # Figure: where they fished before arriving, share of fishing hours by area group, for each port (top ports)
-fig_q3_prearrival_ports <- function(pre, effort, a, path, top = 7) {
+fig_q3_prearrival_ports <- function(pre, effort, a, path, top = 10) {
   lev <- q3_port_levels(a, top)
   d <- q2_pre_groups(pre, effort) |> dplyr::mutate(pg = q3_port_group(port, lev),
                             area_group = factor(area_group, levels = names(q2_group_mon_col))) |>

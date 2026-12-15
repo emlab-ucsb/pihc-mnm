@@ -7,27 +7,27 @@ source(here::here("report", "_common.R"))
 targets::tar_load(c("q3_fig_ports_year", "q3_fig_prearrival_ports", "q3_tab_ports",
                     "q3_fig_enc_map", "q3_tab_enc", "q3_fig_hours_route"),
                   store = report_store)
-# ports grouped as "Other ports" in the figures: all but the 7 with most arrivals (as in q3_port_levels())
-q3_other_ports <- readr::read_csv(here::here(q3_tab_ports), show_col_types = FALSE)$Port[-(1:7)]
+# ports grouped as "Other ports" in figures 3.1 and 3.2: all but the 10 with most arrivals (as in q3_port_levels())
+q3_other_ports <- readr::read_csv(here::here(q3_tab_ports), show_col_types = FALSE)$Port[-(1:10)]
 q3_other_ports_txt <- paste0(tools::toTitleCase(tolower(sub(" ANCHORAGE.*$| \\(.*$", "", q3_other_ports))), " ",
                              sub("^.*(\\([A-Z]+\\))$", "\\1", q3_other_ports))
 q3_other_ports_txt <- sprintf("Other ports (%d): %s", length(q3_other_ports),
                               paste(paste(head(q3_other_ports_txt, -1), collapse = ", "), "and", tail(q3_other_ports_txt, 1)))
 ```
 
-This section looks at the US purse seine fleet: whether its use of Pago Pago changed and whether it moved to other
-ports, where it fished before arriving at each port, and whether carriers took part of its catch elsewhere. We use
-the 992 arrivals at the end of a US purse seine trip with apparent fishing inside the WCPFC Convention Area from
-January 2015 to September 2026, by 39 vessels at 26 ports (arrival rules in [Data and methods](data.qmd)). As in
-@sec-pago-pago, an arrival does not confirm that fish were landed.
+This section looks at the other ports the US purse seine fleet operates from besides Pago Pago, to see whether the
+fleet's destinations changed and whether where it fishes depends on its port of operation. For the US purse seine
+fleet, we detected 992 arrivals at ports after trips with apparent fishing between January 2015 and September 2026,
+involving 39 vessels and 26 ports.
 
 ## Use of Pago Pago and other ports
 
 The US purse seiners arrived less often, but Pago Pago stayed their main port (@fig-q3-ports-year). Their arrivals
 fell from 679 in 2015-2019 (37 vessels) to 262 in 2020-2023 (20 vessels) and 51 in 2024-2026 (14 vessels). Pago
 Pago's share of the arrivals rose from 27% in 2015-2019, when Majuro (31%) and Pohnpei (23%) took more, to 47% in
-2020-2023, and was 31% in 2024-2026, when some vessels also used ports in the eastern Pacific (Manta, Mazatlán and
-Paita, about 20% of the arrivals). Over the whole period Pago Pago took 319 of the 992 arrivals (32%), ahead of
+2020-2023, when Majuro fell to 13% and Rabaul (Papua New Guinea), Manta (Ecuador) and Tarawa (Kiribati) took 6%
+each. In 2024-2026 it was 31%, with Majuro, Pohnpei and Papeete (French Polynesia) at 12% each, and some vessels
+also used ports in the eastern Pacific (Manta, Mazatlán and Paita, 20% of the arrivals). Over the whole period Pago Pago took 319 of the 992 arrivals (32%), ahead of
 Majuro (249) and Pohnpei (171). Most of the fleet moved between Pago Pago and the ports of the Pacific Island
 countries where it fishes: 25 of the 39 vessels arrived at Pago Pago at least once, and only 3 arrived nowhere else.
 
@@ -38,7 +38,7 @@ from Pago Pago, although part of it may come from the drop in AIS coverage of th
 
 ```{r}
 #| label: fig-q3-ports-year
-#| fig-cap: !expr 'paste0("Arrivals of US purse seiners after a fishing trip per year, by port, January 2015 - September 2026. Trips with apparent fishing inside the WCPFC Convention Area. Labels: vessels arriving per year. 2015 has incomplete AIS coverage. ", q3_other_ports_txt, ".")'
+#| fig-cap: !expr 'paste0("Arrivals of US purse seiners after a fishing trip per year, January 2015 - September 2026: share by port (bars, left axis) and number of arrivals (line, right axis). Trips with apparent fishing inside the WCPFC Convention Area. 2015 has incomplete AIS coverage. ", q3_other_ports_txt, ".")'
 fig(q3_fig_ports_year)
 ```
 
