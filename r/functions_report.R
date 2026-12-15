@@ -633,40 +633,6 @@ report_transit_routes <- function(tr, unit_areas, code, n = 5) {
 
 # ---- Figures for the new subsections ----------------------------------------------------
 
-# Fishing hours per 1,000 km2 per year inside a monument unit and in its 0-10 / 10-25 / 25-50 km buffer
-# rings (hours in the area / area of the area), by gear. Shows whether effort concentrates at the line.
-fig_bq_buffer_density <- function(hours, unit_areas, code, path) {
-  ua <- unit_areas[unit_areas$site_code == code, ]
-  h <- dplyr::filter(hours, period_type == "year", area_id %in% ua$area_id) |>
-    dplyr::mutate(gear = gear_group(geartype)) |>
-    dplyr::group_by(area_id, year, gear) |>
-    dplyr::summarise(hours = sum(fishing_hours), .groups = "drop") |>
-    dplyr::mutate(area_id = as.character(area_id), year = as.integer(year), gear = as.character(gear))
-  gears <- intersect(names(gg_gear), unique(h$gear)); if (!length(gears)) gears <- "longline"
-  grid <- expand.grid(area_id = ua$area_id, year = 2015:2026, gear = gears, stringsAsFactors = FALSE)
-  d <- dplyr::left_join(grid, h, by = c("area_id", "year", "gear")) |>
-    dplyr::mutate(hours = dplyr::coalesce(hours, 0)) |>
-    dplyr::left_join(ua[, c("area_id", "zone", "area_km2")], by = "area_id") |>
-    dplyr::mutate(density = 1000 * hours / area_km2, gear = factor(gg_gear[gear], levels = gg_gear))
-  zones <- c("Monument 0-50 nm (2009)", "Monument 50-200 nm band (2014)", "Monument (2006)", "Monument 2016 expansion",
-             "Monument", "0-10 km", "10-25 km", "25-50 km")
-  cols <- c(`Monument 0-50 nm (2009)` = "#7f1d14", `Monument 50-200 nm band (2014)` = gg_col$mon,
-            `Monument (2006)` = "#7f1d14", `Monument 2016 expansion` = gg_col$mon, Monument = gg_col$mon, gg_rings)
-  d$zone <- factor(d$zone, levels = intersect(zones, unique(d$zone)))
-  title <- sprintf("%s: apparent fishing hours per 1,000 km² inside the monument and its buffer areas", gg_unit_name[[code]])
-  p <- ggplot2::ggplot(d, ggplot2::aes(year, density, colour = zone)) +
-    ggplot2::geom_line(linewidth = 0.9) + ggplot2::geom_point(size = 1.8) +
-    ggplot2::facet_wrap(~gear, ncol = 1, scales = "free_y", drop = TRUE) +
-    ggplot2::scale_colour_manual(values = cols[levels(d$zone)], name = NULL) +
-    ggplot2::scale_x_continuous(breaks = 2015:2026, labels = function(x) gg_year_labels(as.character(x))) +
-    ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(c(0.02, 0.08))) +
-    ggplot2::labs(title = title, subtitle = "US apparent fishing hours in each area / its area (km²), per year. Buffer areas: rings outside the monument boundary",
-                  x = NULL, y = "Hours per 1,000 km²") +
-    gg_theme(12) + ggplot2::theme(legend.position = "bottom", panel.grid.minor = ggplot2::element_blank())
-  if (sum(d$hours) == 0) p <- p + ggplot2::annotate("text", x = 2020.5, y = 0.5, label = "No US fishing in these areas, 2015 - Sep 2026", size = 5, colour = gg_col$ink2)
-  gg_save(p, path, 10, 3.2 + 2.4 * length(unique(d$gear)), dpi = 180, note = TRUE)
-}
-
 # US fishing hours per buffer ring (0-10 / 10-25 / 25-50 km outside the monument boundary), by unit, gear and
 # year, with every unit x ring x gear x year (zeros included). Inside the monuments is left out.
 buffer_ring_hours <- function(hours, unit_areas, years = 2015:2026) {
@@ -1674,10 +1640,6 @@ fig_bq_reopening_map <- function(bins, areas_all, wcpfc, high_seas, land, path) 
 # - zones: fishing hours and vessels by zone and period (before the expansion, trips leaving Jan 2015 - Aug 2016;
 #   after, Sep 2016 - Sep 2026), with shares of the fleet's hours and vessels. The Hawaiʻi EEZ is given without the
 #   monument and the rings.
-# - years: per year, the fleet's hours and vessels, those inside the monument (2006 monument and 2016 expansion) and
-#   inside or within 50 km of it.
-# - trips: per year of departure, Hawaiʻi trips with fishing, their median duration (days) and distance (km), and the
-#   trips with fishing in the 2016 expansion.
 build_pmnm_fleet <- function(te, ports) {
   x <- dplyr::mutate(te, period = ifelse(departure_time < as.POSIXct("2016-09-01", tz = "UTC"), "before", "after"),
                      year = as.integer(format(departure_time, "%Y"))) |>
@@ -1703,22 +1665,9 @@ build_pmnm_fleet <- function(te, ports) {
   tot <- dplyr::filter(zones, zone == "WCPFC Convention Area") |> dplyr::select(period, th = hours, tv = vessels)
   zones <- dplyr::left_join(zones, tot, by = "period") |>
     dplyr::mutate(pct_hours = 100 * hours / th, pct_vessels = 100 * vessels / tv) |> dplyr::select(-th, -tv)
-  years <- dplyr::summarise(x,
-    fleet_hours = sum(fishing_hours[layer == "region"]), fleet_vessels = dplyr::n_distinct(ssvid[layer == "region"]),
-    in_hours = sum(fishing_hours[area_id %in% mon]), in_vessels = dplyr::n_distinct(ssvid[area_id %in% mon]),
-    near_hours = sum(fishing_hours[area_id %in% c(mon, rings)]),
-    near_vessels = dplyr::n_distinct(ssvid[area_id %in% c(mon, rings)]), .by = year) |>
-    dplyr::arrange(year)
-  # one row per trip (every trip here has fishing: rows are kept only with fishing hours)
-  tr <- dplyr::summarise(x, year = dplyr::first(year), ssvid = dplyr::first(ssvid), duration_hours = dplyr::first(duration_hours),
-                         distance_km = dplyr::first(distance_km), in_expansion = any(area_id == "PMNM-PM-expansion"),
-                         .by = trip_id) |>
-    dplyr::summarise(trips = dplyr::n(), vessels = dplyr::n_distinct(ssvid), median_days = stats::median(duration_hours) / 24,
-                     median_km = stats::median(distance_km, na.rm = TRUE), trips_in_expansion = sum(in_expansion), .by = year) |>
-    dplyr::arrange(year)
   ports$fishing_hours[is.na(ports$fishing_hours)] <- 0
   hi <- ports$departure_hawaii %in% TRUE & ports$arrival_hawaii %in% TRUE
-  list(zones = zones, years = years, trips = tr, n_fleet = dplyr::n_distinct(x$ssvid[region]),
+  list(zones = zones, n_fleet = dplyr::n_distinct(x$ssvid[region]),
        fleet_share_ll_hours = 100 * sum(ports$fishing_hours[hi]) / sum(ports$fishing_hours))
 }
 

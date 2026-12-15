@@ -17,36 +17,17 @@ The `r nn(hf$n_other)` US longliners with no Hawaiʻi trips make up the rest of 
 
 ## Fishing near Papahānaumokuākea {#sec-app-pmnm-fleet-zones}
 
-The tables below give the fishing of the Hawaiʻi longline fleet (on its Hawaiʻi trips) by zone and per year of departure. Vessels are distinct MMSIs with apparent fishing in the zone or year. 2015 and 2016 have incomplete AIS coverage.
+The table below shows the Hawaiʻi longline fleet activity by zone.
 
 ```{r}
 #| label: tbl-app-pmnm-zones
-#| tbl-cap: "Apparent fishing hours and vessels of the Hawaiʻi longline fleet (Hawaiʻi trips) by zone, for the trips that left before the 2016 expansion (January 2015 - August 2016) and after it (September 2016 - September 2026), with their shares of the fleet's hours and vessels in the WCPFC Convention Area. The rings are outside the monument boundary, and the rest of the Hawaiʻi EEZ excludes the monument and the rings. Vessels do not add up across rows."
-x <- tidyr::pivot_wider(pmnm_fleet$zones, names_from = period, values_from = c(hours, vessels, pct_hours, pct_vessels))
-data.frame(Zone = x$zone,
+#| tbl-cap: "Apparent fishing hours and vessels of the Hawaiʻi longline fleet (Hawaiʻi trips) by zone, for the trips that left before the 2016 expansion (January 2015 - August 2016) and after it (September 2016 - September 2026), with their shares of the fleet's hours and vessels in the WCPFC Convention Area. The rest of the Hawaiʻi EEZ excludes the monument and the 50 km around its boundary. Vessels do not add up across rows."
+# the 0-10, 10-25 and 25-50 km rings (and their total) are left out of the table
+x <- dplyr::filter(pmnm_fleet$zones, !grepl("ring$|within 50 km", zone)) |>
+  tidyr::pivot_wider(names_from = period, values_from = c(hours, vessels, pct_hours, pct_vessels))
+data.frame(Zone = sub(" (2006 monument and 2016 expansion)", "", x$zone, fixed = TRUE),
            `Hours before` = fmt(x$hours_before), `% before` = fmt(x$pct_hours_before, 2), `Vessels before` = x$vessels_before,
            `Hours after` = fmt(x$hours_after), `% after` = fmt(x$pct_hours_after, 2), `Vessels after` = x$vessels_after,
            `% of vessels after` = fmt(x$pct_vessels_after, 1), check.names = FALSE) |>
   knitr::kable(align = "lrrrrrrr", row.names = FALSE)
-```
-
-```{r}
-#| label: tbl-app-pmnm-years
-#| tbl-cap: "The Hawaiʻi longline fleet (Hawaiʻi trips) per year of departure: vessels and apparent fishing hours in the WCPFC Convention Area, inside Papahānaumokuākea (2006 monument and 2016 expansion), and inside or within 50 km of it. 2016 includes the months before the expansion; 2026 is January - September."
-y <- pmnm_fleet$years
-data.frame(Year = y$year, Vessels = y$fleet_vessels, `Fishing hours` = fmt(y$fleet_hours),
-           `Vessels inside` = y$in_vessels, `Hours inside` = fmt(y$in_hours, 1),
-           `Vessels inside or within 50 km` = y$near_vessels, `Hours inside or within 50 km` = fmt(y$near_hours),
-           `% of hours inside or within 50 km` = fmt(100 * y$near_hours / y$fleet_hours, 2), check.names = FALSE) |>
-  knitr::kable(align = "lrrrrrrr", row.names = FALSE)
-```
-
-```{r}
-#| label: tbl-app-pmnm-trips
-#| tbl-cap: "Hawaiʻi trips with fishing of the Hawaiʻi longline fleet by year of departure (GFW voyages from and to Hawaiʻi ports): trips, vessels, median duration and distance travelled, and trips with apparent fishing inside the 2016 expansion of Papahānaumokuākea."
-t <- pmnm_fleet$trips
-data.frame(Year = t$year, Trips = fmt(t$trips), Vessels = t$vessels, `Median duration (days)` = fmt(t$median_days, 1),
-           `Median distance (km)` = fmt(t$median_km), `Trips fishing in the expansion` = t$trips_in_expansion,
-           check.names = FALSE) |>
-  knitr::kable(align = "lrrrrr", row.names = FALSE)
 ```

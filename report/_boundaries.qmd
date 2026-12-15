@@ -4,7 +4,7 @@
 #| label: setup-boundaries
 #| include: false
 source(here::here("report", "_common.R"))
-targets::tar_load(c("facts_bq"), store = report_store)
+targets::tar_load(c("facts_bq", "fig_buffer_all_report"), store = report_store)
 f <- facts_bq
 ```
 
@@ -18,21 +18,21 @@ closed waters represent fishing grounds the fleet values. To test this, we measu
 (fishing hours per 1,000 km² per year) in three rings outside the boundary of each monument, at 0-10 km,
 10-25 km, and 25-50 km.
 
-Taking the three PIHMNM with a 50-200 nm band (Johnston, Jarvis, and Wake) together, we found no sign of
-fishing the line (@fig-buffer-all). For drifting longlines, fishing intensity increased with distance from the
+Taking all seven monument units together (Johnston, Jarvis, Wake, Howland and Baker, Kingman and Palmyra, Rose Atoll,
+and Papahānaumokuākea), we found no sign of fishing the line (@fig-buffer-all). For drifting longlines, fishing intensity increased with distance from the
 boundary in every year from January 2016 to September 2026. On average, fishing right next to the boundary was
-about 10 times less intense than 25 to 50 km away. US purse seine fishing within 50 km of the boundaries was
-much lower (about 12 times lower than longline fishing on average), with a weaker gradient, but again lowest
+about 14 times less intense than 25 to 50 km away. US purse seine fishing within 50 km of the boundaries was
+much lower (about 29 times lower than longline fishing on average), with a weaker gradient, but again lowest
 next to the boundary in most years.
 
 ```{r}
 #| label: fig-buffer-all
-#| fig-cap: "US-flagged apparent fishing intensity just outside the three PIHMNM units with a 50-200 nm area (Johnston, Jarvis, and Wake) together. Apparent fishing hours per year in the 0-10, 10-25, and 25-50 km rings outside the monument boundaries, divided by the total area of each ring (fishing hours per 1,000 km²), by gear. 2015 has incomplete AIS coverage and was excluded."
-fig("figures/public_comment/fig06_buffer_density_all.png")
+#| fig-cap: "US-flagged apparent fishing intensity just outside the seven monument units together (Johnston, Jarvis, Wake, Howland and Baker, Kingman and Palmyra, Rose Atoll, and Papahānaumokuākea). Apparent fishing hours per year in the 0-10, 10-25, and 25-50 km rings outside the monument boundaries, divided by the total area of each ring (fishing hours per 1,000 km²), by gear. 2015 has incomplete AIS coverage and was excluded."
+fig(fig_buffer_all_report)
 ```
 
-The same pattern holds for every other monument in the Western and Central Pacific with enough fishing to
-compare (@fig-buffer-units). Around Johnston, Papahānaumokuākea, and Rose Atoll, US longline intensity in the
+The same pattern holds for every monument in the Western and Central Pacific with enough
+fishing to compare (@fig-buffer-units). Around Johnston, Papahānaumokuākea, and Rose Atoll, US longline intensity in the
 0-10 km ring stayed well below that of the outer rings in every year, including the 2023 peak around Johnston.
 Around Jarvis, US purse seine fishing showed no clear gradient between the two outer buffer zones, but on average it
 was lowest next to the boundary. Elsewhere, fishing within 50 km of the boundaries was too sparse to show a
@@ -40,8 +40,7 @@ pattern. From January 2016 to September 2026, US vessels fished about 480 hours 
 Palmyra (220 hours by longliners and 260 by purse seiners), 260 hours around Howland and Baker (all purse
 seine), 52 hours of longline fishing around Jarvis, and 2 hours of purse seine fishing around Rose Atoll. There
 was no US fishing in the waters around Wake, no longline fishing around Howland and Baker, and no purse seine
-fishing around Johnston or Papahānaumokuākea. The rings of each monument are shown one by one in
-@sec-app-monuments.
+fishing around Johnston or Papahānaumokuākea.
 
 ```{r}
 #| label: fig-buffer-units

@@ -93,7 +93,7 @@ repeated by the same vessels, are the ones most worth further review by the resp
 
 The vessels involved in fishing inside the closed monument areas and their trips are listed in
 @sec-app-closed-list. Transits through each monument (hours, distance and speed), requested at the kickoff,
-are in the monument sections of @sec-app-monuments.
+are described in @sec-app-units-maps.
 
 ::: {.callout-note title="To discuss: closed-area numbers"}
 The draft of the public comment said 5 trips with about 135 hours between December 2022 and January 2023, and 8

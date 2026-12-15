@@ -839,6 +839,9 @@ list(
     file.path(pc_dir, "fig02_johnston_band.png"), red = red_cells, by_period = TRUE, single_colour = TRUE), width = 8.4), format = "file"),
   tar_target(pc_fig03_johnston_daily, pc_fig(fig_bq_unit_daily(band_daily, band_trips, "PIHMNM-JO-expansion",
     band_daily_dates[1], band_daily_dates[2], file.path(pc_dir, "fig03_johnston_daily.png")), width = 8), format = "file"),
+  # Report version of the public comment's Figure 4 with all seven monument units (report 1.4)
+  tar_target(fig_buffer_all_report, pc_fig(fig_bq_buffer_density_all(hours_units, unit_areas,
+    file.path(report_fig_dir, "q1.4_buffer_density_all.png")), width = 7), format = "file"),
   tar_target(pc_fig06_buffer_all, pc_fig(fig_bq_buffer_density_all(hours_units, unit_areas,
     file.path(pc_dir, "fig06_buffer_density_all.png"), sites = c("JO", "JV", "WK")), width = 7), format = "file"),
   tar_target(pc_fig07_buffer_units, pc_fig(fig_bq_buffer_density_units(hours_units, unit_areas,
@@ -863,12 +866,6 @@ list(
     file.path(report_fig_dir, "q1.b3_jarvis_band.png"), single_colour = TRUE, gear_bars = TRUE), width = 8.4), format = "file"),
   tar_target(pc_fig01_jarvis, pc_fig(fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JV",
     file.path(pc_dir, "fig01_jarvis_band.png"), red = red_cells, red_map = TRUE), width = 8.4), format = "file"),
-  # One buffer-density figure and one transit map per monument unit (figures/preliminary_analysis/bq/)
-  tar_map(
-    values = list(code = c("JO", "JV", "WK", "HB", "PK", "RA", "PM")),
-    tar_target(fig_buffer, fig_bq_buffer_density(hours_units, unit_areas, code,
-      file.path(images_dir, paste0("bq_buffer_density_", code, ".png"))), format = "file")
-  ),
   # Overview section (report 1.1): US fishing by fleet with the monuments, and per unit the hours and vessels per cell
   tar_target(fig_where_fleet_map, fig_bq_where_fleet_map(gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(report_fig_dir, "q1.0_where_fleet_map.png")), format = "file"),

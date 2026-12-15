@@ -21,8 +21,8 @@ short "Next steps" paragraph in the version for PIHC.
   carriers and where the carriers went next). Carrier encounters of all fleets moved to @sec-app-carriers. Still open: references for in-port transshipment by purse seiners and the 2020-2021
   COVID-19 measures (the 2020-2021 encounters off Pohnpei and Funafuti), whether to show the carrier trip ports table (q2.17), a map by period, and a monument
   and ring table for the US purse seiners' pre-arrival fishing (only in the text for now).
-- **Transits (question 1).** Hours, distance and speed through each monument are in the tables of
-  @sec-app-monuments, but there is no summary in the main body. Does PIHC need one?
+- **Transits (question 1).** Hours, distance and speed through each monument are in the text of
+  @sec-app-units-maps, but there is no summary in the main body. Does PIHC need one?
 - **Question 4 (Hawaiʻi Longline Association).** Only the all US longliners proxy is used. The vessel list from
   Rick still needs to be checked.
 - **Fishing trip durations over time** (agreed with Gavin after the kickoff). Only the Pago Pago trip durations
