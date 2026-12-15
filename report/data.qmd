@@ -184,7 +184,7 @@ fleet (@sec-other-ports-encounters) and for all fleets (@sec-app-carriers).
 - **Vessels:** a longliner or purse seiner of the fleet (any flag, the same vessel definition as the AIS positions)
   and a vessel of GFW's carrier class that year. Only carriers have the refrigerated holds needed to take catch from
   a fishing vessel, so encounters with other vessels (bunkers that refuel the fleets at sea, other fishing vessels,
-  unknown vessels) are not used (@sec-app-pago-pago-encounters).
+  unknown vessels) are not used.
 - **Where:** inside a monument, in the American Samoa EEZ, in the other US EEZs, in other countries' EEZs or on the
   high seas, and separately within 50 km outside a monument. In @sec-other-ports-encounters, an encounter "off" a
   port is within 100 km of it.

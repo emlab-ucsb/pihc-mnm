@@ -5,7 +5,7 @@
 #| include: false
 source(here::here("report", "_common.R"))
 targets::tar_load(c("q2_fig_flags", "q2_fig_ll_carrier_trips",
-                    "q2_tab_raw_published", "q2_fig_encounters_year", "q2_fig_coverage", "q2_tab_rings"), store = report_store)
+                    "q2_fig_coverage", "q2_tab_rings"), store = report_store)
 ```
 
 ## Fishing near the monuments before arriving {#sec-app-pago-pago-rings}
@@ -51,59 +51,4 @@ data cannot show what, if anything, was transferred. Carriers can also deliver f
 #| label: fig-app-q2-ll-carrier
 #| fig-cap: "Longline fishing trips arriving at Pago Pago Harbor per year, US and non-US, and those with at least one encounter with a carrier on the trip (red). Labels: share of trips with a carrier encounter."
 fig(q2_fig_ll_carrier_trips)
-```
-
-## Encounters at sea: sources and vessel types {#sec-app-pago-pago-encounters}
-
-The carrier analysis (@sec-pago-pago-carriers) uses one part of GFW's encounter data. This section describes the
-rest, and why it is left out.
-
-**Raw and published encounters.** GFW's raw encounter data has every case of two vessels within 500 m of each other
-for at least 2 hours, more than 10 km from a port. GFW publishes (in its BigQuery event tables, map and API) only
-those at a median speed under 2 knots, for more than 2 hours, and not at position 0, 0. We pull the raw data and
-flag the published ones. A check on all encounters worldwide in June 2024 found the same 738,146 encounters as
-GFW's published table. Inside the WCPFC Convention Area, the longliners and purse seiners had 117,689 raw
-encounters with other vessels in January 2015 - September 2026, 56,583 of them published (@tbl-app-q2-raw-published).
-The raw-only encounters are mostly fishing vessels moving together at about 5 knots, such as longliners fishing
-near each other. The report uses published encounters only.
-
-**Fishing gear.** Another 3.18 million raw encounters are between a vessel and fishing gear fitted with AIS (buoys),
-mostly non-US longliners next to their own gear. They are left out.
-
-**Type of the other vessel.** The published encounters were with other fishing vessels (30,012), bunkers or tankers
-(10,461), carriers (6,945) and other or unknown vessels (9,165) (@fig-app-q2-encounters). Bunkers deliver fuel and
-supplies and have no refrigerated holds, so their encounters show refuelling at sea, not transfers of catch. Non-US
-purse seiners (5,962 encounters), non-US longliners (4,088) and US purse seiners (411) met them, none inside a US
-EEZ. Encounters between fishing vessels can be transfers of catch, fuel, crew or supplies, but also vessels of the
-same company working or waiting together, and AIS cannot tell these apart. Most of them involve non-US longliners
-(21,199, mostly inside other countries' EEZs) and non-US purse seiners (8,942). US longliners had 105 and US purse
-seiners 24. The only published encounter inside a monument was between two US longliners inside the Jarvis
-50-200 nm area on November 27, 2021, while it was closed.
-
-**GFW API.** The encounters served by GFW's API (`gfwr`) are a subset of the published ones: only pairs of a
-fishing vessel with another fishing vessel, a carrier or a bunker (the types returned in our check). For 92
-vessel-years (2017, 2020 and 2024, US and non-US longliners and purse seiners), all 377 encounters returned by the API were in our published
-set, including 40 of 40 carrier encounters and 154 of 156 bunker or tanker encounters. The API leaves out the
-encounters with fishing gear and with other or unknown vessels.
-
-**Vessel classes.** The type of each vessel is GFW's vessel class for the year, the class used in its map and API.
-It takes vessel registries first and GFW's vessel model where there is no registry record. GFW sometimes lists
-two identities for one MMSI in a year with exactly the same activity, one classed from a registry (for example as a
-carrier) and one from the model (for example as "other non-fishing"). This happens for about 8,000 MMSI-years
-worldwide in 2015-2026. In that case we use the class from GFW's manual corrections first, then the registry, then
-the model. This adds 29 carriers and 1,082 carrier encounters that a choice by activity alone would have left out at
-random, including two of the four carriers that went on to Pago Pago (@sec-pago-pago-carriers). After this, the
-model scores only one more vessel as a refrigerated carrier (33 encounters, none followed by Pago Pago).
-
-```{r}
-#| label: fig-app-q2-encounters
-#| fig-cap: "Encounters at sea of the longliners and purse seiners inside the WCPFC Convention Area per year, by the type of the other vessel (GFW vessel class). Solid: published encounters (more than 2 hours at under 2 knots). Light: raw encounters only. Encounters with fishing gear left out. An encounter does not confirm a transshipment."
-fig(q2_fig_encounters_year)
-```
-
-```{r}
-#| label: tbl-app-q2-raw-published
-#| tbl-cap: "Encounters of the longliners and purse seiners inside the WCPFC Convention Area, January 2015 - September 2026, raw and published, by the type of the other vessel, with the median duration and speed of the raw-only encounters and the median duration of the published ones. Encounters with fishing gear left out."
-rp <- read.csv(here::here(q2_tab_raw_published), check.names = FALSE)
-knitr::kable(rp, row.names = FALSE, format.args = list(big.mark = ","))
 ```

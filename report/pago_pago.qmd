@@ -6,7 +6,7 @@
 source(here::here("report", "_common.R"))
 targets::tar_load(c("q2_fig_us_nonus", "q2_fig_pre_hours",
                     "q2_fig_grid_map_ll", "q2_fig_grid_map_ps", "q2_tab_overlap_regions",
-                    "q2_fig_carrier_pp_trips", "q2_tab_carrier_pp_trips",
+                    "q2_tab_carrier_pp_trips",
                     "q2_fig_carrier_pp_map"),
                   store = report_store)
 ```
@@ -59,32 +59,13 @@ fig(q2_fig_grid_map_ll)
 fig(q2_fig_grid_map_ps)
 ```
 
-
-
-### Not all of this catch reached Pago Pago
-
-The fishing before arriving does not mean that all of its catch was landed at Pago Pago. Besides an arrival not confirming a landing, non-US longliners often met fish carriers at sea on the same trip. 45% of their trips ending at Pago Pago included at least one encounter with a carrier, and these trips held 59% of their fishing hours before arriving (72% in 2022-2026). Most of those carriers went on to Asian ports, so part of the catch of these trips may have left on a carrier before the vessel arrived. US longliners arriving at Pago Pago never met a carrier, and purse seiners almost never did (3 trips) (@sec-app-pago-pago-ll-carriers).
-
 ## Fish carriers {#sec-pago-pago-carriers}
 
-This section follows the fish carriers that met the longliners and purse seiners of the fleet (any flag) at sea, and looks at the ports where those carrier trips ended, the same way the fishing trips are followed to their port of arrival above. Encounters, carriers and **carrier trips of interest** (a carrier's trip from one port to the next with at least one encounter with the fleet) are defined in [Data and methods](data.qmd#sec-methods-encounters). An encounter does not confirm a transshipment, and a carrier trip ending at Pago Pago does not confirm that fish were landed there.
+Fish carriers are refrigerated cargo vessels that collect catch from fishing vessels and take it to port. The transfer of catch from one vessel to another is called transshipment, and it lets fishing vessels stay on the fishing grounds for longer. We followed the carriers that met the longliners and purse seiners of the fleet, US and non-US, to the port where their trip ended, and found that they bring little of the fleet's catch to Pago Pago. From January 2015 to September 2026, 164 carriers made 947 trips on which they met the fleet at sea, and only 4 of these trips (0.4%) ended at Pago Pago, none of them after meeting a US vessel (@tbl-q2-carrier-pp-trips). Three carriers arrived in 2021 after meeting non-US purse seiners from Korea, Tuvalu and Kiribati inside other countries' EEZs, and one in 2026 after meeting 19 non-US longliners, mostly Taiwanese, on the high seas in the east of the WCPFC area (@fig-q2-carrier-pp-map). We also detected 60 other carrier arrivals at Pago Pago over the period, but these came from trips without any encounter with our fleet.
 
-### Carrier trips that ended at Pago Pago
+Transshipment at sea more likely took catch away from Pago Pago. Non-US longliners arriving at Pago Pago often met carriers on the same trip: 45% of their trips ending at Pago Pago included at least one encounter with a carrier, and these trips held 59% of their fishing hours before arriving (72% in 2022-2026). Most of those carriers went on to Asian ports, so part of the catch of these trips may have left on a carrier before the vessel arrived at Pago Pago. US longliners arriving at Pago Pago never met a carrier, and purse seiners almost never did (3 trips) (@sec-app-pago-pago-ll-carriers).
 
-From January 2015 to September 2026, 164 carriers made 947 trips on which they met the fleet at sea. **Only 4 of these trips (0.4%) ended at Pago Pago**, and none of them had met a US vessel (@fig-q2-carrier-pp-trips): three in 2021 after meeting non-US purse seiners, and one in 2026 after meeting non-US longliners. The trips are mapped in @fig-q2-carrier-pp-map and listed in @tbl-q2-carrier-pp-trips:
-
--   **2021, three carriers after non-US purse seiners:** KHANA and BOYANG BERING (Panama) and MONONOK (Korea) met nine purse seiners from Korea (5), Tuvalu (3) and Kiribati (1) 32 times from July to November 2021. The encounters took place inside other countries' EEZs, in two areas about 1,200 and 3,700 km north-west of Pago Pago. The carriers arrived at Pago Pago 4 to 7 days after their last encounter.
--   **2026, one carrier after non-US longliners:** the Panama-flagged MYLO met 19 longliners (16 from Taiwan, and one each from China, Korea and Vanuatu) in January 2026 on the high seas in the east of the WCPFC area, 4,000 to 4,400 km east of Pago Pago, and arrived at Pago Pago 8 days after its last encounter.
-
-The 28 fishing vessels that met these carriers fished about 29,200 hours on those trips before their last encounter with the carrier (@fig-q2-carrier-pp-map): about 26,700 hours by the 19 longliners, spread across the central and eastern WCPFC area from about 5°N to 30°S, and about 2,600 hours by the 9 purse seiners, mostly between the equator and 8°S, from 165°E to 180°. This is the fishing whose catch could have been loaded onto the carriers. The data cannot show how much of it was, if any.
-
-For scale, GFW records 64 arrivals of carriers at Pago Pago over the same period. The other 60 came from trips without any encounter with the fleet at sea, so they are outside this analysis. Any fish they carried was loaded in port, which AIS data cannot show.
-
-```{r}
-#| label: fig-q2-carrier-pp-trips
-#| fig-cap: "Carrier trips with at least one encounter with the longliners or purse seiners of the fleet inside the WCPFC Convention Area that ended at Pago Pago Harbor, per year, by the fleet met (gear, US or non-US). No carrier trip ending at Pago Pago had met a US vessel."
-fig(q2_fig_carrier_pp_trips)
-```
+An encounter does not confirm a transshipment and, as for the fishing vessels, a carrier trip ending at Pago Pago does not confirm that fish were landed there, but it is the best proxy available from AIS data (encounters and carrier trips are defined in [Data and methods](data.qmd#sec-methods-encounters)).
 
 ```{r}
 #| label: fig-q2-carrier-pp-map
@@ -107,7 +88,7 @@ knitr::kable(tb, row.names = FALSE, align = vessel_align(tb))
 -   **Next port only:** a carrier trip ends at the carrier's first port after the encounter. A carrier that stops at another port first and then goes to Pago Pago is not counted. None of the 60 carrier arrivals at Pago Pago without an encounter had met the fleet in the 90 days before arriving, so this does not change the result.
 -   **COVID-19 and purse seine transshipment at sea:** the 2020-2021 peak in purse seine encounters with carriers (the three carriers that went on to Pago Pago in 2021 included) needs a reference before the text says why.
 -   **Port transshipment is not visible:** carriers arriving at Pago Pago from Pacific Island ports may bring fish transshipped there in port, but AIS cannot show it. A reference for the WCPFC in-port transshipment rule for purse seiners should be added.
--   **Carrier class:** carriers are GFW's carrier class (the class used in its map and API). Where GFW lists two identities with the same activity for one MMSI and year, the registry-based class is used (this added 29 carriers and 1,082 encounters, among them KHANA and BOYANG BERING). Only one vessel that GFW's model scores as a refrigerated carrier is left outside the carrier class (33 encounters, none followed by Pago Pago) (@sec-app-pago-pago-encounters).
+-   **Carrier class:** carriers are GFW's carrier class (the class used in its map and API). Where GFW lists two identities with the same activity for one MMSI and year, the registry-based class is used (this added 29 carriers and 1,082 encounters, among them KHANA and BOYANG BERING). Only one vessel that GFW's model scores as a refrigerated carrier is left outside the carrier class (33 encounters, none followed by Pago Pago).
 :::
 
 ::: {.callout-note title="To discuss: Pago Pago section"}
