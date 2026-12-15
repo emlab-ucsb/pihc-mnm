@@ -15,20 +15,13 @@ q2_gear_labels <- c(drifting_longlines = "Drifting longline", tuna_purse_seines 
 q2_fleet_col <- c(US = "#2a6fc4", `Non-US` = "#9aa7b0")
 q2_type_labels <- c(fishing = "Fishing trip", chained = "Short hop after a fishing trip (chained)",
                     no_fishing = "No fishing seen", hop = "Pago Pago - Pago Pago move (not an arrival)")
-q2_type_col <- c(`Fishing trip` = "#2a6fc4", `Short hop after a fishing trip (chained)` = "#7fb1ee",
-                 `No fishing seen` = "#c5cacf", `Pago Pago - Pago Pago move (not an arrival)` = "#4f5862")
 # Exclusive area classes (in drawing order) and colours: monuments reds, American Samoa EEZ browns, other US EEZs
 # light brown, other EEZs orange, high seas purple (as the other report figures)
 q2_class_col <- c(`PIHMNM 50-200 nm` = "#c0392b", `PIHMNM other areas` = "#7f1d14", `Rose Atoll` = "#ec8f86",
                   `Papahānaumokuākea` = "#f7c4be", `American Samoa N` = "#6b4f2e", `American Samoa C` = "#a68a63",
                   `American Samoa SE` = "#d8c3a5", `Other US EEZs` = "#efe6d6", `Other EEZs` = "#e07b39",
                   `High seas` = "#8e5aa8")
-# Coarser groups for the pre-arrival figures: monument fishing is too small to show on its own (reported in the text),
-# so Rose Atoll goes with the American Samoa EEZ and PIHMNM / Papahānaumokuākea with the other US EEZs
-q2_group_of <- c(`PIHMNM 50-200 nm` = "Other US EEZs", `PIHMNM other areas` = "Other US EEZs", `Rose Atoll` = "American Samoa EEZ",
-                 `Papahānaumokuākea` = "Other US EEZs", `American Samoa N` = "American Samoa EEZ",
-                 `American Samoa C` = "American Samoa EEZ", `American Samoa SE` = "American Samoa EEZ",
-                 `Other US EEZs` = "Other US EEZs", `Other EEZs` = "Other EEZs", `High seas` = "High seas")
+# Area group colours of the pre-arrival figures (with the monument group added in q2_group_mon_col)
 q2_group_col <- c(`American Samoa EEZ` = "#a68a63", `Other US EEZs` = "#e3d5bd", `Other EEZs` = "#e07b39", `High seas` = "#8e5aa8")
 
 read_q2_csv <- function(path) {
@@ -112,18 +105,6 @@ q2_prearrival <- function(arrivals, classes) {
                       relationship = "many-to-many")
 }
 
-# Visits with fishing inside the monuments or their buffer areas before arriving (all layers of those areas)
-q2_monument_visits <- function(arrivals, effort, reopening) {
-  v <- dplyr::filter(arrivals, is_visit, !is.na(effort_trip_id)) |>
-    dplyr::select(trip_id, effort_trip_id, ssvid, year, gear, fleet, flag, arrival_time)
-  effort |>
-    dplyr::filter(layer %in% c("monument", "buffer"), fishing_hours > 0) |>
-    dplyr::group_by(effort_trip_id = trip_id, layer, area_id, area_status, in_reopening) |>
-    dplyr::summarise(fishing_hours = sum(fishing_hours), first_fishing_time = min(first_fishing_time),
-                     last_fishing_time = max(last_fishing_time), .groups = "drop") |>
-    dplyr::inner_join(v, by = "effort_trip_id", relationship = "many-to-many") |>
-    dplyr::arrange(area_id, arrival_time)
-}
 
 q2_year_levels <- function(x) as.character(sort(unique(as.integer(x))))
 
@@ -195,86 +176,10 @@ fig_q2_prearrival <- function(pre, effort, path, share = FALSE) {
 }
 
 
-# Stacked US / non-US columns per year, one panel per gear, with the US and non-US shares in the fleet colours, each just
-# above its own part of the column (US above the blue part, inside the grey one, non-US above the whole column).
-# d: year, gear, fleet, h (the value). Shares only for columns with min_total+, and a share that rounds to 0% is not
-# labelled (it would sit on top of the other one).
-q2_us_share_bars <- function(d, years, min_total, title, subtitle, ylab, path) {
-  d <- dplyr::mutate(d, year = factor(year, levels = years))
-  lab <- d |> dplyr::group_by(year, gear) |>
-    dplyr::summarise(total = sum(h), non_us = sum(h[fleet == "Non-US"]), .groups = "drop") |>
-    dplyr::filter(total >= min_total) |>
-    dplyr::mutate(us = total - non_us, non_us_lab = scales::percent(non_us / total, accuracy = 1),
-                  us_lab = scales::percent(1 - non_us / total, accuracy = 1)) |>
-    # when the grey part is too thin for two labels (< 8% of the panel's tallest column), the US label goes inside the
-    # top of the blue part, in white
-    dplyr::group_by(gear) |> dplyr::mutate(us_inside = non_us < 0.08 * max(total) & non_us_lab != "0%") |> dplyr::ungroup()
-  p <- ggplot2::ggplot(d, ggplot2::aes(year, h)) +
-    # US at the bottom of each column, non-US on top
-    ggplot2::geom_col(ggplot2::aes(fill = fleet), width = 0.75, position = ggplot2::position_stack(reverse = TRUE)) +
-    ggplot2::geom_text(data = dplyr::filter(lab, non_us_lab != "0%"), ggplot2::aes(year, total, label = non_us_lab),
-                       vjust = -0.4, size = 3.4, fontface = "bold", colour = q2_fleet_col[["Non-US"]]) +
-    ggplot2::geom_text(data = dplyr::filter(lab, us_lab != "0%", !us_inside), ggplot2::aes(year, us, label = us_lab),
-                       vjust = -0.4, size = 3.4, fontface = "bold", colour = q2_fleet_col[["US"]]) +
-    ggplot2::geom_text(data = dplyr::filter(lab, us_lab != "0%", us_inside), ggplot2::aes(year, us, label = us_lab),
-                       vjust = 1.4, size = 3.4, fontface = "bold", colour = "white") +
-    ggplot2::facet_wrap(~gear, ncol = 1, scales = "free_y") +
-    ggplot2::scale_fill_manual(values = q2_fleet_col, name = NULL) +
-    ggplot2::scale_y_continuous(labels = scales::comma, expand = ggplot2::expansion(mult = c(0, 0.12))) + gg_year_axis() +
-    ggplot2::labs(title = title, subtitle = subtitle, x = NULL, y = ylab) + gg_theme(13) + gg_bars_theme()
-  gg_save(p, path, 12, 8)
-}
-
-# Fishing before arriving at Pago Pago, US vs non-US, per year: all areas together, one panel per gear (fishing hours)
-fig_q2_foreign_share_total <- function(pre, path, min_hours = 100) {
-  d <- pre |> dplyr::filter(gear != "Other purse seine") |>
-    dplyr::mutate(gear = droplevels(gear)) |>
-    dplyr::group_by(year, gear, fleet) |>
-    dplyr::summarise(h = sum(fishing_hours), .groups = "drop")
-  q2_us_share_bars(d, q2_year_levels(pre$year), min_hours,
-                   title = "Fishing before arriving at Pago Pago: US and non-US vessels",
-                   subtitle = sprintf("Fishing hours on the trips ending at Pago Pago (all areas, inside WCPFC), per year of arrival. Labels: share of US and non-US fishing hours (years with %s+ hours)", min_hours),
-                   ylab = "Fishing hours", path = path)
-}
-
-# Vessels fishing before arriving at Pago Pago, US vs non-US, per year: distinct vessels (MMSI) with at least one port
-# visit that year after a trip with fishing (types fishing and chained), the same visits as the fishing hours figure.
-# One panel per gear.
-fig_q2_vessels_share <- function(arrivals, path) {
-  v <- dplyr::filter(arrivals, is_visit, type %in% c("fishing", "chained"), gear != "Other purse seine")
-  d <- v |> dplyr::mutate(gear = droplevels(gear)) |>
-    dplyr::group_by(year, gear, fleet) |>
-    dplyr::summarise(h = dplyr::n_distinct(ssvid), .groups = "drop")
-  q2_us_share_bars(d, q2_year_levels(v$year), 1,
-                   title = "Vessels fishing before arriving at Pago Pago: US and non-US",
-                   subtitle = "Distinct vessels (MMSI) arriving at Pago Pago in the year with fishing (inside WCPFC) on the trip. Labels: share of US and non-US vessels",
-                   ylab = "Vessels", path = path)
-}
 
 
-# Arrivals by type, and the share of port visits whose fishing trip has AIS positions for at least half its time
-fig_q2_types_coverage <- function(arrivals, path, min_coverage = 0.5) {
-  yl <- q2_year_levels(arrivals$year)
-  d1 <- arrivals |> dplyr::count(year, gear, fleet, type_label) |> dplyr::mutate(year = factor(year, levels = yl))
-  p1 <- ggplot2::ggplot(d1, ggplot2::aes(year, n, fill = type_label)) + ggplot2::geom_col(width = 0.75) +
-    ggplot2::facet_grid(gear ~ fleet, scales = "free_y") + ggplot2::scale_fill_manual(values = q2_type_col, name = NULL) +
-    gg_year_axis() + ggplot2::labs(title = "Arrivals at Pago Pago by trip type", x = NULL, y = "Arrivals") +
-    gg_theme(12) + gg_bars_theme() + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 2))
-  d2 <- arrivals |> dplyr::filter(is_visit, type != "no_fishing") |>
-    dplyr::group_by(year, gear, fleet) |>
-    dplyr::summarise(n = dplyr::n(), good = mean(dplyr::coalesce(effort_coverage, 0) >= min_coverage),
-                     med = stats::median(dplyr::coalesce(effort_coverage, 0)), .groups = "drop") |>
-    dplyr::mutate(year = factor(year, levels = yl))
-  p2 <- ggplot2::ggplot(d2, ggplot2::aes(year, med, colour = fleet, group = fleet)) +
-    ggplot2::geom_line(linewidth = 0.8) + ggplot2::geom_point(ggplot2::aes(size = n)) +
-    ggplot2::facet_wrap(~gear, ncol = 1) + ggplot2::scale_colour_manual(values = q2_fleet_col, name = NULL) +
-    ggplot2::scale_size_area(max_size = 4, name = "Arrivals") +
-    ggplot2::scale_y_continuous(labels = scales::percent, limits = c(0, 1)) + gg_year_axis() +
-    ggplot2::labs(title = "AIS coverage of the fishing trips", subtitle = "Median share of trip time with AIS positions (inside WCPFC)",
-                  x = NULL, y = "Median coverage") + gg_theme(12)
-  p <- patchwork::wrap_plots(p1, p2, nrow = 1, widths = c(1.6, 1))
-  gg_save(p, path, 18, 9)
-}
+
+
 
 # Mean AIS coverage (hours with positions / trip hours, departure to arrival) of every longline and purse seine
 # trip arriving at Pago Pago, with or without fishing, per year, US and non-US. Trips without positions count as 0.
@@ -396,37 +301,6 @@ fig_q2_grid_map <- function(g, gear_label, areas_all, wcpfc, high_seas, land, pa
   gg_save(p, path, width, min(16, panel_w * diff(e$y) / diff(e$x) + 1.1))
 }
 
-# Cells fished by US only, non-US only or both, whole period together (1 deg cells), one panel per gear
-fig_q2_overlap_map <- function(g, areas_all, wcpfc, high_seas, land, path, res = 1, min_hours = 1) {
-  crs <- gg_crs(lat_ts = 0, lon_0 = 180)
-  L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
-  d <- g |> dplyr::mutate(lon = floor(round(lon / res, 6)) * res, lat = floor(round(lat / res, 6)) * res) |>
-    dplyr::group_by(gear, lon, lat) |>
-    dplyr::summarise(us = sum(h[fleet == "US"]), non_us = sum(h[fleet == "Non-US"]), .groups = "drop") |>
-    dplyr::mutate(who = factor(dplyr::case_when(us >= min_hours & non_us >= min_hours ~ "Both",
-                                                us >= min_hours ~ "US only", non_us >= min_hours ~ "Non-US only"),
-                               levels = c("US only", "Non-US only", "Both"))) |>
-    dplyr::filter(!is.na(who))
-  e <- q2_map_ext(dplyr::mutate(d, h = us + non_us), crs)
-  cs <- gg_cell_size(res, crs, pad = 1)
-  cells <- gg_cells(dplyr::mutate(d, h = 1), res, crs, 1)
-  pp <- gg_proj(-170.69, -14.28, crs)
-  yrs <- range(as.integer(g$year))
-  p <- ggplot2::ggplot() + gg_ocean(L) +
-    ggplot2::geom_tile(data = cells, ggplot2::aes(x, y, fill = who), width = cs[1], height = cs[2], alpha = 0.85) +
-    ggplot2::scale_fill_manual(values = c(`US only` = q2_fleet_col[["US"]], `Non-US only` = q2_fleet_col[["Non-US"]],
-                                          Both = "#c0392b"), name = NULL, guide = ggplot2::guide_legend(order = 1)) +
-    gg_lines(L, e, sectors = TRUE, nrow = 2) +
-    ggplot2::annotate("point", x = pp[1, 1], y = pp[1, 2], shape = 24, size = 2.4, fill = "black", colour = "white") +
-    ggplot2::facet_wrap(~gear, nrow = 1) +
-    ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
-    ggplot2::labs(title = "Where US and non-US vessels arriving at Pago Pago fished: separate or shared grounds",
-                  subtitle = sprintf("%s° cells with %s+ fishing hours in %d-Sep %d (all years together) by US vessels only, non-US vessels only, or both", res, min_hours, yrs[1], yrs[2]),
-                  x = NULL, y = NULL) + gg_theme(12) + ggplot2::theme(legend.box = "vertical")
-  # figure height follows the map aspect (2 columns of ~7.6 in, plus ~2.8 in of titles and legends)
-  asp <- diff(e$y) / diff(e$x)
-  gg_save(p, path, 16, min(12, 7.6 * asp + 2.8))
-}
 
 # Overlap over time, per gear and year of fishing (1 deg cells x month): share of US fishing hours in cell-months where
 # non-US vessels also fished (and the reverse), and Schoener's D between the US and non-US distributions over the
@@ -434,26 +308,6 @@ fig_q2_overlap_map <- function(g, areas_all, wcpfc, high_seas, land, path, res =
 
 
 
-# Shared 1 deg cells (both fleets 1+ h, all years together, as in the overlap map), with each 0.1 deg cell assigned to
-# US EEZs / other EEZs / high seas by its centre (region layer of the analysis areas). One row per gear x fleet x area
-# x shared (TRUE: in a shared cell).
-q2_shared_by_region <- function(g, areas_all, res = 1, min_hours = 1) {
-  reg <- areas_all[areas_all$layer == "region", ] |> dplyr::select(area_id) |> sf::st_transform(4326)
-  g1 <- g |> dplyr::mutate(lon1 = floor(round(lon / res, 6)) * res, lat1 = floor(round(lat / res, 6)) * res)
-  shared <- g1 |> dplyr::group_by(gear, lon1, lat1) |>
-    dplyr::summarise(us = sum(h[fleet == "US"]), non_us = sum(h[fleet == "Non-US"]), .groups = "drop") |>
-    dplyr::filter(us >= min_hours, non_us >= min_hours) |> dplyr::select(gear, lon1, lat1) |> dplyr::mutate(shared = TRUE)
-  x <- g1 |> dplyr::left_join(shared, by = c("gear", "lon1", "lat1")) |> dplyr::mutate(shared = dplyr::coalesce(shared, FALSE)) |>
-    dplyr::group_by(gear, fleet, shared, lon, lat) |> dplyr::summarise(h = sum(h), .groups = "drop")
-  pts <- dplyr::distinct(x, lon, lat) |> dplyr::mutate(lo = ((lon + 0.05 + 180) %% 360) - 180, la = lat + 0.05) |>
-    sf::st_as_sf(coords = c("lo", "la"), crs = 4326)
-  j <- sf::st_drop_geometry(sf::st_join(pts, reg, join = sf::st_intersects))
-  lab <- c(`REGION-US` = "US EEZs", `REGION-OTHER` = "Other EEZs", `REGION-HS` = "High seas")
-  x |> dplyr::left_join(j, by = c("lon", "lat")) |>
-    dplyr::mutate(area = factor(unname(lab[area_id]), levels = c("US EEZs", "Other EEZs", "High seas"))) |>
-    dplyr::group_by(gear, fleet, area, shared) |> dplyr::summarise(h = sum(h), .groups = "drop") |>
-    dplyr::mutate(fleet = factor(fleet, levels = c("US", "Non-US")))
-}
 
 # Table: for each gear x fleet x area, % of the fleet's total fishing hours in the area, and % in shared cells there.
 # Written as CSV, returns the path.
@@ -483,34 +337,11 @@ tab_q2_rings <- function(effort, pre, path) {
   path
 }
 
-tab_q2_overlap_regions <- function(s, path) {
-  t <- s |> dplyr::filter(!is.na(area)) |> dplyr::group_by(gear, fleet) |> dplyr::mutate(tot = sum(h)) |>
-    dplyr::group_by(gear, fleet, area, tot) |>
-    dplyr::summarise(hours = sum(h), shared_hours = sum(h[shared]), .groups = "drop") |>
-    dplyr::mutate(pct_of_fleet = round(100 * hours / tot, 1), shared_pct_of_fleet = round(100 * shared_hours / tot, 1)) |>
-    dplyr::select(gear, fleet, area, pct_of_fleet, shared_pct_of_fleet) |>
-    dplyr::arrange(gear, fleet, area)
-  dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
-  readr::write_csv(t, path)
-  path
-}
 
-# Trips with fishing ending at Pago Pago (arrivals of type fishing or chained), US vs non-US, per year (same layout as Q2.1)
-fig_q2_trips_share <- function(arrivals, path) {
-  v <- dplyr::filter(arrivals, is_visit, type %in% c("fishing", "chained"), gear != "Other purse seine")
-  d <- v |> dplyr::mutate(gear = droplevels(gear)) |>
-    dplyr::group_by(year, gear, fleet) |>
-    dplyr::summarise(h = dplyr::n_distinct(trip_id), .groups = "drop")
-  q2_us_share_bars(d, q2_year_levels(v$year), 1,
-                   title = "Fishing trips arriving at Pago Pago: US and non-US",
-                   subtitle = "Trips ending at Pago Pago with fishing (inside WCPFC) on the trip, per year of arrival. Labels: share of US and non-US trips",
-                   ylab = "Trips", path = path)
-}
 
 # Combined figure (report chapter 2): vessels, fishing trips and apparent fishing hours arriving at Pago Pago per year,
 # US (bottom) and non-US (top), drifting longline (left) and tuna purse seine (right). Labels: US and non-US shares
-# (fishing hours only in years with min_hours or more). Same data as fig_q2_vessels_share(), fig_q2_trips_share() and
-# fig_q2_foreign_share_total().
+# (fishing hours only in years with min_hours or more).
 fig_q2_us_nonus <- function(arrivals, pre, path, min_hours = 100) {
   v <- dplyr::filter(arrivals, is_visit, type %in% c("fishing", "chained"), gear != "Other purse seine")
   meas <- c("Vessels", "Trips", "Apparent fishing hours")

@@ -236,36 +236,6 @@ build_bq_band_trips <- function(trips, daily) {
 
 # ---- Figures that needed their own version ------------------------------------------
 
-# Papahanaumokuakea before / after the 2016 expansion. Same figure as fig_gg_pmnm_map(), but the
-# "before" cells (fishing inside the 2016 expansion, Jan 2015 - Aug 2016) come from the pings
-# themselves (monument_area_id), and "after" from all US fishing Sep 2016 - Sep 2026.
-fig_bq_pmnm_map <- function(g, areas_all, wcpfc, high_seas, land, path) {
-  agg <- function(x) x |>
-    dplyr::group_by(lon = lon_bin, lat = lat_bin) |>
-    dplyr::summarise(h = sum(fishing_hours), .groups = "drop")
-  split_date <- as.Date("2016-09-01")
-  pre <- agg(g[g$month < split_date & g$monument_area_id %in% "PMNM-PM-expansion", ])
-  post <- agg(g[g$month >= split_date, ])
-  n_pre <- as.numeric(split_date - as.Date("2015-01-01"))
-  n_post <- as.numeric(as.Date("2026-10-01") - split_date)
-  crs <- gg_unit_crs("PM"); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
-  e0 <- gg_unit_ext[["PM"]]; lon <- ifelse(post$lon > 0, post$lon - 360, post$lon)
-  post <- post[lon >= e0$x[1] - 0.1 & lon <= e0$x[2] & post$lat >= e0$y[1] - 0.1 & post$lat <= e0$y[2] & post$h > 0, ]
-  bc <- gg_cells(post, 0.1, crs, n_post)
-  rc <- gg_cells(pre, 0.1, crs, n_pre)
-  reds7 <- c("#fbd5d0", "#f5aaa1", "#ec8073", "#de5a4f", "#c0392b", "#952418", "#5e140c")
-  rs <- gg_cell_size(0.1, crs); units <- "hours per day\nper 0.1° cell, ×10⁻³"
-  p <- gg_unit_map(bc, L, "PM", crs, fill_nrow = 7, line_nrow = 4, fill_direction = "vertical",
-                   fill_title = paste0("All US fishing,\nSep 2016 - Sep 2026,\n", units)) +
-    ggplot2::labs(title = "Papahānaumokuākea: before and after the 2016 expansion") +
-    ggnewscale::new_scale_fill() +
-    ggplot2::geom_tile(data = rc, ggplot2::aes(x, y, fill = v), width = rs[1], height = rs[2]) +
-    gg_linear_fill(reds7, 0.1, paste0("Inside the 2016 expansion\nbefore the proclamation,\nJan 2015 - Aug 2016,\n", units),
-                   1000, 2, "vertical") +
-    ggplot2::theme(legend.position = "right", legend.box = "vertical", legend.justification = c(0, 0.5),
-                   legend.box.just = "left", legend.spacing.y = grid::unit(6, "pt"))
-  gg_save(p, path, 10.4, 6.4, dpi = 230, trim = TRUE)
-}
 
 # Daily US fishing hours inside one band unit, coloured by trip (trips that left port before the
 # reopening began vs later trips). Same figure as fig_gg_unit_daily(), from the BigQuery daily table.
@@ -429,34 +399,6 @@ compute_report_facts <- function(q1, hw, vessels, reopening, hpm, trips) {
   f
 }
 
-# Labels of the facts shown in the benchmark tables (same order as the report sections)
-report_fact_labels <- function() c(
-  band_w_h = "Band, 2025 window: apparent fishing hours", band_w_v = "Band, 2025 window: US vessels",
-  jo_w_h = "Johnston band, 2025 window: hours", jo_w_v = "Johnston band, 2025 window: vessels",
-  jv_w_h = "Jarvis band, 2025 window: hours", jv_w_v = "Jarvis band, 2025 window: vessels",
-  wk_w_h = "Wake band, 2025 window: hours", band_w_ps_v = "Band, 2025 window: purse seiners",
-  band_after_h = "Band, Sep 2025 - Sep 2026: hours", band_may25_h = "Band, May 2025: hours",
-  band_may25_v = "Band, May 2025: vessels", band_closed_max_h = "Band closed (2015-2024): max hours in a month",
-  band_closed_months = "Band closed: months with fishing (of 120)", band_closed_max_v = "Band closed: max vessels in a month",
-  band_closed_max_year_h = "Band closed: max hours in a year", share_w = "Share inside PIHMNM, 2025 window (%)",
-  share_may25 = "Share inside PIHMNM, May 2025 (%)", share_max_outside = "Share inside PIHMNM, max outside Apr-Aug 2025 (%)",
-  fleet_w_ll = "US drifting longliners fishing in WCPFC, 2025 window",
-  jo_closed_max_h = "Johnston closed: max hours in a month", jo_closed_months = "Johnston closed: months with fishing",
-  jo_first8_share = "Johnston: share of band hours from the first 8 trips (%)",
-  jv_closed_max_h = "Jarvis closed: max hours in a month", jv_closed_months = "Jarvis closed: months with fishing",
-  jv_buf_ps_share = "Jarvis 0-50 km buffers: purse seine share of hours (%)",
-  hb_pk_mon_h = "Howland & Baker, Kingman & Palmyra monuments: hours",
-  ra_mon_h = "Rose Atoll monument: hours", ra_mon_max_year_h = "Rose Atoll monument: max hours in a year",
-  pm_exp_before_h = "Papahānaumokuākea expansion, Jan 2015 - Aug 2016: hours",
-  pm_exp_after_h = "Papahānaumokuākea expansion, Sep 2016 - Sep 2026: hours",
-  pm_core_h = "Papahānaumokuākea 2006 monument: hours",
-  ps_other_pct = "Purse seine hours in other EEZs (%)", ps_hs_pct = "Purse seine hours on the high seas (%)",
-  ps_us_pct = "Purse seine hours in US EEZs (%)", ll_hs_pct = "Longline hours on the high seas (%)",
-  ll_hi_pct = "Longline hours in the Hawaiʻi EEZ (%)", ll_as_pct = "Longline hours in the American Samoa EEZ (%)",
-  ps_v_2018 = "US purse seiners, 2018", ps_v_2025 = "US purse seiners, 2025",
-  ll_v_min = "US drifting longliners per year, min (2016-2025)", ll_v_max = "US drifting longliners per year, max (2016-2025)",
-  ps_h_change = "Purse seine hours, 2018 to 2025 (% change)", ll_h_change = "Longline hours, 2019 to 2025 (% change)"
-)
 
 # Formats a facts table for display (Metric, Preliminary, BigQuery, Difference)
 format_facts_table <- function(tb) {
@@ -504,15 +446,6 @@ report_areas_table <- function(areas_all) {
              Description = unname(what[s$layer]), check.names = FALSE)
 }
 
-# Side-by-side table of the facts: label, preliminary, BigQuery, difference
-facts_table <- function(prelim, bq, labels) {
-  num <- function(x) if (is.null(x) || length(x) == 0) NA_real_ else suppressWarnings(as.numeric(x))
-  d <- data.frame(key = names(labels), what = unname(labels))
-  d$prelim <- sapply(d$key, function(k) num(prelim[[k]]))
-  d$bq <- sapply(d$key, function(k) num(bq[[k]]))
-  d$diff <- d$bq - d$prelim
-  d
-}
 
 # ---- Identity, monument fishing and transit tables ------------------------------------------
 
@@ -1018,30 +951,10 @@ read_closed_fishing_pings_csv <- function(path) {
 }
 
 pc_unit_name <- c(`PIHMNM-JO` = "Johnston", `PIHMNM-JV` = "Jarvis", `RAMNM-RA` = "Rose Atoll", `PMNM-PM` = "Papahānaumokuākea")
-closed_dist_br <- c(0, 1, 2, 10, 25, 50, 100, Inf)
-closed_dist_labs <- c("< 1 km", "1-2 km", "2-10 km", "10-25 km", "25-50 km", "50-100 km", "> 100 km")
 
 # Closed-area fishing pings (fishing, inside a monument area while it was closed)
 closed_fishing_only <- function(p) dplyr::filter(p, is_fishing, area_status %in% "closed")
 
-# Hours of fishing while closed by distance from the monument's outer boundary (exact ping positions), per monument
-# and in total: hours and % of the monument's hours per class, plus the median and 90th percentile distance
-closed_fishing_distance_table <- function(p) {
-  cf <- closed_fishing_only(p) |>
-    dplyr::mutate(monument = unname(pc_unit_name[unit]),
-                  d = factor(closed_dist_labs[findInterval(dist_boundary_km, closed_dist_br)], levels = closed_dist_labs))
-  one <- function(x, name) {
-    h <- tapply(x$hours, x$d, sum); h[is.na(h)] <- 0
-    w <- x$hours / sum(x$hours); o <- order(x$dist_boundary_km); cw <- cumsum(w[o])
-    q <- function(pr) x$dist_boundary_km[o][which(cw >= pr)[1]]
-    data.frame(Monument = name, Hours = round(sum(x$hours)),
-               t(stats::setNames(sprintf("%.0f (%.0f%%)", h, 100 * h / sum(h)), closed_dist_labs)),
-               `Median km` = round(q(0.5)), `90% within km` = round(q(0.9)), check.names = FALSE)
-  }
-  rbind(do.call(rbind, lapply(split(cf, cf$monument)[unname(pc_unit_name)[unname(pc_unit_name) %in% cf$monument]],
-                              function(x) one(x, x$monument[1]))),
-        one(cf, "All"))
-}
 
 # Cumulative share of the hours fished while closed against the distance inside the boundary, one line per monument
 fig_bq_closed_fishing_distance <- function(p, path) {
@@ -1214,8 +1127,8 @@ fig_bq_closed_fishing_speed_map <- function(p, areas_all, wcpfc, high_seas, land
 
 # ---- Fleet effort trends ---------------------------------------------------------------------------------------
 # US grounds of one gear: the 1 degree cells where the US fleet of that gear fished on average at least `min_h`
-# hours a year in either period, `early` or `late` (the same rule as the public comment change map,
-# fig_pc_ll_change_map(), so both figures cover the same cells)
+# hours a year in either period, `early` or `late` (the same rule as the public comment change maps, fig_pc_change_maps(),
+# so both figures cover the same cells)
 us_grounds_cells <- function(g, early = 2016:2020, late = 2021:2025, min_h = 10) {
   g |>
     dplyr::filter(flag_group == "USA", year %in% c(early, late)) |>
@@ -1300,35 +1213,6 @@ fig_bq_fleet_effort <- function(grid_path, path, early = 2016:2020, late = 2021:
   gg_save(p, path, 11, 9.8, dpi = 180, note = TRUE)
 }
 
-# Where a fleet fishes, one map per gear (stacked), with the preliminary fleet-map styling. Separate maps
-# so neither gear hides the other (e.g. the large non-US purse seine fleet under the longline layer).
-fig_bq_fleet_map <- function(gear_bins, areas_all, wcpfc, high_seas, land, path, title, subtitle) {
-  crs <- gg_crs(0, -150)
-  L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
-  ext <- gg_ext(c(98, -128), c(-55, 52), crs)
-  cs <- gg_cell_size(0.1, crs, pad = 1)
-  gear_ramp <- function(col) grDevices::colorRampPalette(c("#f2f2f2", col, "#101010"))(11)[2:8]
-  one <- function(g, col, label, show_lines) {
-    x <- gg_clip_cells(dplyr::filter(gear_bins, gear == g), wcpfc)
-    x <- gg_cells(x, 0.1, crs, 1)
-    ggplot2::ggplot() +
-      ggplot2::geom_tile(data = x, ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2]) +
-      gg_linear_fill(gear_ramp(col), 500, paste(label, "apparent fishing hours per 0.1° cell"), order = 1) +
-      gg_lines(L, ext, 0.6, wcpfc = TRUE, mon_names = FALSE) +
-      ggplot2::guides(colour = if (show_lines) ggplot2::guide_legend(nrow = 1, order = 9, override.aes = list(linewidth = 0.8)) else "none") +
-      ggplot2::scale_x_continuous(breaks = c(100, 120, 140, 160, 180, -160, -140)) +
-      ggplot2::coord_sf(crs = crs, xlim = ext$x, ylim = ext$y, expand = FALSE) +
-      ggplot2::labs(title = label, x = NULL, y = NULL) +
-      gg_theme(13) + ggplot2::theme(legend.position = "bottom", legend.box = "vertical", legend.box.just = "left",
-                                    legend.justification = "left", legend.key.spacing.x = grid::unit(8, "pt"))
-  }
-  p <- patchwork::wrap_plots(one("longline", gg_col$ll, "Drifting longline", FALSE),
-                             one("purse_seine", gg_col$ps, "Tuna purse seine", TRUE), ncol = 1) +
-    patchwork::plot_annotation(title = title, subtitle = subtitle,
-                               theme = ggplot2::theme(plot.title = ggplot2::element_text(face = "bold", size = 17),
-                                                      plot.subtitle = ggplot2::element_text(size = 13, colour = gg_col$ink2)))
-  gg_save(p, path, 9, 15.5, dpi = 180, trim = TRUE)
-}
 
 # Per monument unit: fishing tables (closed / open), transit summary and main routes, plus a few numbers
 # for the text. One list per unit code, read by the report chapters.
@@ -1355,18 +1239,6 @@ build_unit_tables <- function(mf, tr, unit_areas, codes = c("JO", "JV", "WK", "H
   }), codes)
 }
 
-# Full monument fishing table (all units, open and closed), for the appendix
-report_fishing_table_all <- function(mf, unit_areas) {
-  out <- lapply(c("closed", "open"), function(st) {
-    x <- lapply(c("JO", "JV", "WK", "HB", "PK", "RA", "PM"), function(k) {
-      t <- report_fishing_table(mf, unit_areas, k, st)
-      if (is.null(t)) return(NULL)
-      cbind(Unit = gg_unit_name[[k]], Status = st, t)
-    })
-    dplyr::bind_rows(x)
-  })
-  dplyr::bind_rows(out)
-}
 
 # ---- Overview section (report 1.1) ----------------------------------------------------
 

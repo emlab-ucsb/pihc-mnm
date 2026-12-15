@@ -5,7 +5,7 @@
 #| include: false
 source(here::here("report", "_common.R"))
 targets::tar_load(c("q2_fig_us_nonus", "q2_fig_pre_hours",
-                    "q2_fig_grid_map_ll", "q2_fig_grid_map_ps", "q2_tab_overlap_regions",
+                    "q2_fig_grid_map_ll", "q2_fig_grid_map_ps",
                     "q2_tab_carrier_pp_trips",
                     "q2_fig_carrier_pp_map"),
                   store = report_store)

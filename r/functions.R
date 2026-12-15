@@ -251,19 +251,6 @@ upload_sf_to_bq_geography <- function(
 
 # ---- BigQuery: download a table to CSV --------------------------------------
 
-download_bq_table_to_csv <- function(table_meta, bq_project, bq_dataset, path) {
-  dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
-  data <- bigrquery::bq_table_download(
-    bigrquery::bq_table(
-      project = bq_project,
-      dataset = bq_dataset,
-      table = table_meta$tableReference$tableId
-    ),
-    n_max = Inf
-  )
-  readr::write_csv(data, path)
-  data
-}
 
 # ---- Analysis areas ---------------------------------------------------------------
 

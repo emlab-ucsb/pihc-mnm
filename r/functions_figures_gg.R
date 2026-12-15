@@ -45,7 +45,6 @@ gg_month_axis <- function() list(
   ggplot2::theme(axis.ticks.length.x = grid::unit(0, "pt"), axis.minor.ticks.length.x = grid::unit(5, "pt"),
                  panel.grid.major.x = ggplot2::element_blank(),
                  panel.grid.minor.x = ggplot2::element_line(colour = "#e3e8eb", linewidth = 0.3)))
-g_window_rect <- function() ggplot2::annotate("rect", xmin = gg_window[1], xmax = gg_window[2], ymin = -Inf, ymax = Inf, fill = gg_col$shade)
 # reopening window drawn in front of the data (translucent, dashed edges), so it can't hide behind areas
 # the whole months touched by the reopening are shaded (monthly bars span whole months; April and August
 # are partial: Apr 25-30 and Aug 1-8); no lines at the exact dates, since a monthly bar cannot be split
@@ -445,11 +444,6 @@ gg_per_day_cells <- function(bins, ps, days, code, crs, br = gg_int_br, labs = g
   lon <- ifelse(m$lon > 0 & e0$x[1] < -179, m$lon - 360, m$lon)
   m <- m[lon >= e0$x[1] - 0.1 & lon <= e0$x[2] & m$lat >= e0$y[1] - 0.1 & m$lat <= e0$y[2] & m$h > 0, ]
   m <- gg_cells(m, 0.1, crs, days); m$k <- gg_cut(m$v, br, labs); m
-}
-gg_unit_map_all <- function(bins, L, code, crs, ...) {
-  nd <- as.numeric(as.Date("2026-10-01") - as.Date("2015-01-01"))
-  gg_unit_map(gg_per_day_cells(bins, sprintf("Y%d", 2015:2026), nd, code, crs), L, code, crs, ...) +
-    ggplot2::labs(title = sprintf("%s: all dates, Jan 2015 - Sep 2026", gg_unit_name[[code]]))
 }
 
 # Johnston / Jarvis: monthly hours in the band (top) + intensity maps, band closed vs reopening (bottom)

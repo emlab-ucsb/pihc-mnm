@@ -2,7 +2,6 @@
 # Inputs: raw downloads of pipeline 02
 #   encounters.csv               sql/pihcmnm_encounters.sql, one row per encounter x fleet vessel (no fishing gear)
 #   encounter_vessel_trips.csv   sql/pihcmnm_encounter_vessel_trips.sql, all trips of the vessels in those encounters
-#   q2_pago_pago_trips_all_vessels.csv   sql/q2_port_trips_all_vessels.sql, trips of any vessel at Pago Pago
 # Classification here (not in SQL):
 #   - only encounters inside the WCPFC Convention Area (the SQL keeps its bounding box)
 #   - partner group from GFW's vessel class of the partner that year: carrier, bunker or tanker, fishing vessel
@@ -92,24 +91,6 @@ prep_encounters <- function(enc, wcpfc, trips, port_label = "PAGO PAGO HARBOR", 
       fleet_next_is_pp = fleet_arrival_port %in% port_label)
 }
 
-# Carrier arrivals at the port (GFW class 'carrier' that year), without moves inside or near the harbour (port to
-# port trips shorter than hop_max_hours), with where they came from and the encounters with the fleet on the trip
-prep_pp_carrier_arrivals <- function(pp_all, enc, hop_max_hours = 48) {
-  a <- pp_all |>
-    dplyr::filter(is_port_arrival, vessel_class %in% "carrier",
-                  !(is_port_departure & duration_hours < hop_max_hours)) |>
-    dplyr::mutate(year = as.integer(format(arrival_time, "%Y")), from_region = enc_port_region(departure_iso3),
-                  from_region = factor(from_region, levels = names(enc_region_col)))
-  m <- dplyr::filter(enc, partner_group == "Carrier", is_published) |>
-    dplyr::select(partner_ssvid, encounter_id, start_time, fleet_group, is_published)
-  k <- dplyr::inner_join(dplyr::select(a, trip_id, ssvid, departure_time, arrival_time), m,
-                         dplyr::join_by(ssvid == partner_ssvid, departure_time <= start_time, arrival_time >= start_time)) |>
-    dplyr::group_by(trip_id) |>
-    dplyr::summarise(encounters = dplyr::n_distinct(encounter_id), encounters_published = sum(is_published),
-                     fleet_groups = paste(sort(unique(as.character(fleet_group))), collapse = ", "), .groups = "drop")
-  dplyr::left_join(a, k, by = "trip_id") |>
-    dplyr::mutate(encounters = dplyr::coalesce(encounters, 0L), encounters_published = dplyr::coalesce(encounters_published, 0L))
-}
 
 # Carrier trips of interest: trips of a carrier (GFW carrier class) with at least one published encounter with the
 # fleet inside WCPFC, one row per trip, with the fleets met and the port where the trip ended (the carrier's next
@@ -178,21 +159,6 @@ prep_carrier_pp_fleet_effort <- function(path, fleet_trips, cell = 0.5) {
     dplyr::summarise(before = sum(fishing_hours_before), after = sum(fishing_hours_after), trips = dplyr::n_distinct(trip_id), .groups = "drop")
 }
 
-# Vessel classes arriving at the port per year (all vessels, without harbour moves), for context
-pp_arrivals_by_class <- function(pp_all, hop_max_hours = 48) {
-  pp_all |>
-    dplyr::filter(is_port_arrival, !(is_port_departure & duration_hours < hop_max_hours)) |>
-    dplyr::mutate(year = as.integer(format(arrival_time, "%Y")),
-                  type = dplyr::case_when(vessel_class %in% "drifting_longlines" ~ "Drifting longliners",
-                                          vessel_class %in% c("tuna_purse_seines", "purse_seines") ~ "Purse seiners",
-                                          vessel_class %in% "carrier" ~ "Carriers",
-                                          vessel_class %in% c("bunker", "tanker", "cargo_or_tanker") ~ "Bunkers and tankers",
-                                          vessel_class %in% "cargo" ~ "Cargo vessels",
-                                          vessel_class %in% "passenger" ~ "Passenger vessels",
-                                          vessel_class %in% enc_fishing_classes ~ "Other fishing vessels",
-                                          TRUE ~ "Other or unknown")) |>
-    dplyr::count(year, type, name = "arrivals")
-}
 
 # MMSIs as a BigQuery array literal (for sql/report_vessel_identity.sql)
 ssvid_array_sql <- function(ids) {
@@ -202,51 +168,7 @@ ssvid_array_sql <- function(ids) {
 
 # ---- Figures and tables (figures/report/) ------------------------------------------------------------------------
 
-# Encounters per year by partner group, one panel per fleet group: published (solid) and raw only (light)
-fig_q2_encounters_year <- function(enc, path) {
-  d <- enc |> dplyr::distinct(encounter_id, fleet_group, partner_group, is_published, year) |>
-    dplyr::count(year, fleet_group, partner_group, is_published) |>
-    dplyr::mutate(year = factor(year, levels = q2_year_levels(enc$year)),
-                  kind = factor(dplyr::if_else(is_published, "Published", "Raw only"), levels = c("Raw only", "Published")))
-  p <- ggplot2::ggplot(d, ggplot2::aes(year, n, fill = partner_group, alpha = kind)) +
-    ggplot2::geom_col(width = 0.75) +
-    ggplot2::facet_wrap(~fleet_group, ncol = 2, scales = "free_y", drop = FALSE) +
-    ggplot2::scale_fill_manual(values = enc_group_col, name = "Other vessel") +
-    ggplot2::scale_alpha_manual(values = c(`Raw only` = 0.35, Published = 1), name = "Each colour",
-                                labels = c(`Raw only` = "light: raw only (not in GFW's published events)", Published = "solid: published (more than 2 h, under 2 knots)")) +
-    ggplot2::scale_y_continuous(labels = scales::comma, expand = ggplot2::expansion(mult = c(0, 0.05))) + gg_year_axis() +
-    ggplot2::labs(title = "Encounters at sea of the longliners and purse seiners, by the type of the other vessel",
-                  subtitle = "Encounters inside the WCPFC Convention Area, per year. Encounters with fishing gear (AIS buoys) left out. An encounter does not confirm a transshipment",
-                  x = NULL, y = "Encounters") +
-    gg_theme(12) + gg_bars_theme() + ggplot2::theme(legend.box = "vertical") +
-    ggplot2::guides(fill = ggplot2::guide_legend(order = 1, nrow = 1),
-                    alpha = ggplot2::guide_legend(order = 2, nrow = 1, override.aes = list(fill = enc_group_col[["Carrier"]])))
-  gg_save(p, path, 15, 9)
-}
 
-# Published carrier encounters per year, US / non-US (fleet colours), one panel per gear, with the vessels that met a
-# carrier that year as labels
-fig_q2_carrier_encounters_year <- function(enc, path) {
-  d0 <- enc |> dplyr::filter(is_published, partner_group == "Carrier") |>
-    dplyr::mutate(gear = factor(dplyr::if_else(grepl("longline", fleet_group), "Drifting longline", "Purse seine"),
-                                levels = c("Drifting longline", "Purse seine")),
-                  fleet = factor(dplyr::if_else(fleet_us, "US", "Non-US"), levels = names(q2_fleet_col)),
-                  year = factor(year, levels = q2_year_levels(enc$year)))
-  d <- d0 |> dplyr::distinct(encounter_id, year, gear, fleet) |> dplyr::count(year, gear, fleet, .drop = FALSE)
-  lab <- d0 |> dplyr::group_by(year, gear) |>
-    dplyr::summarise(n = dplyr::n_distinct(encounter_id), v = dplyr::n_distinct(fleet_ssvid), .groups = "drop")
-  p <- ggplot2::ggplot(d, ggplot2::aes(year, n, fill = fleet)) +
-    ggplot2::geom_col(width = 0.75, position = ggplot2::position_stack(reverse = TRUE)) +
-    ggplot2::geom_text(data = lab, ggplot2::aes(year, n, label = paste(v, "vessels")), inherit.aes = FALSE, vjust = -0.4,
-                       size = 3.1, colour = gg_col$ink2) +
-    ggplot2::facet_wrap(~gear, ncol = 1, scales = "free_y") +
-    ggplot2::scale_fill_manual(values = q2_fleet_col, name = NULL) +
-    ggplot2::scale_y_continuous(labels = scales::comma, expand = ggplot2::expansion(mult = c(0, 0.15))) + gg_year_axis() +
-    ggplot2::labs(title = "Encounters at sea between carriers and the longliners and purse seiners",
-                  subtitle = "Published encounters with a vessel of GFW's carrier class inside the WCPFC Convention Area, per year, US and non-US fishing vessels.\nLabels: fishing vessels that met a carrier. US longliners never met a carrier",
-                  x = NULL, y = "Encounters") + gg_theme(12) + gg_bars_theme()
-  gg_save(p, path, 12, 8)
-}
 
 # Ports where the carrier trips of interest ended (the carriers' next port after meeting the fleet), top ports per
 # fleet group met, Pago Pago always shown (red)
@@ -285,35 +207,6 @@ tidytext_reorder <- function(x, by, within) {
   stats::reorder(k, by)
 }
 
-# Map of the published carrier encounters inside WCPFC, coloured by the fleet of the fishing vessel met (US purse
-# seiners drawn on top, larger)
-enc_fleet_col <- c(`Non-US longline` = "#00897b", `US longline` = "#2a6fc4", `Non-US purse seine` = "#e0a800", `US purse seine` = "#0d366b")
-fig_q2_carrier_map <- function(enc, areas_all, wcpfc, high_seas, land, path) {
-  crs <- gg_crs(lat_ts = 0, lon_0 = 180)
-  L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
-  d <- enc |> dplyr::filter(partner_group == "Carrier", is_published) |>
-    dplyr::distinct(encounter_id, .keep_all = TRUE) |>
-    dplyr::mutate(fleet_group = droplevels(fleet_group))
-  xy <- gg_proj(d$lon, d$lat, crs); d$x <- xy[, 1]; d$y <- xy[, 2]
-  us <- dplyr::filter(d, grepl("^US", fleet_group))
-  n <- dplyr::count(d, fleet_group)
-  labs <- stats::setNames(sprintf("%s (%s)", n$fleet_group, scales::comma(n$n)), n$fleet_group)
-  e <- gg_ext(c(128, -127), c(-38, 42), crs)
-  p <- ggplot2::ggplot() + gg_ocean(L) +
-    ggplot2::geom_point(data = dplyr::filter(d, !grepl("^US", fleet_group)), ggplot2::aes(x, y, colour = fleet_group), size = 1, alpha = 0.5, stroke = 0) +
-    ggplot2::geom_point(data = us, ggplot2::aes(x, y, colour = fleet_group), size = 2.2, alpha = 0.9, stroke = 0) +
-    ggplot2::scale_colour_manual(values = enc_fleet_col, labels = labs, name = "Carrier met",
-                                 guide = ggplot2::guide_legend(order = 1, override.aes = list(size = 3, alpha = 1))) +
-    ggnewscale::new_scale_colour() +
-    gg_lines(L, e, sectors = FALSE, nrow = 1, mon_names = FALSE) +
-    ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
-    ggplot2::labs(title = "Where carriers met the longliners and purse seiners at sea",
-                  subtitle = sprintf("Published encounters with a carrier inside the WCPFC Convention Area, January 2015 - September 2026 (%s), by the fleet of the fishing vessel.\nNone took place inside a monument or a US EEZ. US longliners never met a carrier",
-                                     scales::comma(nrow(d))),
-                  x = NULL, y = NULL) + gg_theme(12) + ggplot2::theme(legend.box = "vertical")
-  asp <- diff(e$y) / diff(e$x)
-  gg_save(p, path, 15, min(12, 13.5 * asp + 2.2))
-}
 
 # Fleet groups met by a carrier, as labels and colours
 enc_met_levels <- c(`Non-US longline` = "Met non-US longliners", `Non-US purse seine` = "Met non-US purse seiners",
@@ -321,54 +214,10 @@ enc_met_levels <- c(`Non-US longline` = "Met non-US longliners", `Non-US purse s
 enc_met_col <- c(`Met non-US longliners` = "#00897b", `Met non-US purse seiners` = "#e0a800",
                  `Met US longliners` = "#2a6fc4", `Met US purse seiners` = "#0d366b",
                  `Met several fleets` = "#8e5aa8", `No encounter with the fleets` = "#c5cacf")
-# Carrier trips of interest per year (of arrival), by the region of the port where the trip ended, one panel per
-# fleet group met. Pago Pago in red, with the number of trips labelled
-enc_trip_region_col <- c(`Pago Pago` = "#c0392b", `Pacific Island ports` = "#2a6fc4", `Asian ports` = "#e07b39",
-                         `Ports in the Americas` = "#8e5aa8", `Other ports` = "#c5cacf")
-fig_q2_carrier_trips_ports <- function(ct, path) {
-  d <- carrier_trips_by_fleet(ct) |>
-    dplyr::mutate(region = factor(as.character(port_region), levels = rev(names(enc_trip_region_col))),
-                  year = factor(year, levels = q2_year_levels(ct$year)))
-  tot <- dplyr::count(d, met, name = "trips")
-  lev <- sprintf("%s (%s trips)", tot$met, scales::comma(tot$trips))
-  d <- dplyr::left_join(d, tot, by = "met") |> dplyr::mutate(panel = factor(sprintf("%s (%s trips)", met, scales::comma(trips)), levels = lev))
-  n <- dplyr::count(d, panel, year, region)
-  lab <- d |> dplyr::group_by(panel, year) |>
-    dplyr::summarise(total = dplyr::n(), pp = sum(region == "Pago Pago"), .groups = "drop") |>
-    dplyr::filter(pp > 0) |> dplyr::mutate(lab = sprintf("Pago Pago: %d", pp))
-  p <- ggplot2::ggplot(n, ggplot2::aes(year, n, fill = region)) + ggplot2::geom_col(width = 0.75) +
-    ggplot2::geom_text(data = lab, ggplot2::aes(year, total, label = lab), inherit.aes = FALSE, vjust = -0.5, size = 3.3,
-                       fontface = "bold", colour = "#c0392b") +
-    ggplot2::facet_wrap(~panel, ncol = 1, scales = "free_y") +
-    ggplot2::scale_fill_manual(values = enc_trip_region_col, breaks = names(enc_trip_region_col), name = "Trip ended at", drop = TRUE) +
-    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.18)), breaks = scales::breaks_pretty()) + gg_year_axis() +
-    ggplot2::labs(title = "Carrier trips that met the longliners and purse seiners at sea, and where they ended",
-                  subtitle = "Carrier trips with at least one published encounter with the fleet inside the WCPFC Convention Area, per year of arrival, by the port\nwhere the trip ended. No carrier met a US longliner",
-                  x = NULL, y = "Carrier trips") + gg_theme(12) + gg_bars_theme()
-  gg_save(p, path, 12, 9)
-}
 
-# Carrier trips of interest that ended at the port, per year (of arrival), by the fleet met: gear and US / non-US. All
-# four fleet groups stay in the legend, so a fleet with no trip shows as absent
-fig_q2_carrier_pp_trips <- function(ct, path) {
-  d <- carrier_trips_by_fleet(ct) |> dplyr::filter(is_pp) |>
-    dplyr::mutate(year = factor(year, levels = q2_year_levels(ct$year))) |>
-    dplyr::count(year, met)
-  d <- tidyr::complete(d, year, met = factor(enc_met_levels, levels = enc_met_levels), fill = list(n = 0L))
-  p <- ggplot2::ggplot(d, ggplot2::aes(year, n, fill = met)) + ggplot2::geom_col(width = 0.75) +
-    ggplot2::scale_fill_manual(values = enc_met_col[enc_met_levels], breaks = unname(enc_met_levels), name = NULL, drop = FALSE) +
-    ggplot2::scale_x_discrete(drop = FALSE, labels = gg_year_labels) +
-    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.1)), breaks = function(l) seq(0, ceiling(l[2]), 1)) +
-    ggplot2::labs(title = "Carrier trips that met the fleet at sea and then arrived at Pago Pago",
-                  subtitle = sprintf("Carrier trips with at least one published encounter with a longliner or purse seiner inside the WCPFC Convention Area that ended\nat Pago Pago Harbor, per year, by the fleet met (%d of %s carrier trips that met the fleet). None met a US vessel",
-                                     sum(ct$is_pp), scales::comma(nrow(ct))),
-                  x = NULL, y = "Carrier trips") + gg_theme(12) + gg_bars_theme() +
-    ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1))
-  gg_save(p, path, 12, 5)
-}
 
 # Map of the encounters on the carrier trips that ended at Pago Pago, coloured by the fleet of the fishing vessel met
-# (gear, US / non-US, the colours of fig_q2_carrier_pp_trips), one label per carrier (registry name at the arrival,
+# (gear, US / non-US), one label per carrier (registry name at the arrival,
 # flag, month of arrival). Nothing else is drawn
 fig_q2_carrier_pp_map <- function(enc, ident, areas_all, wcpfc, high_seas, land, path, effort = NULL, cell = 0.5) {
   crs <- gg_crs(lat_ts = 0, lon_0 = 180)
@@ -428,39 +277,7 @@ fig_q2_carrier_pp_map <- function(enc, ident, areas_all, wcpfc, high_seas, land,
   gg_save(p, path, 14, min(12, 13 * asp + 2.6))
 }
 
-# Table: published encounters (distinct) by fleet group x location, Jan 2015 - Sep 2026, for the other vessel groups in
-# `groups` (default: carriers only)
-tab_q2_encounters_location <- function(enc, path, groups = "Carrier") {
-  d <- enc |> dplyr::filter(is_published, partner_group %in% groups) |>
-    dplyr::distinct(encounter_id, fleet_group, partner_group, location, near_monument)
-  t <- d |> dplyr::count(fleet_group, partner_group, location) |>
-    tidyr::pivot_wider(names_from = location, values_from = n, values_fill = 0)
-  for (l in enc_loc_levels) if (!l %in% names(t)) t[[l]] <- 0L
-  near <- d |> dplyr::group_by(fleet_group, partner_group) |> dplyr::summarise(`Within 50 km of a monument (outside)` = sum(near_monument), .groups = "drop")
-  t <- t |> dplyr::select(fleet_group, partner_group, dplyr::all_of(enc_loc_levels)) |>
-    dplyr::mutate(Total = rowSums(dplyr::across(dplyr::all_of(enc_loc_levels)))) |>
-    dplyr::left_join(near, by = c("fleet_group", "partner_group")) |>
-    dplyr::arrange(fleet_group, partner_group) |>
-    dplyr::rename(Fleet = fleet_group, `Other vessel` = partner_group)
-  if (length(groups) == 1) t$`Other vessel` <- NULL
-  dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
-  readr::write_csv(t, path)
-  path
-}
 
-# Table: raw vs published encounters by other vessel group (distinct encounters), with median duration and speed
-tab_q2_raw_published <- function(enc, path) {
-  t <- enc |> dplyr::distinct(encounter_id, partner_group, .keep_all = TRUE) |>
-    dplyr::group_by(`Other vessel` = partner_group) |>
-    dplyr::summarise(`Raw encounters` = dplyr::n(), Published = sum(is_published),
-                     `Published (%)` = round(100 * mean(is_published), 0),
-                     `Median duration, raw only (h)` = round(stats::median(duration_hours[!is_published]), 1),
-                     `Median speed, raw only (knots)` = round(stats::median(median_speed_knots[!is_published]), 1),
-                     `Median duration, published (h)` = round(stats::median(duration_hours[is_published]), 1),
-                     .groups = "drop")
-  readr::write_csv(t, path)
-  path
-}
 
 # Table: carrier trips of interest that ended at the port, one row per trip, with the registry name at the arrival
 tab_q2_carrier_pp_trips <- function(ct, ident, path) {
@@ -480,21 +297,6 @@ tab_q2_carrier_pp_trips <- function(ct, ident, path) {
   path
 }
 
-# Table: ports where the carrier trips of interest ended, trips per fleet group met and carriers (ports with at least
-# `min_trips` trips, Pago Pago always kept)
-tab_q2_carrier_trip_ports <- function(ct, path, min_trips = 5) {
-  d <- carrier_trips_by_fleet(ct)
-  t <- d |> dplyr::count(port, port_region, met) |>
-    tidyr::pivot_wider(names_from = met, values_from = n, values_fill = 0) |>
-    dplyr::left_join(ct |> dplyr::group_by(port) |> dplyr::summarise(`Carrier trips` = dplyr::n(), Carriers = dplyr::n_distinct(ssvid)), by = "port") |>
-    dplyr::filter(`Carrier trips` >= min_trips | is_pp_port(port)) |>
-    dplyr::arrange(dplyr::desc(`Carrier trips`)) |>
-    dplyr::rename(Port = port, Region = port_region) |>
-    dplyr::relocate(`Carrier trips`, Carriers, .after = Region)
-  readr::write_csv(t, path)
-  path
-}
-is_pp_port <- function(port, port_label = "PAGO PAGO HARBOR") startsWith(port, port_label)
 
 # Longline and purse seine fishing trips arriving at the port (types fishing and chained, q2_arrivals), per year, gear and fleet, split by
 # whether the vessel met a carrier at sea (published encounter) on the trip that holds its pre-arrival fishing

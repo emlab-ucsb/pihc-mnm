@@ -64,25 +64,6 @@ q3_prearrival <- function(a, classes) {
     dplyr::inner_join(dplyr::rename(classes, effort_trip_id = trip_id), by = "effort_trip_id", relationship = "many-to-many")
 }
 
-# Figure: where they fished before arriving, share of fishing hours by area group, for each port (top ports)
-fig_q3_prearrival_ports <- function(pre, effort, a, path, top = 10) {
-  lev <- q3_port_levels(a, top)
-  d <- q2_pre_groups(pre, effort) |> dplyr::mutate(pg = q3_port_group(port, lev),
-                            area_group = factor(area_group, levels = names(q2_group_mon_col))) |>
-    dplyr::group_by(pg, area_group) |> dplyr::summarise(h = sum(fishing_hours), .groups = "drop")
-  tt <- d |> dplyr::group_by(pg) |> dplyr::summarise(h = sum(h), .groups = "drop")
-  labs <- rev(sprintf("%s\n%s h", tt$pg, scales::comma(tt$h, 1)))
-  d <- dplyr::left_join(d, dplyr::rename(tt, tot = h), by = "pg") |>
-    dplyr::mutate(pg_lab = factor(sprintf("%s\n%s h", pg, scales::comma(tot, 1)), levels = labs))
-  p <- ggplot2::ggplot(d, ggplot2::aes(h / tot, pg_lab, fill = area_group)) + ggplot2::geom_col(width = 0.7) +
-    ggplot2::scale_x_continuous(labels = scales::percent, expand = ggplot2::expansion(mult = c(0, 0.02))) +
-    ggplot2::scale_fill_manual(values = q2_group_mon_col, name = NULL, drop = TRUE) +
-    ggplot2::labs(title = "Where the US purse seiners fished before arriving at each port",
-                  subtitle = "Share of the fishing hours inside the WCPFC Convention Area on the trips ending at each port, January 2015 - September 2026, and total hours.\nFishing inside a monument or within 50 km of it is shown on its own, out of the area it lies in",
-                  x = "Share of fishing hours", y = NULL) +
-    gg_theme(12) + ggplot2::theme(panel.grid.major.y = ggplot2::element_blank()) + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1))
-  gg_save(p, path, 13, 6.5)
-}
 
 # Table: ports of the US purse seiners: arrivals after fishing, vessels, years, pre-arrival fishing hours and their
 # share in US EEZs / other EEZs / high seas (ports with at least min_arrivals, Pago Pago always kept)
