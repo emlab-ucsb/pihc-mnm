@@ -42,8 +42,14 @@ bq_project <- "emlab-gcp"
 billing_project <- "emlab-gcp"
 bq_dataset <- "pihc_mnm"
 
-data_out_dir <- "data/bq_gfw_public_comment" # downloaded CSVs (gitignored until final)
-pc_dir <- "figures/public_comment" # figures of the public comment document (gitignored until final)
+# Data version (PIHC_DATA_VERSION), as in _targets_02_report.R: unset = current files and folders; "base" = current
+# downloads, outputs in figures/v2base/ and data/v2base/; "v2" = the v2 pipeline's files, outputs in figures/v2/ and data/v2/
+data_version <- Sys.getenv("PIHC_DATA_VERSION")
+out_root <- switch(data_version, v2 = "figures/v2", base = "figures/v2base", "figures")
+data_out_dir <- if (data_version == "v2") "data/v2/compat_pc" else "data/bq_gfw_public_comment" # downloaded CSVs (gitignored until final)
+analysis_dir <- if (data_version == "v2") "data/v2/compat" else "data/bq_gfw_analysis" # pipeline 02 downloads read here
+supp_out_dir <- switch(data_version, v2 = "data/v2/out_pc", base = "data/v2base/out_pc", data_out_dir) # supplementary lists
+pc_dir <- file.path(out_root, "public_comment") # figures of the public comment document (gitignored until final)
 
 list(
   # Parameters ----
@@ -88,12 +94,12 @@ list(
   # Trips used, comparison groups and well-measured trips: prepare_hi_ll_trips() (r/functions_public_comment.R)
   tar_target(name = hi_ll_trips, prepare_hi_ll_trips(hi_ll_trips_raw, reopening_dates)),
   # Trips with fishing inside the monuments (pipeline 02 download)
-  tar_target(name = monument_fishing_us_csv, "data/bq_gfw_analysis/monument_fishing_us.csv", format = "file"),
+  tar_target(name = monument_fishing_us_csv, file.path(analysis_dir, "monument_fishing_us.csv"), format = "file"),
 
   # Supplementary vessel and trip lists (reopening; fishing inside the monuments while closed) ----
   # Trips of the monument fishing table, their fishing inside vs outside the area, conservative hours (below the
   # transit speed of the gear, as in the closed-area speed figures) and AIS coverage (trips table)
-  tar_target(name = vessel_identity_csv, "data/bq_gfw_analysis/vessel_identity.csv", format = "file"),
+  tar_target(name = vessel_identity_csv, file.path(analysis_dir, "vessel_identity.csv"), format = "file"),
   tar_target(name = vessel_identity, read_vessel_identity_csv(vessel_identity_csv)),
   tar_target(name = monument_fishing_raw, read_monument_fishing_csv(monument_fishing_us_csv)),
   tar_target(name = monument_trips, monument_trips_sql(monument_fishing_raw)),
@@ -124,7 +130,7 @@ list(
                                               read_monument_fishing_trips_csv(monument_fishing_trips_csv),
                                               vessel_identity)),
   tar_target(name = supplementary_trip_lists,
-             write_supplementary_trip_lists(monument_fishing_trip_list, file.path(data_out_dir, "supplementary")),
+             write_supplementary_trip_lists(monument_fishing_trip_list, file.path(supp_out_dir, "supplementary")),
              format = "file"),
 
   # Map layers and the fleet trend maps ----
@@ -135,7 +141,7 @@ list(
   tar_target(name = map_layers, pc_map_layers(land, eez_file, zones_file, wcpfc_file)),
   # Change maps (longline, purse seine) from the pipeline 02 yearly 1 degree grid (all flags, whole WCPFC): same cells
   # as the fleet effort figure of the report
-  tar_target(name = grid_1deg_year_csv, "data/bq_gfw_analysis/effort_grid_1deg_year_fleets.csv.gz", format = "file"),
+  tar_target(name = grid_1deg_year_csv, file.path(analysis_dir, "effort_grid_1deg_year_fleets.csv.gz"), format = "file"),
   # Public comment document figures made here (figures/public_comment/, numbered as in the document; the others come
   # from pipeline 02): no titles, drawn at the printed size (pc_fig(width), width in inches)
   tar_target(name = pc_fig04_trips, pc_fig(fig_pc_johnston_trips_boxplots(hi_ll_trips, reopening_dates,

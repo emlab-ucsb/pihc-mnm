@@ -297,7 +297,7 @@ v2_join_trip_positions <- function(pos, trips, window_trips = trips) {
                     dplyr::join_by(ssvid, timestamp > departure_time, timestamp <= arrival_time))
 }
 
-v2_carrier_files <- function(positions_csv, encounters_csv, trips_csv, wcpfc_gpkg, dir, port_label = "PAGO PAGO HARBOR",
+v2_build_carrier_files <- function(positions_csv, encounters_csv, trips_csv, wcpfc_gpkg, dir, port_label = "PAGO PAGO HARBOR",
                              pp_days = 30) {
   e <- new.env()
   for (f in c("r/functions.R", "r/functions_figures_gg.R", "r/functions_q2.R", "r/functions_q2_encounters.R",
@@ -348,4 +348,54 @@ v2_compare_rowsets <- function(new_path, old_path, num = character()) {
   a <- rd(new_path)
   b <- rd(old_path)
   data.frame(file = basename(new_path), rows_new = nrow(a), rows_old = nrow(b), identical_rows = identical(a, b))
+}
+
+# ---- Pipelines 02 / 03 on the current vs the v2 data: every target compared --------------------------------------------
+# For each target built in both stores: R objects with identical() (or all.equal() within `tol` for numbers); file
+# targets (figures, tables) by the MD5 checksum of each file. Returns one row per target with its status.
+v2_compare_stores <- function(store_a, store_b, tol = 1e-9, skip = c("report")) {
+  ma <- targets::tar_meta(store = store_a, fields = c("name", "type", "format", "error"))
+  mb <- targets::tar_meta(store = store_b, fields = c("name", "type", "format", "error"))
+  ok <- function(m) m$name[m$type %in% c("stem", "branch") & is.na(m$error)]
+  names <- setdiff(intersect(ok(ma), ok(mb)), skip)
+  fmt <- stats::setNames(ma$format, ma$name)
+  res <- lapply(names, function(n) {
+    a <- targets::tar_read_raw(n, store = store_a)
+    b <- targets::tar_read_raw(n, store = store_b)
+    if (identical(fmt[[n]], "file")) {
+      if (length(a) != length(b)) return(data.frame(name = n, kind = "file", status = "differ", detail = "number of files"))
+      ma5 <- unname(tools::md5sum(a)); mb5 <- unname(tools::md5sum(b))
+      same <- ma5 == mb5
+      data.frame(name = n, kind = "file", status = if (all(same)) "identical" else "differ",
+                 detail = if (all(same)) "" else paste(basename(a[!same]), collapse = ", "))
+    } else if (identical(a, b)) {
+      data.frame(name = n, kind = "object", status = "identical", detail = "")
+    } else {
+      eq <- tryCatch(all.equal(a, b, tolerance = tol, check.attributes = FALSE), error = function(e) conditionMessage(e))
+      data.frame(name = n, kind = "object", status = if (isTRUE(eq)) "equal_within_tol" else "differ",
+                 detail = if (isTRUE(eq)) "" else substr(paste(eq, collapse = "; "), 1, 200))
+    }
+  })
+  out <- do.call(rbind, res)
+  attr(out, "only_a") <- setdiff(ok(ma), c(names, skip))
+  attr(out, "only_b") <- setdiff(ok(mb), c(names, skip))
+  out
+}
+
+# Order-insensitive comparison of two target values: data frames (and the data frames inside lists) are sorted by all
+# their columns first (row order is not part of the result when the source query has no unique ORDER BY), then
+# compared with all.equal() within `tol`. Returns TRUE or the all.equal() message.
+v2_same_unordered <- function(a, b, tol = 1e-9) {
+  norm <- function(x) {
+    if (inherits(x, "sf")) x <- sf::st_drop_geometry(x)
+    if (is.data.frame(x)) {
+      x <- as.data.frame(x)
+      keys <- lapply(x, function(v) if (is.list(v)) rep(NA, length(v)) else if (is.numeric(v)) signif(v, 9) else as.character(v))
+      x <- x[do.call(order, c(keys, list(na.last = TRUE))), , drop = FALSE]
+      rownames(x) <- NULL
+      x
+    } else if (is.list(x)) lapply(x, norm) else x
+  }
+  eq <- all.equal(norm(a), norm(b), tolerance = tol, check.attributes = FALSE)
+  if (isTRUE(eq)) TRUE else paste(eq, collapse = "; ")
 }

@@ -514,7 +514,7 @@ list(
     format = "file"
   ),
   tar_target(name = v2_carrier_files,
-             v2_carrier_files(v2_carrier_fishing_csv, v2_encounters_csv, v2_encounter_trips_csv, wcpfc_file,
+             v2_build_carrier_files(v2_carrier_fishing_csv, v2_encounters_csv, v2_encounter_trips_csv, wcpfc_file,
                               file.path(out_dir, "check"), port_label),
              format = "file"),
   tar_target(
@@ -559,5 +559,28 @@ list(
                            num = c("length_m", "tonnage_gt"))
       }))
     }
+  ),
+  # Compatibility folders for the check of pipelines 02 / 03: every file they read, under its current name, from the v2
+  # downloads (data/v2/compat/ for pipeline 02, data/v2/compat_pc/ for pipeline 03; PIHC_DATA_VERSION=v2) ----
+  tar_target(
+    name = v2_compat_files,
+    {
+      direct <- c(v2_effort_by_area_us_csv, v2_effort_grid_us_csv, v2_effort_grid_1deg_year_csv, v2_monument_fishing_csv,
+                  v2_closed_area_pings_csv, v2_transits_by_area_csv, v2_transits_by_zone_csv, v2_transit_grid_csv,
+                  v2_vessel_grid_csv, v2_nz_ll_vessels_csv, v2_band_daily_csv, v2_trip_grid_pp_csv, v2_encounters_csv,
+                  v2_encounter_trips_csv)
+      check <- file.path(out_dir, "check")
+      ident <- vapply(c("vessel_identity.csv", "carrier_identity.csv"),
+                      function(f) v2_identity_subset(v2_vessel_identity_csv, file.path(old_dir, f), check), "")
+      rebuilt <- c(v2_trip_files[!basename(v2_trip_files) %in% "hi_ll_trips.csv"], v2_carrier_files, ident)
+      to02 <- file.path(out_dir, "compat")
+      to03 <- file.path(out_dir, "compat_pc")
+      dir.create(to02, showWarnings = FALSE); dir.create(to03, showWarnings = FALSE)
+      file.copy(c(direct, rebuilt), to02, overwrite = TRUE)
+      file.copy(c(v2_trip_files[basename(v2_trip_files) %in% "hi_ll_trips.csv"], v2_monument_fishing_trips_csv), to03,
+                overwrite = TRUE)
+      c(file.path(to02, basename(c(direct, rebuilt))), file.path(to03, c("hi_ll_trips.csv", "monument_fishing_trips.csv")))
+    },
+    format = "file"
   )
 )

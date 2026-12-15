@@ -48,10 +48,17 @@ bq_project <- "emlab-gcp"
 billing_project <- "emlab-gcp"
 bq_dataset <- "pihc_mnm"
 
-data_out_dir <- "data/bq_gfw_analysis" # downloaded CSVs, versioned in the repo
-images_dir <- "figures/preliminary_analysis/bq" # report figures: BigQuery versions of the preliminary analysis (gitignored)
-report_fig_dir <- "figures/report" # final report figures, by question (gitignored until final)
-pc_dir <- "figures/public_comment" # public comment figures for the document: no titles, sized for the page (gitignored)
+# Data version (PIHC_DATA_VERSION, for the v2 SQL pipeline check, notes/2026-12-15-sql-pipeline-plan.md):
+#   unset: the current downloads and output folders;
+#   "base": the current downloads, outputs in figures/v2base/ (a fresh run to compare with);
+#   "v2": the files of the v2 pipeline (data/v2/compat/), outputs in figures/v2/.
+# Run "base" and "v2" with their own store (e.g. data/_targets/02_report_base, 02_report_v2) and without the report target.
+data_version <- Sys.getenv("PIHC_DATA_VERSION")
+out_root <- switch(data_version, v2 = "figures/v2", base = "figures/v2base", "figures")
+data_out_dir <- if (data_version == "v2") "data/v2/compat" else "data/bq_gfw_analysis" # downloaded CSVs
+images_dir <- file.path(out_root, "preliminary_analysis/bq") # report figures: BigQuery versions of the preliminary analysis (gitignored)
+report_fig_dir <- file.path(out_root, "report") # final report figures, by question (gitignored until final)
+pc_dir <- file.path(out_root, "public_comment") # public comment figures for the document: no titles, sized for the page (gitignored)
 
 list(
   # Parameters ----

@@ -45,3 +45,7 @@ figures/report/
 
 # v2 SQL pipeline downloads (_targets_01_data_pull_v2.R), not tracked until definitive
 data/v2/
+# v2 check runs of pipelines 02 / 03 (PIHC_DATA_VERSION=base / v2), not tracked
+data/v2base/
+figures/v2/
+figures/v2base/

@@ -243,4 +243,26 @@ before/after table of dry-run estimates per query goes into this note during the
   - `vessel_identity.csv`: the vessel list is built in SQL (monument, transit and carrier vessels).
   - GFW updated `identity_core` (a view) since the current downloads, so v2 reads the frozen downloads (`v2_identity_frozen`) for the validation.
   - Both current files are identical as row sets: 315 and 273 rows.
-- **Next:** rewire pipelines 02 and 03 to read `data/v2/` (switch `PIHC_DATA_VERSION=v2`, separate store and figure folder), run both, and compare every target and figure with the current run.
+- **Step 7, pipelines 02 and 03 on the current vs the v2 data** (2026-12-16).
+  - Setup:
+    - `PIHC_DATA_VERSION=base|v2` switch in both pipelines;
+    - `data/v2/compat/` and `compat_pc/` hold every file they read under its current name (`v2_compat_files`);
+    - fresh runs in stores `02_report_base`, `02_report_v2`, `03_public_comment_base`, `03_public_comment_v2`;
+    - `v2_compare_stores()` and `v2_same_unordered()`.
+  - **Pipeline 02** (175 targets). Every figure and table file is byte-identical. `facts_bq`, `unit_tables`, `zone_summary` and `coverage_table` are equal within 1e-9.
+  - The only differences:
+    - the input CSVs (row order and number formatting);
+    - objects that are the same apart from row order: 12;
+    - `enc_trips` (the reduced file, by design) and `enc` (internal row index only);
+    - `closed_fishing_pings` (`seg_id` dropped);
+    - tied GFW identities (names in `transits` and `monument_fishing`);
+    - `hours_wcpfc`, `hours_pm`, `hours_units`, `vessels`, `q1_data`: extra or missing rows with about 1e-13 h. These are floating residues of REGION-OTHER = total - US - high seas that pass `fishing_hours > 0` depending on the summation order. A **pre-existing issue**: such rows can add vessels to the other-EEZ counts in any run.
+  - **Pipeline 03** (30 targets):
+    - the hi_ll trips are the same apart from row order;
+    - `fig04_reopening_trips.png` differs only in the random horizontal jitter of the points (same data; the jitter depends on row order);
+    - the monument trip list / supplementary list: 2 callsigns from tied identities, and one value at a rounding edge (85.835 h shown as 85.84 vs 85.83).
+- **Conclusion:** v2 reproduces every report and public comment output. The remaining differences come from non-determinism already in the current pipeline (row order, identity ties, float residues, jitter) or from the frozen inputs.
+- **Possible hardening** (not done):
+  - `fishing_hours > 1e-6` instead of `> 0` for REGION-OTHER;
+  - a fixed seed for the jitter;
+  - tie-breaks in every identity pick.
