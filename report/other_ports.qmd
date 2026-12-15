@@ -5,7 +5,7 @@
 #| include: false
 source(here::here("report", "_common.R"))
 targets::tar_load(c("q3_fig_ports_year", "q3_fig_prearrival_ports", "q3_tab_ports",
-                    "q3_fig_enc_map", "q3_tab_enc", "q3_fig_hours_route"),
+                    "q3_fig_enc_map", "q3_fig_hours_route"),
                   store = report_store)
 # ports grouped as "Other ports" in figures 3.1 and 3.2: all but the 10 with most arrivals (as in q3_port_levels())
 q3_other_ports <- readr::read_csv(here::here(q3_tab_ports), show_col_types = FALSE)$Port[-(1:10)]
@@ -46,14 +46,11 @@ around Jarvis.
 
 ## Transshipment {#sec-other-ports-encounters}
 
-US purse seiners rarely met carriers at sea (@fig-q3-enc-map,
-@tbl-q3-enc). From January 2015 to September 2026, 12 US purse seiners met 10 carriers 66 times, on 23 carrier trips,
-all inside other countries' EEZs. Most of these encounters
-(51) took place in 2020-2021 just outside the ports of Pohnpei and Funafuti, and the carriers then went mostly to Thailand's ports of Bangkok and Songkhla. Even if
-all the fishing before each encounter had gone onto the carrier, about 4,980 of the 225,657 fishing hours (2%) would
-have arrived with a carrier instead of with the purse seiner, mostly in 2020: 2,760 hours at Bangkok and Songkhla and
-the rest at Majuro, Pohnpei and Funafuti, and none at Pago Pago (@fig-q3-hours-route). As in
-@sec-pago-pago-carriers, an encounter does not confirm a transshipment, so this is an upper bound.
+Little of the US purse seiners' catch is likely to have been diverted by carriers. Over almost 12 years, 12 US
+purse seiners met carriers 66 times, all inside other countries' EEZs and most of them (51) in 2020-2021 just
+outside the ports of Pohnpei and Funafuti, after which the carriers went mostly to Thailand (@fig-q3-enc-map,
+@tbl-app-q3-enc). Assuming the worst case, that everything a purse seiner fished before meeting a carrier was handed
+over, at most 2% of the fleet's fishing hours would have left on a carrier, with a peak of 13% in 2020.
 
 ```{r}
 #| label: fig-q3-enc-map
@@ -62,35 +59,7 @@ fig(q3_fig_enc_map)
 ```
 
 ```{r}
-#| label: tbl-q3-enc
-#| tbl-cap: "Encounters at sea between carriers and US purse seiners per year, January 2015 - September 2026 (none in 2015, 2016, 2022 and 2024-2026). Where: within 100 km of Pohnpei or Funafuti ports, or on the fishing grounds. Carrier trips: the carrier's trip from one port to the next, and the port where it ended."
-tb <- readr::read_csv(here::here(q3_tab_enc), show_col_types = FALSE, col_types = readr::cols(.default = "c"))
-knitr::kable(tb, row.names = FALSE)
-```
-
-```{r}
 #| label: fig-q3-hours-route
-#| fig-cap: "Fishing hours of the US purse seiners inside the WCPFC Convention Area per year, by the port where they could have arrived. Top: all fishing at the trip's arrival port, as if there were no encounters. Middle: with the purse seiners (the trip's arrival port). Bottom: with a carrier met at sea, on the trips with an encounter: the fishing before an encounter is counted at that carrier's next port, in the year of the carrier's arrival (fishing between two encounters goes to the carrier of the later one), and only the fishing after the last encounter stays with the purse seiner (middle panel). The bottom panel is an upper bound. Separate y axes."
+#| fig-cap: "Fishing hours of the US purse seiners inside the WCPFC Convention Area per year: the hours that arrived with the purse seiner (grey) and those that could have left on a carrier met at sea (red). On the trips with an encounter, the fishing before an encounter is counted with the carrier, in the year of the carrier's arrival (fishing between two encounters goes to the carrier of the later one), and only the fishing after the last encounter stays with the purse seiner. The red part is an upper bound, since an encounter does not confirm a transshipment. Legend: share of all hours."
 fig(q3_fig_hours_route)
 ```
-
-::: {.callout-note title="To discuss: question 3"}
-- **Fleet:** US-flagged tuna purse seiners only, as in the SOW. The same figures can be made for the US longliners
-  (their arrivals are mostly at Honolulu and Pago Pago, so we left them out).
-- **Port names:** ports are GFW anchorage labels. "London (KIR)" is the port of Kiritimati (Christmas Island).
-- **Encounters:** only those of the US purse seiners are in this section. The carrier encounters of all the fleets
-  are in @sec-app-carriers for context.
-- **References:** the WCPFC rule that purse seiners transship in port, and the COVID-19 measures that moved
-  transshipment out of port in 2020-2021, need a reference before the text says why the 2020-2021 encounters took
-  place off Pohnpei and Funafuti.
-- **Fishing hours via carriers (@fig-q3-hours-route):** they include the hours scored as fishing in the cells of the
-  encounters off Pohnpei and Funafuti (about 920 hours, mostly time spent waiting or alongside the carrier), which the
-  map leaves out. Drop them here too?
-- **Port distance:** "off Pohnpei / Funafuti" means within 100 km of the port. The encounters were 20 to 80 km out.
-- **Fishing at the encounter spots:** 923 hours scored as fishing in the cells of the encounters off Pohnpei and
-  Funafuti are left out of the map as likely waiting or transshipment time. The Pago Pago carrier map
-  (@fig-q2-carrier-pp-map) has the same pattern (2021 encounters repeated off Kosrae and Funafuti) and still includes
-  those hours. Apply the same rule there?
-- **Carrier trip table:** the full list of ports where the carrier trips of all fleets ended
-  (`q2.17_carrier_trip_ports.csv`) is not shown. Add it to the appendix or the supplementary files?
-:::

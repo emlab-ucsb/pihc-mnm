@@ -208,7 +208,9 @@ fig_q3_us_ps_enc_map <- function(x, areas_all, wcpfc, high_seas, land, path, por
 }
 
 # Table: the US purse seiners' carrier encounters by year
-tab_q3_us_ps_enc <- function(x, path) {
+# Encounters per year (and total) with the fishing hours that could have left on the carriers (q3_hours_route,
+# year of the carrier's arrival)
+tab_q3_us_ps_enc <- function(x, hr, path) {
   cnt <- function(v) { t <- sort(table(v), decreasing = TRUE); paste(sprintf("%s %d", names(t), as.integer(t)), collapse = ", ") }
   f <- function(d) d |> dplyr::summarise(
     Encounters = dplyr::n(),
@@ -216,11 +218,15 @@ tab_q3_us_ps_enc <- function(x, path) {
     Carriers = dplyr::n_distinct(partner_ssvid),
     `Carrier flags (encounters)` = cnt(partner_flag),
     `Where (encounters)` = cnt(setting),
-    `Median duration (h)` = round(stats::median(duration_hours), 1),
     `Carrier trips` = dplyr::n_distinct(partner_trip_id),
     `Carriers' next port (trips)` = cnt(dplyr::distinct(dplyr::pick(partner_trip_id, carrier_next))$carrier_next))
   t <- dplyr::bind_rows(x |> dplyr::group_by(Year = as.character(year)) |> f(),
                         x |> f() |> dplyr::mutate(Year = "Total"))
+  h <- hr |> dplyr::filter(route == dplyr::last(levels(route))) |>
+    dplyr::group_by(Year = as.character(year)) |> dplyr::summarise(h = sum(hours), .groups = "drop")
+  h <- dplyr::bind_rows(h, dplyr::tibble(Year = "Total", h = sum(h$h)))
+  t <- t |> dplyr::left_join(h, by = "Year") |>
+    dplyr::mutate(`Fishing hours before the encounters` = scales::comma(dplyr::coalesce(h, 0), 1)) |> dplyr::select(-h)
   dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
   readr::write_csv(t, path)
   path
@@ -284,25 +290,30 @@ q3_hours_by_route <- function(pre, split) {
 }
 
 # Figure: fishing hours per year by the port where they could have arrived, with the purse seiners or with a carrier
-fig_q3_hours_route <- function(hr, a, path, top = 7) {
-  car <- hr |> dplyr::filter(route == dplyr::last(levels(route))) |> dplyr::count(port, wt = hours, sort = TRUE) |> dplyr::pull(port)
-  lev <- q3_port_levels(a, top)
-  lev <- c(setdiff(lev, "Other ports"), setdiff(car, lev), "Other ports")
-  d <- hr |> dplyr::filter(year >= 2015, year <= 2026) |>
-    dplyr::mutate(pg = q3_port_group(port, lev), year = factor(year, levels = q2_year_levels(a$year))) |>
-    dplyr::group_by(route, year, pg) |> dplyr::summarise(hours = sum(hours), .groups = "drop")
-  tot <- d |> dplyr::group_by(route, year) |> dplyr::summarise(hours = sum(hours), .groups = "drop")
-  sh <- d |> dplyr::group_by(route) |> dplyr::summarise(h = sum(hours), .groups = "drop")
-  levels(d$route) <- levels(tot$route) <- sprintf("%s (%s h)", levels(d$route), scales::comma(sh$h[match(levels(d$route), sh$route)], 1))
-  col <- q3_port_col(lev)
-  p <- ggplot2::ggplot(d, ggplot2::aes(year, hours, fill = pg)) + ggplot2::geom_col(width = 0.75) +
-    ggplot2::geom_text(data = tot, ggplot2::aes(year, hours, label = scales::comma(hours, 1)), inherit.aes = FALSE,
-                       vjust = -0.5, size = 3, colour = gg_col$ink2) +
-    ggplot2::facet_wrap(~route, ncol = 1, scales = "free_y") +
-    ggplot2::scale_fill_manual(values = col, name = NULL, drop = FALSE) +
-    ggplot2::scale_y_continuous(labels = scales::comma, expand = ggplot2::expansion(mult = c(0, 0.15))) + gg_year_axis() +
-    ggplot2::labs(title = "Where the US purse seiners' fishing could have arrived",
-                  subtitle = "Fishing hours inside the WCPFC Convention Area on the trips before an arrival, per year, by port. Top: all fishing at the purse seiner's port, encounters not considered.\nOn trips with an encounter with a carrier, the fishing before the encounter is counted at the carrier's next port (bottom panel, year of the carrier's arrival), the fishing after it at the purse seiner's port",
-                  x = NULL, y = "Fishing hours") + gg_theme(12) + gg_bars_theme() + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 2))
-  gg_save(p, path, 13, 12)
+# Fishing hours of the US purse seiners per year: the hours that arrived with the purse seiner and those that could
+# have left on a carrier met at sea (fishing before an encounter, counted in the year of the carrier's arrival).
+# Legend labels give each part's share of all hours; red labels the carrier share per year.
+fig_q3_hours_route <- function(hr, a, path) {
+  r <- levels(hr$route)
+  d <- hr |> dplyr::filter(year >= 2015, year <= 2026, route %in% r[2:3]) |>
+    dplyr::mutate(part = dplyr::if_else(route == r[3], "carrier", "vessel")) |>
+    dplyr::group_by(year, part) |> dplyr::summarise(hours = sum(hours), .groups = "drop")
+  sh <- d |> dplyr::group_by(part) |> dplyr::summarise(h = sum(hours)) |> dplyr::mutate(p = h / sum(h))
+  lab <- c(vessel = sprintf("Arrived with the purse seiner (%s)", scales::percent(sh$p[sh$part == "vessel"], 1)),
+           carrier = sprintf("Could have left on a carrier met at sea (%s, upper bound)", scales::percent(sh$p[sh$part == "carrier"], 1)))
+  d <- dplyr::mutate(d, part = factor(lab[part], levels = lab[c("vessel", "carrier")]),
+                     year = factor(year, levels = q2_year_levels(a$year)))
+  tot <- d |> dplyr::group_by(year) |>
+    dplyr::summarise(car = sum(hours[part == lab[["carrier"]]]), hours = sum(hours), .groups = "drop") |>
+    dplyr::filter(car > 0) |> dplyr::mutate(lab = dplyr::if_else(car / hours < 0.005, "<1%", scales::percent(car / hours, accuracy = 1)))
+  p <- ggplot2::ggplot(d, ggplot2::aes(year, hours, fill = part)) + ggplot2::geom_col(width = 0.75) +
+    ggplot2::geom_text(data = tot, ggplot2::aes(year, car, label = lab), inherit.aes = FALSE, vjust = -0.4,
+                       size = 4.8, fontface = "bold", colour = "#c0392b") +
+    ggplot2::scale_fill_manual(values = stats::setNames(c("#c0392b", "#c5cacf"), lab[c("carrier", "vessel")]), name = NULL,
+                               breaks = unname(lab[c("vessel", "carrier")])) +
+    ggplot2::scale_y_continuous(labels = scales::comma, expand = ggplot2::expansion(mult = c(0, 0.08))) + gg_year_axis() +
+    ggplot2::labs(title = "US purse seine fishing that could have left on a carrier",
+                  subtitle = "Fishing hours inside the WCPFC Convention Area on the trips before an arrival, per year. On trips with an encounter with a carrier, the fishing before\nthe encounter is counted with the carrier (year of the carrier's arrival) and the fishing after it with the purse seiner",
+                  x = NULL, y = "Fishing hours") + gg_theme(12) + gg_bars_theme() + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1))
+  gg_save(p, path, 13, 6.5)
 }

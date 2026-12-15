@@ -173,7 +173,7 @@ monument unit, the rest of the US EEZs, other EEZs and the high seas of the WCPF
 Fish carriers (refrigerated cargo vessels, or reefers) can take catch from fishing vessels at sea or in port and
 take it to processing ports. Encounters between carriers and the fishing fleets are used to look for potential
 transshipment at sea, for the carriers that went on to Pago Pago (@sec-pago-pago-carriers), for the US purse seine
-fleet (@sec-other-ports-encounters) and for all fleets (@sec-app-carriers).
+fleet (@sec-other-ports-encounters, @sec-app-carriers).
 
 - **Encounters:** GFW pipe v5 encounters (two vessels within 500 m of each other for more than 2 hours, more than
   10 km from a port), January 2015 - September 2026. Published encounters only: median speed under 2 knots, the

@@ -700,7 +700,7 @@ list(
   tar_target(name = q3_fig_enc_map, fig_q3_us_ps_enc_map(q3_enc, areas_all, wcpfc_sf, high_seas_sf, land,
                                                          file.path(report_fig_dir, "q3.4_us_ps_carrier_encounters_map.png"),
                                                          effort = q3_enc_fleet_effort), format = "file"),
-  tar_target(name = q3_tab_enc, tab_q3_us_ps_enc(q3_enc, file.path(report_fig_dir, "q3.5_us_ps_carrier_encounters.csv")), format = "file"),
+  tar_target(name = q3_tab_enc, tab_q3_us_ps_enc(q3_enc, q3_hours_route, file.path(report_fig_dir, "q3.5_us_ps_carrier_encounters.csv")), format = "file"),
 
   # BigQuery data -> the objects the preliminary figures read ----
   tar_target(name = q1_area_ids, report_q1_area_ids(areas_all)),

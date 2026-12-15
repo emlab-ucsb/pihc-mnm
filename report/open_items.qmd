@@ -18,7 +18,7 @@ short "Next steps" paragraph in the version for PIHC.
   the 2025 reopening window.
 - **Question 3: other ports of the US purse seine fleet and potential transshipment.** First draft in
   @sec-other-ports (ports per year, where the fleet fished before each port, the US purse seiners' encounters with
-  carriers and where the carriers went next). Carrier encounters of all fleets moved to @sec-app-carriers. Still open: references for in-port transshipment by purse seiners and the 2020-2021
+  carriers and where the carriers went next). The US purse seiners' encounters by year are in @sec-app-carriers. Still open: references for in-port transshipment by purse seiners and the 2020-2021
   COVID-19 measures (the 2020-2021 encounters off Pohnpei and Funafuti), whether to show the carrier trip ports table (q2.17), a map by period, and a monument
   and ring table for the US purse seiners' pre-arrival fishing (only in the text for now).
 - **Transits (question 1).** Hours, distance and speed through each monument are in the text of
