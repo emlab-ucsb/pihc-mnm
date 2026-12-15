@@ -35,17 +35,17 @@ Part of the fall in US purse seine arrivals after 2023 may come from the data ra
 
 ## Where vessels fished before arriving
 
-The fishing before arriving at Pago Pago took place away from the monuments (@fig-q2-pre-hours). Only a small share of it fell in the 0-50 km periphery of a monument (@tbl-app-q2-rings). The largest share is around Rose Atoll, with 8.4% of the US longline hours, which is expected since most US longline effort is concentrated inside the American Samoa EEZ, where Rose Atoll lies. Beyond that, only 2.3% of the US and 2.9% of the non-US purse seine hours fell around the monuments, mostly around Jarvis, as did 0.3% of the non-US longline hours, mostly around Johnston and Jarvis.
+The fishing before arriving at Pago Pago took place away from the monuments. Only a small share of it fell in the 0-50 km periphery of a monument (red in @fig-q2-pre-hours, and by monument in @tbl-app-q2-rings). The largest share is around Rose Atoll, with 8.4% of the US longline hours, which is expected since most US longline effort is concentrated inside the American Samoa EEZ, where Rose Atoll lies. Beyond that, only 2.3% of the US and 2.9% of the non-US purse seine hours fell around the monuments, mostly around Jarvis, and 0.3% of the non-US longline hours, mostly around Johnston and Jarvis.
 
 ```{r}
 #| label: fig-q2-pre-hours
-#| fig-cap: "Where vessels fished before arriving at Pago Pago: apparent fishing hours per year of arrival, US and non-US, by gear. Fishing on the trip that ended at Pago Pago, inside the WCPFC Convention Area. Monument areas are counted in their EEZ (Rose Atoll in the American Samoa EEZ, PIHMNM and Papahānaumokuākea in the other US EEZs)."
+#| fig-cap: "Where vessels fished before arriving at Pago Pago: apparent fishing hours per year of arrival, US and non-US, by gear. Fishing on the trip that ended at Pago Pago, inside the WCPFC Convention Area. Red: fishing inside a monument or within 50 km of it (almost all of it in the 0-50 km ring), taken out of the area where it lies."
 fig(q2_fig_pre_hours)
 ```
 
-US longliners arriving at Pago Pago fish close to port. Almost all of their fishing (98% of the hours) took place inside the American Samoa EEZ, between about 10°S and 17°S, most of it in the central sector (57%) and about 21% each in the north and south-east sectors (@fig-q2-map-ll). Over 99.8% of their hours were more than 1,000 km from the islands of the PIHMNM, and none fell within 50 km of a PIHMNM unit. Non-US longliners fished different grounds, mostly on the high seas (93%) from about 30°N to 35°S and in other countries' EEZs (7%), with only 0.2% inside the American Samoa EEZ. Their trips are also much longer, with a median of 110 days from port to port (interquartile range 69 to 168) against 24 days (13 to 46) for US longliners.
+US longliners arriving at Pago Pago fish close to port. Almost all of their fishing (98% of the hours) took place inside the American Samoa EEZ, most of it in the central sector (57%) and about 21% each in the north and south-east sectors (@fig-q2-map-ll). Over 99.8% of their hours were more than 1,000 km from the islands of the PIHMNM, and none fell within 50 km of a PIHMNM unit (@tbl-app-q2-rings). Non-US longliners fished different grounds with minimal overlap with the US fleet, mostly on the high seas (93%) and in other countries' EEZs (7%). Their trips are also much longer, with a median of 110 days from port to port (interquartile range 69 to 168) against 24 days (13 to 46) for US longliners.
 
-Purse seiners of both groups share the same equatorial grounds, on the high seas and in other countries' EEZs (@fig-q2-map-ps), on trips of similar length (median 34 days for US and 36 days for non-US purse seiners). US purse seiners fished 49% of their hours in other countries' EEZs, 46% on the high seas and 5% in US EEZs, and non-US purse seiners 85% on the high seas and 15% in other countries' EEZs. The share of each area per year is in @fig-app-q2-pre-share.
+Purse seiners of both groups share the same equatorial grounds, on the high seas and in other countries' EEZs (@fig-q2-map-ps), on trips of similar length (median 34 days for US and 36 days for non-US purse seiners). US purse seiners fished 49% of their hours in other countries' EEZs, 46% on the high seas and 5% in US EEZs, and non-US purse seiners 85% on the high seas and 15% in other countries' EEZs.
 
 ```{r}
 #| label: fig-q2-map-ll
@@ -59,21 +59,7 @@ fig(q2_fig_grid_map_ll)
 fig(q2_fig_grid_map_ps)
 ```
 
-At a coarser scale, the 1° cells where both groups fished show the same picture (@tbl-q2-overlap). In longline, the shared cells lie along the edge of the American Samoa EEZ, with US fishing inside it and non-US fishing on the high seas just outside. Shared cells hold 40% of the US longline hours, almost all of them inside the US EEZ, and about 14% of the non-US longline hours, almost all of them on the high seas. In purse seine, shared cells hold 70% of the US hours and 97% of the non-US hours, on the high seas and in other countries' EEZs.
 
-```{r}
-#| label: tbl-q2-overlap
-#| tbl-cap: "Fishing before arriving at Pago Pago, by area: share of each fleet's apparent fishing hours (January 2015 - September 2026) in US EEZs, other EEZs and the high seas, and in brackets the share in 1° cells also fished by the other fleet (shared cells)."
-ov <- read.csv(here::here(q2_tab_overlap_regions))
-ov$value <- sprintf("%.1f%% (%.1f%%)", ov$pct_of_fleet, ov$shared_pct_of_fleet)
-tb <- reshape(ov[, c("gear", "fleet", "area", "value")], idvar = c("gear", "fleet"), timevar = "area",
-              direction = "wide")
-names(tb) <- sub("^value\\.", "", names(tb))
-names(tb)[1:2] <- c("Gear", "Fleet")
-knitr::kable(tb, row.names = FALSE, align = c("l", "l", "r", "r", "r"))
-```
-
-These results show where the vessels arriving at Pago Pago fished, not whether they compete for the same fish. Tuna stocks move across these areas, and the data say nothing about catch or about how the cannery sources its fish. What they do show is that the growth in non-US longline arrivals did not come from non-US vessels fishing the US longliners' waters, which are inside the American Samoa EEZ.
 
 ### Not all of this catch reached Pago Pago
 

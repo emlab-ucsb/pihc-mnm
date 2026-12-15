@@ -144,20 +144,51 @@ fig_q2_flags <- function(arrivals, path, top = 7) {
 }
 
 # Pre-arrival fishing hours by area class, per year: gear (rows) x US / non-US (columns). share = TRUE: 100% bars
-fig_q2_prearrival <- function(pre, path, share = FALSE) {
-  d <- pre |> dplyr::mutate(area_group = factor(q2_group_of[as.character(area_class)], levels = names(q2_group_col))) |>
+# Pre-arrival fishing hours per year, gear, fleet and area group, with fishing inside a monument or in the 0-50 km
+# ring around it (effort area ids *-buf10/25/50) taken out of the area it lies in as its own group. Ring hours come
+# out of the American Samoa EEZ (Rose Atoll), the other US EEZs (Howland and Baker, Kingman and Palmyra) or, for
+# the rings outside the 200 nm boundary (Johnston, Jarvis, Wake, Papahānaumokuākea), the high seas first and then
+# other EEZs. shortcut: that last split is per trip, not per position; intersect the rings with the regions in SQL
+# if the high seas / other EEZ bars need to be exact.
+q2_pre_groups <- function(pre, effort) {
+  ring <- effort |> dplyr::filter(grepl("-buf", area_id)) |>
+    dplyr::mutate(u = sub("-buf.*", "", area_id),
+                  from = dplyr::case_when(u == "RAMNM-RA" ~ "r_as", u %in% c("PIHMNM-HB", "PIHMNM-PK") ~ "r_us", TRUE ~ "r_out")) |>
+    dplyr::group_by(trip_id, from) |> dplyr::summarise(h = sum(fishing_hours), .groups = "drop") |>
+    tidyr::pivot_wider(names_from = from, values_from = h, values_fill = 0)
+  for (v in c("r_as", "r_us", "r_out")) if (!v %in% names(ring)) ring[[v]] <- 0
+  w <- pre |> dplyr::select(trip_id, effort_trip_id, year, gear, fleet, area_class, fishing_hours) |>
+    tidyr::pivot_wider(names_from = area_class, values_from = fishing_hours, values_fill = 0) |>
+    dplyr::left_join(ring, by = c(effort_trip_id = "trip_id")) |>
+    dplyr::mutate(dplyr::across(c(r_as, r_us, r_out), ~ dplyr::coalesce(.x, 0)),
+                  as = `American Samoa N` + `American Samoa C` + `American Samoa SE`,
+                  r_as = pmin(r_as, as), r_us = pmin(r_us, `Other US EEZs`),
+                  r_hs = pmin(r_out, `High seas`), r_oe = pmin(r_out - r_hs, `Other EEZs`))
+  w |> dplyr::transmute(year, gear, fleet,
+                        `Monument or within 50 km` = `PIHMNM 50-200 nm` + `PIHMNM other areas` + `Rose Atoll` +
+                          `Papahānaumokuākea` + r_as + r_us + r_hs + r_oe,
+                        `American Samoa EEZ` = as - r_as, `Other US EEZs` = `Other US EEZs` - r_us,
+                        `Other EEZs` = `Other EEZs` - r_oe, `High seas` = `High seas` - r_hs) |>
+    tidyr::pivot_longer(-c(year, gear, fleet), names_to = "area_group", values_to = "fishing_hours")
+}
+q2_group_mon_col <- c(`Monument or within 50 km` = "#c0392b", q2_group_col)
+
+fig_q2_prearrival <- function(pre, effort, path, share = FALSE) {
+  d <- q2_pre_groups(pre, effort) |>
     dplyr::group_by(year, gear, fleet, area_group) |>
     dplyr::summarise(h = sum(fishing_hours), .groups = "drop") |>
-    dplyr::filter(h > 0) |> dplyr::mutate(year = factor(year, levels = q2_year_levels(pre$year)))
+    dplyr::filter(h > 0) |>
+    dplyr::mutate(area_group = factor(area_group, levels = names(q2_group_mon_col)),
+                  year = factor(year, levels = q2_year_levels(pre$year)))
   p <- ggplot2::ggplot(d, ggplot2::aes(year, if (share) h else h / 1000, fill = area_group)) +
     ggplot2::geom_col(width = 0.75, position = if (share) "fill" else "stack") +
     ggplot2::facet_grid(gear ~ fleet, scales = "free_y") +
-    ggplot2::scale_fill_manual(values = q2_group_col, name = NULL, drop = TRUE) +
+    ggplot2::scale_fill_manual(values = q2_group_mon_col, name = NULL, drop = TRUE) +
     (if (share) ggplot2::scale_y_continuous(labels = scales::percent) else NULL) +
     gg_year_axis() +
     ggplot2::labs(title = sprintf("Where vessels fished before arriving at Pago Pago: %s, per year of arrival",
                                   if (share) "share of fishing hours" else "fishing hours"),
-                  subtitle = "Fishing on the trip that ended at Pago Pago (or on the trip before a short stop at another port), inside the WCPFC Convention Area.\nMonument areas are counted in their EEZ: Rose Atoll in the American Samoa EEZ, PIHMNM and Papahānaumokuākea in the other US EEZs",
+                  subtitle = "Fishing on the trip that ended at Pago Pago, inside the WCPFC Convention Area.\nFishing inside a monument or within 50 km of it is shown on its own, out of the area it lies in",
                   x = NULL, y = if (share) "Share of fishing hours" else "Thousand fishing hours") +
     gg_theme(13) + gg_bars_theme() + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1))
   gg_save(p, path, 15, 9)

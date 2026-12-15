@@ -4,16 +4,8 @@
 #| label: setup-app-pago-pago
 #| include: false
 source(here::here("report", "_common.R"))
-targets::tar_load(c("q2_fig_pre_share", "q2_fig_flags", "q2_fig_ll_carrier_trips",
+targets::tar_load(c("q2_fig_flags", "q2_fig_ll_carrier_trips",
                     "q2_tab_raw_published", "q2_fig_encounters_year", "q2_fig_coverage", "q2_tab_rings"), store = report_store)
-```
-
-## Share of the fishing before arriving by area
-
-```{r}
-#| label: fig-app-q2-pre-share
-#| fig-cap: "Where vessels fished before arriving at Pago Pago: share of the apparent fishing hours per year of arrival in the American Samoa EEZ, other US EEZs, other EEZs and the high seas, US and non-US, by gear. Monument areas are counted in their EEZ."
-fig(q2_fig_pre_share)
 ```
 
 ## Fishing near the monuments before arriving {#sec-app-pago-pago-rings}
