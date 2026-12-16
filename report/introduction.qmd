@@ -38,9 +38,7 @@ on the fishing industry; that the monument does little to protect tunas, which d
 boundaries, from overfishing; and that existing fishery laws and managers already protect the monument's
 resources [@WhiteHouse2025]. The 2026 proclamation repeats this last point and adds economic opportunity,
 seafood production and support for fishing communities [@WhiteHouse2026]. NMFS has also cited the cost of
-the closures to US fishing businesses, including the StarKist tuna cannery in Pago Pago, American Samoa, and
-NOAA has used a March 2026 data report to argue that the closure around Johnston Atoll shows no spillover
-benefit for the Hawaiʻi longline fishery [@NOAA2026spillover].
+the closures to US fishing businesses, including the StarKist tuna cannery in Pago Pago, American Samoa.
 
 Most of these reasons are claims about how fishing fleets use the monument waters and their surroundings,
 claims that public fishing data can test. The Pacific Islands Heritage Coalition (PIHC) asked the Environmental Markets Lab (emLab) at
@@ -51,23 +49,23 @@ cannery. The analysis builds on emLab's
 
 ## Research questions {.unnumbered}
 
-The report answers four research questions, one per chapter:
+The research questions test the claims made for the reopenings (see Context): that the closures cut US
+fleets off from their fishing grounds, that they harm the American Samoa economy and its tuna cannery, and
+that they pushed US fleets to compete with foreign fleets on the high seas. Each question answers one claim,
+and some are split into more specific questions (@tbl-intro-questions).
 
-1. **Fishing in and around the monuments (@sec-part-monuments).** What was the longline and purse seine
-   fishing effort of US fleets in and around the PIHMNM, Rose Atoll and Papahānaumokuākea?
+| | Research question | Claim tested | Section |
+|:--|:--|:--|:--|
+| **1** | **Were the monument waters important fishing grounds for US fleets?** | The closures cut US fleets off from their fishing grounds. | @sec-part-monuments |
+| 1a | How much did US fleets fish in the PIHMNM during its 2025 reopening? | | @sec-reopening |
+| 1b | Where do Hawaiʻi longliners fish relative to Papahānaumokuākea, before and after its 2016 expansion? | | @sec-pmnm |
+| **2** | **How much does the fishing before arriving at Pago Pago depend on the monuments?** | The closures harm the American Samoa economy and its tuna cannery. | @sec-pago-pago |
+| 2a | How much does Pago Pago rely on non-US vessels? | | @sec-pago-pago |
+| **3** | **Which ports does the US purse seine fleet use, and did it fish in the monuments before arriving?** | The closures harm the American Samoa economy and its tuna cannery. | @sec-other-ports |
+| 3a | Where does the US purse seine fleet meet fish carriers at sea? | | @sec-other-ports-encounters |
+| **4** | **Did US fleets lose their fishing grounds to foreign fleets?** | The closures pushed US fleets to compete with foreign fleets on the high seas. | @sec-trends |
 
-   a. Where do US fleets fish relative to the monuments (@sec-overview)?
-   b. What happened during the 2025 temporary reopening of the PIHMNM (@sec-reopening)?
-   c. Where did the Hawaiʻi longline fleet fish in relation to Papahānaumokuākea from 2016 on (@sec-pmnm)?
-   d. Do US fleets fish at the edge of the monuments (@sec-boundaries)?
-   e. Was there apparent fishing inside the monuments while they were closed (@sec-closed)?
-2. **Pago Pago Harbor (@sec-pago-pago).** How did longline, purse seine and fish carrier vessels use Pago
-   Pago Harbor, and did they fish inside or outside the PIHMNM and Rose Atoll before arriving?
-3. **Other ports and potential transshipment (@sec-other-ports).** Aside from Pago Pago, which ports did the
-   US tuna purse seine fleet use, did these vessels fish inside or outside the PIHMNM and Rose Atoll before
-   arriving, and where did they meet fish carriers at sea?
-4. **Fleet trends (@sec-trends).** How have the US longline and purse seine fleets changed, and did other
-   fleets take over their fishing grounds?
+: Research questions and sections {#tbl-intro-questions}
 
 These cover the four questions of the scope of work: question 1 here combines its questions 1 and 4,
 questions 2 and 3 are its questions 2 and 3 (with the potential transshipment of its component 4), and

@@ -14,7 +14,9 @@ Papahānaumokuākea, with incomplete AIS coverage until 2016. We therefore canno
 and purse seine vessels fished these areas before they were closed. We can, however, look for "fishing the
 line", that is, fishing concentrated just outside the boundary of a closed area [@Kellner2007]. Such a pattern
 is usually read as fishers targeting fish that move out of the protected area, and would suggest that the
-closed waters represent fishing grounds the fleet values. To test this, we measured US fishing intensity
+closed waters represent fishing grounds the fleet values. A NOAA data report looked for such spillover from
+the Johnston Atoll closure to the Hawaiʻi deep-set longline fishery and argued that there was none
+[@NOAA2026spillover]. To test this, we measured US fishing intensity
 (fishing hours per 1,000 km² per year) in three rings outside the boundary of each monument, at 0-10 km,
 10-25 km, and 25-50 km.
 
