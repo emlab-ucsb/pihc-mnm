@@ -23,9 +23,15 @@ Since 2025, the protection of these expanded waters of the PIHMNM have been unde
   Papahānaumokuākea, and within 12 nm of Rose Atoll [@WPRFMC2026a]. NMFS is moving toward a formal proposal to
   reopen the PIHMNM, citing the cost of the closures to US fishing and to the StarKist tuna cannery in Pago
   Pago, American Samoa.
-- **June 2026, proclamation.** On June 11, 2026, a proclamation opened parts of Papahānaumokuākea, Rose Atoll
-  and the Mariana Trench Marine National Monument to commercial fishing [@WhiteHouse2026]. In September 2026,
-  WESPAC finalized its recommendations for fishing in Papahānaumokuākea [@WPRFMC2026b].
+- **June 2026, proclamation.** On June 11, 2026, a proclamation was issued attempting to open parts of
+  Papahānaumokuākea, Rose Atoll and the Mariana Trench Marine National Monument to commercial fishing
+  [@WhiteHouse2026]. Fishing there would also need changes to the rules of the national marine sanctuaries,
+  and in August 2026 NOAA's Office of National Marine Sanctuaries began consulting WESPAC on such changes. In
+  September 2026, WESPAC finalized its recommendations for fishing in Papahānaumokuākea [@WPRFMC2026b].
+- **November 2026 to present, proposed rule.** On November 9, 2026, NMFS published a proposed rule to allow
+  commercial fishing in the 50-200 nm areas around Johnston Atoll, Jarvis Island and Wake Island, with the
+  waters within 50 nm staying closed. The public comment period closed on December 9, 2026 [@NMFS2026]. Until
+  the rule is final, commercial fishing in these areas remains prohibited.
 
 The Pacific Islands Heritage Coalition (PIHC) asked the Environmental Markets Lab (emLab) at UC Santa
 Barbara for an independent assessment, based on public data, of how much US fleets have used these waters
