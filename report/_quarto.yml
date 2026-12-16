@@ -2,7 +2,8 @@ project:
   type: book
   # links to appendix sections (sec-app-*) read "Appendix A.x", not "Section A.x"
   post-render: appendix-xref.R
-  output-dir: ../docs/bq_gfw_analysis
+  # docs/ on main is what GitHub Pages serves (https://emlab-ucsb.github.io/pihc-mnm/)
+  output-dir: ../docs
   # Supplementary vessel and trip lists, copied into report/supplementary/ by appendix_b.qmd
   resources:
     - "supplementary/*.csv"

@@ -22,7 +22,7 @@ pihc-mnm
 │   └── derived/                          # Per-question files cut from them by pipelines 02 / 03 (gitignored)
 ├── r/                                    # Functions of the pipelines; r/01_boundaries.R builds data/boundaries/
 ├── sql/                                  # BigQuery SQL templates (glue placeholders), one per table or download
-├── report/                               # Quarto book (rendered to docs/bq_gfw_analysis/)
+├── report/                               # Quarto book (rendered to docs/, served by GitHub Pages)
 ├── figures/, tables/                     # Pipeline outputs (report/: named by report number; gitignored)
 ├── notes/                                # Decisions and checks, by date
 ├── _targets.yaml                         # targets projects and stores (stores live in Nextcloud)

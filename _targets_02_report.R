@@ -9,7 +9,7 @@
 # 2. The CSVs are reshaped and the figures and tables drawn (r/functions_report.R, functions_q2*.R,
 #    functions_q3.R) -> figures/report/, figures/preliminary_analysis/bq/ and figures/public_comment/.
 # 3. The facts in the text are computed from these objects, and the Quarto book in report/ is rendered
-#    with tar_quarto() to docs/bq_gfw_analysis/.
+#    with tar_quarto() to docs/ (served by GitHub Pages).
 # Nothing here changes pipeline 00 or 01.
 
 # Setup ----
@@ -303,7 +303,7 @@ list(
   tar_target(name = coverage_table, report_coverage_table(effort_by_area_us)),
   tar_target(name = positions_table, report_positions_table(positions_by_year_csv)),
 
-  # Report: Quarto book (report/, as the bwbs report) -> docs/bq_gfw_analysis/ ----
+  # Report: Quarto book (report/, as the bwbs report) -> docs/ ----
   # The chapters load the targets above with tar_load() (store from _targets.yaml), so tar_quarto()
   # re-renders when any of them changes. The shared chapter helpers and report functions are tracked as
   # extra files (tar_quarto() only tracks the .qmd sources and _quarto.yml).
