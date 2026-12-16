@@ -44,7 +44,7 @@ fishing around Johnston or Papahānaumokuākea.
 
 ```{r}
 #| label: fig-buffer-units
-#| fig-cap: "US-flagged apparent fishing intensity just outside each monument in the Western and Central Pacific with enough fishing to compare. Apparent fishing hours per year in each ring outside the boundary (0-10, 10-25, and 25-50 km) divided by its area (fishing hours per 1,000 km²). Only monuments and gears with at least 500 fishing hours in their surroundings from January 2016 to September 2026 are included. 2015 has incomplete AIS coverage and was excluded."
+#| fig-cap: "US-flagged apparent fishing intensity just outside each monument in the Western and Central Pacific with enough fishing to compare. Apparent fishing hours per year in each ring outside the boundary (0-10, 10-25, and 25-50 km) divided by its area (fishing hours per 1,000 km²). Only monuments and gears with at least 300 fishing hours in their surroundings from January 2016 to September 2026 are included. 2015 has incomplete AIS coverage and was excluded."
 fig("figures/public_comment/fig07_buffer_density_units.png")
 ```
 

@@ -578,7 +578,7 @@ fig_bq_buffer_density_all <- function(hours, unit_areas, path, sites = NULL) {
 
 # One panel per unit x gear with at least `min_hours` US fishing hours in its buffer rings in 2016 - Sep 2026;
 # the others are listed in the text, not drawn. Returns the figure path.
-fig_bq_buffer_density_units <- function(hours, unit_areas, path, min_hours = 500) {
+fig_bq_buffer_density_units <- function(hours, unit_areas, path, min_hours = 300) {
   r <- buffer_ring_hours(hours, unit_areas)
   keep <- r |>
     dplyr::filter(year >= 2016) |>
