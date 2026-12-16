@@ -12,11 +12,11 @@ Since 2025, the protection of these expanded waters of the PIHMNM have been unde
 
 - **April 2025, executive order.** On April 17, 2025, an executive order directed that the PIHMNM waters
   between 50 and 200 nm be opened to commercial fishing [@WhiteHouse2025]. On April 25, NMFS sent a letter to
-  permit holders allowing longline and purse seine fishing there.
+  permit holders allowing longline and purse seine fishing there [NEEDS CITATION].
 - **2025 temporary reopening and court ruling.** US longliners from Honolulu started fishing around Johnston
-  Atoll within days. A lawsuit challenged the reopening in May [@Earthjustice2025], and on August 8, 2025, the
+  Atoll within days [@PIFSC2025]. A lawsuit challenged the reopening in May [@Earthjustice2025], and on August 8, 2025, the
   federal district court in Honolulu ruled that commercial fishing in the 50-200 nm area had to stop
-  [@USDC2025]. NOAA's own count of catch and effort during the reopening is in @PIFSC2025.
+  [@USDC2025].
 - **2026, proposals for all the monuments.** In March 2026, the Western Pacific Regional Fishery Management
   Council (WESPAC) recommended reopening parts of all four Pacific marine national monuments to commercial
   fishing, including the waters within 50 nm of Johnston, Jarvis and Wake, within 50 nm in
