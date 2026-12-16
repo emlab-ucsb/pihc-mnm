@@ -51,26 +51,27 @@ cannery. The analysis builds on emLab's
 
 ## Research questions {.unnumbered}
 
-The analysis answers four research questions:
+The report answers four research questions, one per chapter:
 
-1. What was the historic purse seine and longline fishing effort in and around PIHMNM and Rose Atoll, with a
-   special look at the 2025 temporary reopening?
-2. How did purse seine, longline and fish carrier vessels use Pago Pago Harbor, and did they fish inside or
-   outside the PIHMNM and Rose Atoll before arriving?
-3. Aside from Pago Pago, which ports did the US tuna purse seine fleet use, and did these vessels fish inside
-   or outside the PIHMNM and Rose Atoll before arriving?
-4. Where did the Hawaiʻi longline fleet fish in relation to Papahānaumokuākea from 2016 on?
+1. **Fishing in and around the monuments (@sec-part-monuments).** What was the longline and purse seine
+   fishing effort of US fleets in and around the PIHMNM, Rose Atoll and Papahānaumokuākea?
 
-The report follows these questions in four chapters:
+   a. Where do US fleets fish relative to the monuments (@sec-overview)?
+   b. What happened during the 2025 temporary reopening of the PIHMNM (@sec-reopening)?
+   c. Where did the Hawaiʻi longline fleet fish in relation to Papahānaumokuākea from 2016 on (@sec-pmnm)?
+   d. Do US fleets fish at the edge of the monuments (@sec-boundaries)?
+   e. Was there apparent fishing inside the monuments while they were closed (@sec-closed)?
+2. **Pago Pago Harbor (@sec-pago-pago).** How did longline, purse seine and fish carrier vessels use Pago
+   Pago Harbor, and did they fish inside or outside the PIHMNM and Rose Atoll before arriving?
+3. **Other ports and potential transshipment (@sec-other-ports).** Aside from Pago Pago, which ports did the
+   US tuna purse seine fleet use, did these vessels fish inside or outside the PIHMNM and Rose Atoll before
+   arriving, and where did they meet fish carriers at sea?
+4. **Fleet trends (@sec-trends).** How have the US longline and purse seine fleets changed, and did other
+   fleets take over their fishing grounds?
 
-| Research question | Chapter |
-|:--|:--|
-| 1 and 4. Fishing in and around the monuments, the 2025 reopening, Papahānaumokuākea | @sec-part-monuments |
-| 2. Pago Pago Harbor | @sec-pago-pago |
-| 3. Other ports and potential transshipment of the US purse seine fleet | @sec-other-ports |
-| 1. Trends in the US fleets and in the fleets fishing their grounds | @sec-trends |
-
-: Research questions and chapters {#tbl-intro-questions}
+These cover the four questions of the scope of work: question 1 here combines its questions 1 and 4,
+questions 2 and 3 are its questions 2 and 3 (with the potential transshipment of its component 4), and
+question 4 extends the trend analysis of its question 1.
 
 ## Study area {.unnumbered}
 
