@@ -1,14 +1,100 @@
 # Introduction {#sec-intro .unnumbered}
 
-::: {.callout-important title="To fill: introduction"}
-- **Context:** the monuments (PIHMNM, Rose Atoll, Papahānaumokuākea 2016 expansion), the policy timeline (2025
-  proclamation and reopening, court ruling, proposed reopening, WESPAC recommendations, 2026 proclamation) and why
-  PIHC asked for this analysis. The "About this report" text of the executive summary could move here.
-- **Questions and parts:** the four SOW questions and components, and where each is answered (Part I: questions 1
-  and 4, Part II: question 2, Part III: question 3 and potential transshipment). The questions table of the
-  executive summary (@tbl-questions) could move here.
-- **Study area:** map of the monuments and comparison zones (rings, other US EEZs, American Samoa sectors, WCPFC
-  Convention Area, high seas).
-- **Data in brief and caveats:** GFW AIS data, January 2015 - September 2026, trends from 2016, no catch, revenue
-  or species claims (details in [Data and methods](data.qmd)).
+## Context {.unnumbered}
+
+The Pacific Islands Heritage Marine National Monument (PIHMNM) covers about 490,000 square miles of open ocean, coral reefs, islands and tuna habitat
+around Johnston Atoll, Jarvis Island, Wake Island, Howland and Baker, and Kingman Reef and Palmyra Atoll. Its
+waters out to 50 nm were protected in 2009, and in 2014 the monument was expanded to the full 200 nm of the US
+Exclusive Economic Zone (EEZ) around Johnston, Jarvis and Wake. Two other monuments in the region are part of
+this analysis: Rose Atoll (Muliava) Marine National Monument in American Samoa, and Papahānaumokuākea Marine
+National Monument in the Northwestern Hawaiian Islands, expanded in 2016.
+
+Since 2025, the protection of these waters has been under review:
+
+- **April 2025, executive order.** On April 17, 2025, an executive order directed that the PIHMNM waters
+  between 50 and 200 nm be opened to commercial fishing [@WhiteHouse2025]. On April 25, NMFS sent a letter to
+  permit holders allowing longline and purse seine fishing there.
+- **2025 temporary reopening and court ruling.** US longliners from Honolulu started fishing around Johnston
+  Atoll within days. A lawsuit challenged the reopening in May [@Earthjustice2025], and on August 8, 2025, the
+  federal district court in Honolulu ruled that commercial fishing in the 50-200 nm area had to stop
+  [@USDC2025]. NOAA's own count of catch and effort during the reopening is in @PIFSC2025.
+- **2026, proposals for all the monuments.** In March 2026, the Western Pacific Regional Fishery Management
+  Council (WESPAC) recommended reopening parts of all four Pacific marine national monuments to commercial
+  fishing, including the waters within 50 nm of Johnston, Jarvis and Wake, within 50 nm in
+  Papahānaumokuākea, and within 12 nm of Rose Atoll [@WPRFMC2026a]. NMFS is moving toward a formal proposal to
+  reopen the PIHMNM, citing the cost of the closures to US fishing and to the StarKist tuna cannery in Pago
+  Pago, American Samoa.
+- **June 2026, proclamation.** On June 11, 2026, a proclamation opened parts of Papahānaumokuākea, Rose Atoll
+  and the Mariana Trench Marine National Monument to commercial fishing [@WhiteHouse2026]. In September 2026,
+  WESPAC finalized its recommendations for fishing in Papahānaumokuākea [@WPRFMC2026b].
+
+The Pacific Islands Heritage Coalition (PIHC) asked the Environmental Markets Lab (emLab) at UC Santa
+Barbara for an independent assessment, based on public data, of how much US fleets have used these waters
+and how the monuments relate to the US longline and purse seine fisheries and to the Pago Pago cannery. The
+analysis builds on emLab's
+[earlier work on the Pacific Remote Islands](https://emlab.ucsb.edu/sites/default/files/documents/pri_proposed_sanctuary_report.pdf).
+
+## Research questions {.unnumbered}
+
+The analysis answers four research questions:
+
+1. What was the historic purse seine and longline fishing effort in and around PIHMNM and Rose Atoll, with a
+   special look at the 2025 temporary reopening?
+2. How did purse seine, longline and fish carrier vessels use Pago Pago Harbor, and did they fish inside or
+   outside the PIHMNM and Rose Atoll before arriving?
+3. Aside from Pago Pago, which ports did the US tuna purse seine fleet use, and did these vessels fish inside
+   or outside the PIHMNM and Rose Atoll before arriving?
+4. Where did the Hawaiʻi longline fleet fish in relation to Papahānaumokuākea from 2016 on?
+
+The report follows these questions in four chapters:
+
+| Research question | Chapter |
+|:--|:--|
+| 1 and 4. Fishing in and around the monuments, the 2025 reopening, Papahānaumokuākea | @sec-part-monuments |
+| 2. Pago Pago Harbor | @sec-pago-pago |
+| 3. Other ports and potential transshipment of the US purse seine fleet | @sec-other-ports |
+| 1. Trends in the US fleets and in the fleets fishing their grounds | @sec-trends |
+
+: Research questions and chapters {#tbl-intro-questions}
+
+## Study area {.unnumbered}
+
+The analysis covers the Western and Central Pacific Fisheries Commission (WCPFC) Convention Area
+(@fig-overview). To place the monuments in a broader Pacific context, fishing inside each monument is compared
+with fishing in:
+
+- buffer rings of 10, 25 and 50 km outside each monument boundary,
+- the parts of the US EEZs outside the monuments (for example, the 50-200 nm areas around Howland and Baker,
+  and Kingman and Palmyra),
+- the American Samoa EEZ, split into three sectors,
+- other countries' EEZs and the high seas in the WCPFC Convention Area.
+
+The areas are listed in [Data and methods](data.qmd).
+
+## Data and caveats {.unnumbered}
+
+The analysis uses Global Fishing Watch (GFW) AIS data [@GFW2026v5] for drifting longliners and purse seiners
+of any flag in the WCPFC Convention Area, from January 2015 to September 2026. GFW infers apparent fishing
+from each vessel's movements [@Kroodsma2018]. Trips, port visits and encounters between vessels also come
+from GFW. Four points limit what these data can show:
+
+- **AIS coverage.** Not all vessels carry AIS, vessels can turn it off, and reception varies in space and
+  time, so AIS generally underestimates activity. Coverage improved over the early years of the data, so 2015
+  is included for completeness but trends are read from 2016 on.
+- **Effort, not catch.** Fishing hours are model estimates, not observed fishing. They say where and how much
+  vessels fished, not how much they caught, its value, or which species.
+- **Port visits.** A detected port visit does not confirm that fish was landed, or how much.
+- **Encounters.** An encounter between a fishing vessel and a carrier is a potential transshipment. It does
+  not confirm that fish was transferred, nor how much or which species.
+
+Details are in [Data and methods](data.qmd).
+
+::: {.callout-note title="To discuss: introduction"}
+- **NMFS proposal:** the SOW says NMFS is moving forward with a formal proposal to reopen the PIHMNM. PIHC's
+  policy background only says NMFS "may be preparing draft rules". We need the current status before the
+  final report.
+- **Study area map:** this section points to the title map (@fig-overview). A map of the comparison zones
+  (rings, US EEZs, American Samoa sectors) is still missing.
+- **Executive summary:** the "About this report" text and its questions table now overlap with this section.
+  One of them could be shortened.
 :::
