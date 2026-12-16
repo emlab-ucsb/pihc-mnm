@@ -395,19 +395,21 @@ report_coverage_table <- function(a) {
   )
 }
 
-# Analysis areas per layer (number of areas, total area, examples), for the data chapter
+# Analysis areas per layer (number of areas, total area, what they cover), for the data chapter
 report_areas_table <- function(areas_all) {
   a <- sf::st_drop_geometry(areas_all)
-  what <- c(monument = "Monument cores (pre-expansion layout) and expansions (2014 PIHMNM band, 2016 Papahānaumokuākea)",
-            buffer = "0-10, 10-25 and 25-50 km rings outside each monument unit",
-            eez = "Whole US Pacific EEZs (HI, AS, JO, JV, HB, PK, WK)",
-            as_sector = "American Samoa EEZ sectors (North, Central, South-east)",
-            region = "US EEZs, high seas and other EEZs of the WCPFC Convention Area")
+  kind <- c(monument = "Monuments", buffer = "Buffer rings", eez = "US EEZs", as_sector = "American Samoa sectors",
+            region = "Whole study area")
+  what <- c(monument = "The seven monument units, with the original monument and its expansion kept apart (2014 for Johnston, Jarvis and Wake, 2016 for Papahānaumokuākea)",
+            buffer = "Waters 0-10, 10-25 and 25-50 km outside the boundary of each monument unit",
+            eez = "Hawaiʻi, American Samoa, Johnston, Jarvis, Wake, Howland and Baker, and Kingman and Palmyra, including the monuments inside them",
+            as_sector = "The American Samoa EEZ split into north, central and south-east sectors, along lines provided by PIHC. Rose Atoll is in the south-east",
+            region = "The WCPFC Convention Area split into US EEZs, other EEZs and high seas")
   s <- a |> dplyr::group_by(layer) |>
     dplyr::summarise(n = dplyr::n(), km2 = sum(area_km2), .groups = "drop")
   s <- s[match(names(what), s$layer), ]
-  data.frame(Layer = s$layer, Areas = s$n, `Total area (km²)` = format(round(s$km2), big.mark = ","),
-             Description = unname(what[s$layer]), check.names = FALSE)
+  data.frame(Areas = unname(kind[s$layer]), Number = s$n, `Total area (km²)` = format(round(s$km2), big.mark = ","),
+             `What they cover` = unname(what[s$layer]), check.names = FALSE)
 }
 
 
