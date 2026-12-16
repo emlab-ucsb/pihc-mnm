@@ -5,11 +5,10 @@
 The Pacific Islands Heritage Marine National Monument (PIHMNM) covers about 490,000 square miles of open ocean, coral reefs, islands and tuna habitat
 around Johnston Atoll, Jarvis Island, Wake Island, Howland and Baker, and Kingman Reef and Palmyra Atoll. Its
 waters out to 50 nm were protected in 2009, and in 2014 the monument was expanded to the full 200 nm of the US
-Exclusive Economic Zone (EEZ) around Johnston, Jarvis and Wake. Two other monuments in the region are part of
-this analysis: Rose Atoll (Muliava) Marine National Monument in American Samoa, and Papahānaumokuākea Marine
+Exclusive Economic Zone (EEZ) around Johnston, Jarvis and Wake. Besides PIHMNM, two other marine national monuments exist in the Western and Central Pacific region, the Rose Atoll Marine National Monument (RAMNM) in American Samoa, and Papahānaumokuākea Marine
 National Monument in the Northwestern Hawaiian Islands, expanded in 2016.
 
-Since 2025, the protection of these waters has been under review:
+Since 2025, the protection of these expanded waters of the PIHMNM have been under review:
 
 - **April 2025, executive order.** On April 17, 2025, an executive order directed that the PIHMNM waters
   between 50 and 200 nm be opened to commercial fishing [@WhiteHouse2025]. On April 25, NMFS sent a letter to
