@@ -31,21 +31,11 @@ fig(q2_fig_us_nonus)
 
 Part of the fall in US purse seine arrivals after 2023 may come from the AIS data rather than the fleet. The mean AIS coverage of US purse seine trips to Pago Pago fell below normal levels, while the coverage of longline trips stayed consistent (@fig-app-q2-coverage). Not only are fewer purse seiners presumably operating out of Pago Pago, but those still active have incomplete AIS records. Much of their fishing therefore goes unrecorded, and many of their trips show no apparent fishing and get dropped from the analysis. We can not explain what causes this, but seems reasonable to interpret the purse seine numbers for 2024-2026 as a lower bound.
 
-Overall, these results show that longline arrivals at Pago Pago stayed broadly steady, as non-US longliners
-made up for the decline in US longliners, and that they did not change with the 2025 reopening. The reopening
-applied only to US longliners, and those arriving at Pago Pago fished far from the PIHMNM. To the extent that
-arrivals reflect landings, the longline supply to the port, and presumably to the cannery, did not depend on
-the monuments and was not significantly affected. By contrast, the decline in purse seine arrivals could
-indeed have affected port operations, but it does not appear to be tied to the monuments either, since no
-purse seiner showed interest in the reopened areas (@sec-reopening). Nor can it be explained by competition
-from non-US purse seiners. US vessels always accounted for most purse seine arrivals, and rather than filling
-the gap, non-US arrivals also fell, until none arrived at all in the last two years. The decline reflects a
-contraction of the purse seine fleets as a whole, not an effect of the monuments (to which the foreign fleets
-are indifferent) or of competition between fleets (@sec-trends).
+Overall, these results show that longline arrivals at Pago Pago stayed broadly steady, as non-US longliners made up for the decline in US longliners, and that they did not change with the 2025 reopening. The reopening applied only to US longliners, and those arriving at Pago Pago fished far from the PIHMNM. To the extent that arrivals reflect landings, the longline supply to the port, and presumably to the cannery, did not depend on the monuments and was not significantly affected. By contrast, the decline in purse seine arrivals could indeed have affected port operations, but it does not appear to be tied to the monuments either, since no purse seiner showed interest in the reopened areas (@sec-reopening). Nor can it be explained by competition from non-US purse seiners. US vessels always accounted for most purse seine arrivals, and rather than filling the gap, non-US arrivals also fell, until none arrived at all in the last two years. The decline reflects a contraction of the purse seine fleets as a whole, not an effect of the monuments (to which the foreign fleets are indifferent) or of competition between fleets (@sec-trends).
 
 ## Where vessels fished before arriving
 
-The fishing before arriving at Pago Pago took place away from the monuments. Only a small share of it fell in the 0-50 km periphery of a monument (red in @fig-q2-pre-hours, and by monument in @tbl-app-q2-rings). The largest share is around Rose Atoll, with 8.4% of the US longline hours, which is expected since most US longline effort is concentrated inside the American Samoa EEZ, where Rose Atoll lies. Beyond that, only 2.3% of the US and 2.9% of the non-US purse seine hours fell around the monuments, mostly around Jarvis, and 0.3% of the non-US longline hours, mostly around Johnston and Jarvis.
+The fishing before arriving at Pago Pago took place away from the monuments. Only a small share of it fell in the 0-50 km periphery of a monument (@fig-q2-pre-hours). The largest share of fishing around a monument ocurred for the Rose Atoll, with 8.4% of the US longline hours inside the 50km ring, an expected result since most US longline effort is concentrated inside the American Samoa EEZ, where Rose Atoll lies. Beyond that, only 2.3% of the US and 2.9% of the non-US purse seine hours fell around the monuments, mostly around Jarvis, and 0.3% of the non-US longline hours, mostly around Johnston and Jarvis (@tbl-app-q2-rings).
 
 ```{r}
 #| label: fig-q2-pre-hours
