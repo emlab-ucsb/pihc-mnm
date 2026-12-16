@@ -49,41 +49,28 @@ cannery. The analysis builds on emLab's
 
 ## Research questions {.unnumbered}
 
-The research questions test the claims made for the reopenings (see Context): that the closures cut US
-fleets off from their fishing grounds, that they harm the American Samoa economy and its tuna cannery, and
-that they pushed US fleets to compete with foreign fleets on the high seas. Each question answers one claim,
-and some are split into more specific questions (@tbl-intro-questions).
+The research questions test some of the claims made for the reopenings. (@tbl-intro-questions).
 
-| | Research question | Claim tested | Section |
+| | Research question | Claim | What we explore |
 |:--|:--|:--|:--|
-| **1** | **Were the monument waters important fishing grounds for US fleets?** | The closures cut US fleets off from their fishing grounds. | @sec-part-monuments |
-| 1a | How much did US fleets fish in the PIHMNM during its 2025 reopening? | | @sec-reopening |
-| 1b | Where do Hawaiʻi longliners fish relative to Papahānaumokuākea, before and after its 2016 expansion? | | @sec-pmnm |
-| **2** | **How much does the fishing before arriving at Pago Pago depend on the monuments?** | The closures harm the American Samoa economy and its tuna cannery. | @sec-pago-pago |
-| 2a | How much does Pago Pago rely on non-US vessels? | | @sec-pago-pago |
-| **3** | **Which ports does the US purse seine fleet use, and did it fish in the monuments before arriving?** | The closures harm the American Samoa economy and its tuna cannery. | @sec-other-ports |
-| 3a | Where does the US purse seine fleet meet fish carriers at sea? | | @sec-other-ports-encounters |
-| **4** | **Did US fleets lose their fishing grounds to foreign fleets?** | The closures pushed US fleets to compete with foreign fleets on the high seas. | @sec-trends |
+| 1 | Are the monument waters important fishing grounds for US fleets? | The closures cut US fleets off from their fishing grounds. | US longline and purse seine fishing inside the monuments and in the waters around them, the fishing during the 2025 reopening of the PIHMNM, and the fishing of Hawaiʻi longliners around Papahānaumokuākea before and after its 2016 expansion. |
+| 2 | How much does the fishing before arriving at Pago Pago depend on the monuments? | The closures harm the American Samoa economy and its tuna cannery. | The longline, purse seine and carrier vessels arriving at Pago Pago, where they fished before arriving, and how much of that fishing was done by non-US vessels. |
+| 3 | Which ports does the US purse seine fleet use, and did it fish around the monuments before arriving? | Reopening would bring economic opportunity, seafood production and support for fishing communities. | The ports where US purse seiners arrive, where they fished before arriving, and whether there is transshipment activity. |
+| 4 | Did US fleets lose their fishing grounds to foreign fleets? | The closures pushed US fleets to compete with foreign fleets on the high seas. | The change in US longline and purse seine fishing since 2016, and the fishing of non-US fleets in the US fishing grounds. |
 
-: Research questions and sections {#tbl-intro-questions}
+: Research questions, claims and analyses {#tbl-intro-questions tbl-colwidths="[4,24,22,50]"}
 
-These cover the four questions of the scope of work: question 1 here combines its questions 1 and 4,
-questions 2 and 3 are its questions 2 and 3 (with the potential transshipment of its component 4), and
-question 4 extends the trend analysis of its question 1.
 
 ## Study area {.unnumbered}
 
 The analysis covers the Western and Central Pacific Fisheries Commission (WCPFC) Convention Area
-(@fig-overview). To place the monuments in a broader Pacific context, fishing inside each monument is compared
+(CREATE A FIGURE WITH THE SUTYD AREA AND THE MNM BOUNDARIES). To place the monuments in a broader Pacific context, fishing inside each monument is compared
 with fishing in:
 
-- buffer rings of 10, 25 and 50 km outside each monument boundary,
-- the parts of the US EEZs outside the monuments (for example, the 50-200 nm areas around Howland and Baker,
-  and Kingman and Palmyra),
+- buffer rings of 10, 25 and 50 km outside each monument boundary.
+- the remaining of the US EEZs.
 - the American Samoa EEZ, split into three sectors,
 - other countries' EEZs and the high seas in the WCPFC Convention Area.
-
-The areas are listed in [Data and methods](data.qmd).
 
 ## Data and caveats {.unnumbered}
 
@@ -94,21 +81,9 @@ from GFW. Four points limit what these data can show:
 
 - **AIS coverage.** Not all vessels carry AIS, vessels can turn it off, and reception varies in space and
   time, so AIS generally underestimates activity. Coverage improved over the early years of the data, so 2015
-  is included for completeness but trends are read from 2016 on.
-- **Effort, not catch.** Fishing hours are model estimates, not observed fishing. They say where and how much
+  is included for completeness but trends are only reliable from 2016.
+- **Effort, not catch.** Apparent fishing hours are model estimates, not observed fishing. They say where and how much
   vessels fished, not how much they caught, its value, or which species.
 - **Port visits.** A detected port visit does not confirm that fish was landed, or how much.
 - **Encounters.** An encounter between a fishing vessel and a carrier is a potential transshipment. It does
   not confirm that fish was transferred, nor how much or which species.
-
-Details are in [Data and methods](data.qmd).
-
-::: {.callout-note title="To discuss: introduction"}
-- **NMFS proposal:** the SOW says NMFS is moving forward with a formal proposal to reopen the PIHMNM. PIHC's
-  policy background only says NMFS "may be preparing draft rules". We need the current status before the
-  final report.
-- **Study area map:** this section points to the title map (@fig-overview). A map of the comparison zones
-  (rings, US EEZs, American Samoa sectors) is still missing.
-- **Executive summary:** the "About this report" text and its questions table now overlap with this section.
-  One of them could be shortened.
-:::
