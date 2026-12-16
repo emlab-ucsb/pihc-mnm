@@ -72,11 +72,59 @@ Island holes are filled; expansion slivers < 100 km² (source boundary mismatche
 
 ## BigQuery
 
-Uploaded by [_targets_01_data_pull.R](../_targets_01_data_pull.R) to `emlab-gcp.pihc_mnm`:
+Built by [_targets_01_data_pull.R](../_targets_01_data_pull.R) in `emlab-gcp.pihc_mnm` (design and validation:
+[notes/2026-12-15-sql-pipeline-plan.md](../notes/2026-12-15-sql-pipeline-plan.md)). **Frozen** tables are built only when
+missing and never overwritten (`bq_build_once()`); GFW reprocesses voyages and identities over time, so they keep the
+results reproducible.
 
 | Table | 1 row = … | Built from |
 |---|---|---|
 | `zones` | one analysis area (see layers above) | `boundaries/zones_bq.gpkg` |
-| `pihcmnm_ais_messages` | one cleaned AIS ping (drifting longliners and purse seiners, WCPFC, 2015 - Sep 2026) | `sql/pihcmnm_ais_messages.sql` |
-| `pihcmnm_effort_by_area` | one vessel x area x month x reopening-dates flag: hours, fishing / no-score / gap hours, distance (incl. the `WCPFC` total and `REGION-OTHER`) | `sql/pihcmnm_effort_by_area.sql` |
-| `pihcmnm_effort_grid` | one 0.1° cell x month x reopening-dates flag x vessel class x flag group x monument area: hours, fishing / no-score / gap hours, vessels | `sql/pihcmnm_effort_grid.sql` |
+| `pihcmnm_ais_messages` | one cleaned AIS ping (drifting longliners and purse seiners, any flag, WCPFC, 2015 - Sep 2026) | `sql/pihcmnm_ais_messages.sql` |
+| `pihcmnm_trips` | one GFW voyage (port to port) of a fleet vessel, built 2026-11-26; its voyage records feed `trips_base` | `sql/pihcmnm_trips.sql` |
+| `pihcmnm_encounters` | one encounter x fleet vessel, partner of any class, with the published-event flag and the analysis areas | `sql/pihcmnm_encounters.sql` |
+| `fleet_years` | one vessel (ssvid) x year in the AIS pings: flag, vessel class, engine power | `sql/fleet_years.sql` |
+| `trips_base` | one voyage of the fleet with both port lookups (frozen: the voyages of `pihcmnm_trips`) | `sql/trips_base_frozen.sql` (`sql/trips_base.sql`: today's voyages, for a refresh) |
+| `positions` | one AIS ping with its analysis area per layer, trip keys and grid cell (yearly partitions, clustered by flag and ssvid) | `sql/positions.sql` |
+| `trips` | one trip: ports, times, coverage, distance, fishing | `sql/trips.sql` |
+| `trip_effort_by_area` | one trip x area x open / closed status x reopening flag: hours, fishing hours, distance, first / last fishing | `sql/trip_effort_by_area.sql` |
+| `monument_fishing` | one US vessel x monument area x trip x open / closed status with fishing | `sql/monument_fishing.sql` |
+| `encounter_vessel_trips_frozen`, `vessel_identity_frozen` | frozen copies (bq load, 2026-12-14) of all trips of the encounter vessels and of the identity_core rows of the report vessels | former downloads (`sql/pihcmnm_encounter_vessel_trips.sql` rebuilds the first from today's voyages) |
+
+Port columns: `departure_*` / `arrival_*` come from GFW's `named_anchorages` view (as `pihcmnm_trips`); `*_v2` from the
+newer anchorage table `named_anchorages_v20260302` (used by the Pago Pago, US purse seine and encounter analyses).
+
+## Downloads (`data/bq/`, gitignored)
+
+Written by pipeline 01 (one SQL file each in `sql/`), read by pipelines 02 and 03. Pipelines 02 and 03 cut the
+per-question trip, carrier and identity files from them in R ([r/functions_derived.R](../r/functions_derived.R)) into
+`data/derived/`.
+
+| File | 1 row = … |
+|---|---|
+| `effort_by_area_us.csv` | one US vessel x month x reopening flag x area (every layer, incl. the `WCPFC` total and `REGION-OTHER`): pings, hours, fishing / no-score / gap hours, distance |
+| `effort_grid_us.csv.gz` | one 0.1° cell x month x reopening flag x vessel class x monument area: US fishing hours |
+| `effort_grid_1deg_year_fleets.csv.gz` | one 1° cell x year x vessel class x flag group (all flags, WCPFC): fishing hours |
+| `band_daily_2025.csv` | one US vessel x day x PIHMNM 50-200 nm band area (Apr 15 - Aug 15, 2025): fishing and total hours |
+| `nz_longline_vessels_us.csv` | one US longliner x month south of 30°S: fishing hours |
+| `monument_fishing_us.csv` | one US vessel x monument area x trip x open / closed status with fishing (from `monument_fishing`) |
+| `monument_fishing_trips.csv` | one trip x monument area x status of those trips: fishing inside vs outside, conservative hours, coverage |
+| `closed_fishing_pings_us.csv.gz` | one US position within 24 h of a case of fishing inside a closed monument area, with its distance to the boundary |
+| `transits_by_area_us.csv` | one US vessel x monument or buffer area x trip: non-fishing presence (hours, distance, moving) |
+| `transits_by_zone_us.csv` | one US vessel x class x zone (EEZ, sector, region): non-fishing presence |
+| `transit_grid_us.csv.gz` | one 0.1° cell x year around the monument units: US non-fishing hours and vessels |
+| `vessel_grid_us.csv` | one 0.1° cell around the monument units: distinct US vessels with fishing, 2015 - Sep 2026 |
+| `trips.csv.gz` | one trip of `trips`: every trip of a US vessel, plus every trip arriving at or leaving Pago Pago and the trip before each arrival (any flag), with both port lookups and the previous / next trip |
+| `trip_effort_by_area.csv.gz` | the `trip_effort_by_area` rows of those trips |
+| `q2_pago_pago_trip_effort_grid.csv.gz` | one Pago Pago trip x month x 0.1° cell: fishing pings and hours |
+| `encounters.csv` | one encounter x fleet vessel from `pihcmnm_encounters`, without encounters with fishing gear |
+| `encounter_vessel_trips.csv` | one trip of an encounter vessel that the encounter analysis reads (containing an encounter, or a Pago Pago arrival) |
+| `carrier_fleet_fishing_positions.csv.gz` | one fishing position of a fishing vessel on a trip with a carrier encounter |
+| `vessel_identity.csv` | one identity_core period of a monument, transit or carrier vessel (frozen copy) |
+
+## Report outputs
+
+Pipeline 02 writes the report figures to `figures/report/` and the report tables (CSV) to `tables/report/`, named by
+their number in the report (`fig_2.3_grid_map_longline.png`, `tab_E.1_rings_by_monument.csv`; `tab_3_us_ps_ports.csv`
+is the unnumbered port list of Chapter 3). Renumbering the report means renaming these files in `_targets_02_report.R`.
+Public comment figures keep their document numbers in `figures/public_comment/`.

@@ -1,7 +1,7 @@
 # Q3 ports of the US purse seine fleet ---------------------------------------------------------------------------------
 # Inputs: raw downloads of pipeline 02
-#   q3_us_ps_trips.csv                sql/q3_fleet_trips.sql, every trip of the US purse seiners (any port)
-#   q3_us_ps_trip_effort_by_area.csv  sql/q3_fleet_trip_effort_by_area.sql, their fishing by analysis area
+#   q3_us_ps_trips.csv                every trip of the US purse seiners (any port), trips_q3() in r/functions_derived.R
+#   q3_us_ps_trip_effort_by_area.csv  their fishing by analysis area (write_trip_files())
 # The trips are classified with the rules of the Pago Pago section (r/functions_q2.R, prep_q2_arrivals), applied to
 # every port: an arrival is any trip end at a named port. A "hop" is a move from a port to the same port in less than
 # hop_max_hours without fishing (not an arrival). A short trip (< hop_max_hours, no fishing) that starts within
@@ -80,6 +80,7 @@ tab_q3_ports <- function(a, pre, path, min_arrivals = 5) {
     dplyr::transmute(Port = port, Arrivals, Vessels, Years, `Fishing hours before arriving` = round(hours),
                      `In US EEZs (%)` = round(100 * us / hours), `In other EEZs (%)` = round(100 * oth / hours),
                      `On the high seas (%)` = round(100 * hs / hours))
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   readr::write_csv(t, path)
   path
 }
@@ -209,12 +210,13 @@ tab_q3_us_ps_enc <- function(x, hr, path) {
   t <- t |> dplyr::left_join(h, by = "Year") |>
     dplyr::mutate(`Fishing hours before the encounters` = scales::comma(dplyr::coalesce(h, 0), 1)) |> dplyr::select(-h)
   dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   readr::write_csv(t, path)
   path
 }
 
 # Trips of the US purse seiners on which they met a carrier, with the end of the last such encounter on each trip (for
-# sql/q2_carrier_pp_fleet_effort.sql, same columns as prep_carrier_pp_fleet_trips())
+# carrier_fleet_cells(), same columns as prep_carrier_pp_fleet_trips())
 prep_q3_enc_fleet_trips <- function(x, trips) {
   x |> dplyr::filter(!is.na(fleet_trip_id)) |>
     dplyr::group_by(trip_id = fleet_trip_id) |>
@@ -227,7 +229,7 @@ prep_q3_enc_fleet_trips <- function(x, trips) {
 
 # ---- Fishing hours by the port where they could have arrived (purse seiner or carrier) ----------------------------
 
-# Split of each encounter trip's fishing (hourly download, sql/q3_carrier_fleet_fishing_hourly.sql) between the
+# Split of each encounter trip's fishing (hourly file, carrier_fleet_hourly()) between the
 # carriers met and the purse seiner itself: fishing up to an encounter goes to that carrier's next port (fishing
 # between two encounters goes to the carrier of the later one), fishing after the last encounter stays with the
 # purse seiner. Returns the share of each trip's fishing hours per destination.

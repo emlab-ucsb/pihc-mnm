@@ -1,7 +1,7 @@
 # Q2 fish carriers and Q3 potential transshipment: encounters at sea of the fleet, and the trips of the vessels ------
 # Inputs: raw downloads of pipeline 02
 #   encounters.csv               sql/pihcmnm_encounters.sql, one row per encounter x fleet vessel (no fishing gear)
-#   encounter_vessel_trips.csv   sql/pihcmnm_encounter_vessel_trips.sql, all trips of the vessels in those encounters
+#   encounter_vessel_trips.csv   sql/encounter_vessel_trips.sql, the trips of those vessels that this code reads
 # Classification here (not in SQL):
 #   - only encounters inside the WCPFC Convention Area (the SQL keeps its bounding box)
 #   - partner group from GFW's vessel class of the partner that year: carrier, bunker or tanker, fishing vessel
@@ -124,7 +124,7 @@ carrier_trips_by_fleet <- function(ct) {
 }
 
 # Trips of the fishing vessels that met a carrier whose trip ended at the port (published encounters inside WCPFC), with
-# the end of the vessel's last such encounter on each trip (for sql/q2_carrier_pp_fleet_effort.sql)
+# the end of the vessel's last such encounter on each trip (for carrier_fleet_cells() in r/functions_derived.R)
 prep_carrier_pp_fleet_trips <- function(enc, trips) {
   enc |>
     dplyr::filter(is_published, partner_group == "Carrier", partner_next_is_pp, !is.na(fleet_trip_id)) |>
@@ -135,22 +135,7 @@ prep_carrier_pp_fleet_trips <- function(enc, trips) {
                      encounters = dplyr::n_distinct(encounter_id), last_encounter_time = max(end_time), .groups = "drop") |>
     dplyr::inner_join(dplyr::select(trips, trip_id, departure_time, arrival_time), by = "trip_id")
 }
-# Trips as a BigQuery array literal of STRUCTs (trip_id, ssvid, departure_time, arrival_time, last_encounter_time)
-trips_array_sql <- function(t) {
-  ts <- function(x) paste0("TIMESTAMP '", format(x, "%Y-%m-%d %H:%M:%S", tz = "UTC"), "'")
-  paste0("[", paste0(sprintf("STRUCT('%s' AS trip_id, '%s' AS ssvid, %s AS departure_time, %s AS arrival_time, %s AS last_encounter_time)",
-                            t$trip_id, t$ssvid, ts(t$departure_time), ts(t$arrival_time), ts(t$last_encounter_time)), collapse = ",\n"), "]")
-}
-# Time filter on m.timestamp for those trips: one window per group of overlapping trips (literal, for partition pruning)
-trips_time_filter_sql <- function(t) {
-  t <- dplyr::arrange(t, departure_time)
-  grp <- cumsum(c(TRUE, utils::tail(t$departure_time, -1) > cummax(as.numeric(t$arrival_time))[-nrow(t)]))
-  w <- t |> dplyr::mutate(g = grp) |> dplyr::group_by(g) |>
-    dplyr::summarise(a = min(departure_time), b = max(arrival_time), .groups = "drop")
-  ts <- function(x) paste0("TIMESTAMP '", format(x, "%Y-%m-%d %H:%M:%S", tz = "UTC"), "'")
-  paste(sprintf("(m.timestamp > %s AND m.timestamp <= %s)", ts(w$a), ts(w$b)), collapse = " OR ")
-}
-# Fishing grid of those trips (download) joined to the fleet group, aggregated to `cell` degrees for maps
+# Fishing grid of those trips (carrier_fleet_cells() output) joined to the fleet group, aggregated to `cell` degrees for maps
 prep_carrier_pp_fleet_effort <- function(path, fleet_trips, cell = 0.5) {
   readr::read_csv(path, show_col_types = FALSE, col_types = readr::cols(trip_id = "c", .default = "d")) |>
     dplyr::inner_join(dplyr::select(fleet_trips, trip_id, fleet_group), by = "trip_id") |>
@@ -159,12 +144,6 @@ prep_carrier_pp_fleet_effort <- function(path, fleet_trips, cell = 0.5) {
     dplyr::summarise(before = sum(fishing_hours_before), after = sum(fishing_hours_after), trips = dplyr::n_distinct(trip_id), .groups = "drop")
 }
 
-
-# MMSIs as a BigQuery array literal (for sql/report_vessel_identity.sql)
-ssvid_array_sql <- function(ids) {
-  ids <- sort(unique(ids[grepl("^[0-9]+$", ids)]))
-  paste0("[", paste0("'", ids, "'", collapse = ", "), "]")
-}
 
 # ---- Figures and tables (figures/report/) ------------------------------------------------------------------------
 
@@ -293,6 +272,7 @@ tab_q2_carrier_pp_trips <- function(ct, ident, path) {
                      Encounters = encounters, Where = locations,
                      `Encounters between` = paste(format(first_encounter, "%Y-%m-%d"), "and", format(last_encounter, "%Y-%m-%d")),
                      `Days from last encounter to arrival` = round(days_to_arrival))
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   readr::write_csv(t, path)
   path
 }

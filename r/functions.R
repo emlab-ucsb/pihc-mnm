@@ -42,35 +42,49 @@ bq_dry_run_check <- function(sql, billing_project, max_gb = 10) {
 
 # ---- BigQuery: run a query into a table -------------------------------------
 
-# Runs `sql` and saves the result to bq_project.bq_dataset.bq_table_name (as in the bwbs pipeline).
-# The dry-run estimate is logged first; no cost cap (final pipeline runs are launched deliberately).
+# Runs `sql` and saves the result to bq_project.bq_dataset.bq_table_name (as in the bwbs pipeline): dry-run first and
+# stop above `max_gb`, then log the billed GB (the dry run is an upper bound; clustering prunes the US-only queries).
 # Returns the table metadata so targets can detect changes.
-run_gfw_query_and_save_table <- function(
-  sql,
-  bq_table_name,
-  bq_dataset,
-  billing_project,
-  bq_project,
-  write_disposition = "WRITE_TRUNCATE"
-) {
-  bq_dry_run_check(sql, billing_project, max_gb = Inf)
+run_gfw_query_and_save_table <- function(sql, bq_table_name, bq_dataset, billing_project, bq_project, max_gb = Inf) {
+  bq_dry_run_check(sql, billing_project, max_gb = max_gb)
+  dest <- bigrquery::bq_table(bq_project, bq_dataset, bq_table_name)
+  job <- bigrquery::bq_perform_query(sql, billing = billing_project, destination_table = dest,
+                                     write_disposition = "WRITE_TRUNCATE")
+  bigrquery::bq_job_wait(job, quiet = TRUE)
+  message(sprintf("Billed: %.2f GB (%s)",
+                  as.numeric(bigrquery::bq_job_meta(job)$statistics$query$totalBytesBilled) / 1e9, bq_table_name))
+  bigrquery::bq_table_meta(dest)
+}
 
-  bq_table <- bigrquery::bq_table(
-    project = bq_project,
-    dataset = bq_dataset,
-    table = bq_table_name
-  )
+# Run a query and write its result to a CSV (.csv.gz compressed): dry-run first and stop above `max_gb`. Logs the billed GB.
+download_query_to_csv <- function(sql, path, billing_project, max_gb = 50) {
+  bq_dry_run_check(sql, billing_project, max_gb = max_gb)
+  job <- bigrquery::bq_perform_query(sql, billing = billing_project)
+  bigrquery::bq_job_wait(job, quiet = TRUE)
+  meta <- bigrquery::bq_job_meta(job)
+  # billed bytes (the dry run is an upper bound; clustering on flag prunes the US-only queries)
+  message(sprintf("Billed: %.2f GB (%s)", as.numeric(meta$statistics$query$totalBytesBilled) / 1e9, basename(path)))
+  tb <- bigrquery::as_bq_table(meta$configuration$query$destinationTable)
+  d <- bigrquery::bq_table_download(tb, n_max = Inf, bigint = "numeric", quiet = TRUE)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  readr::write_csv(d, path)
+  path
+}
 
-  bigrquery::bq_project_query(
-    billing_project,
-    sql,
-    destination_table = bq_table,
-    use_legacy_sql = FALSE,
-    allowLargeResults = TRUE,
-    write_disposition = write_disposition
-  )
+# Create the BigQuery dataset if it does not exist. Returns the dataset id.
+bq_ensure_dataset <- function(bq_project, bq_dataset, location = "US") {
+  ds <- bigrquery::bq_dataset(bq_project, bq_dataset)
+  if (!bigrquery::bq_dataset_exists(ds)) bigrquery::bq_dataset_create(ds, location = location)
+  paste(bq_project, bq_dataset, sep = ".")
+}
 
-  bigrquery::bq_table_meta(bq_table)
+# Frozen tables: return the metadata of bq_project.bq_dataset.table when it already exists, and evaluate `build` (the
+# query that makes it) only when it does not. So a new targets store, or a changed SQL, never rebuilds or overwrites a
+# built table; to rebuild one on purpose, delete it in BigQuery first, then tar_invalidate() its target.
+bq_build_once <- function(bq_project, bq_dataset, table, build) {
+  tb <- bigrquery::bq_table(bq_project, bq_dataset, table)
+  if (bigrquery::bq_table_exists(tb)) return(bigrquery::bq_table_meta(tb))
+  build
 }
 
 # ---- BigQuery: build a large partitioned table in date chunks ----------------

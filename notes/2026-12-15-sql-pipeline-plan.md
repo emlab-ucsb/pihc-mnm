@@ -266,3 +266,66 @@ before/after table of dry-run estimates per query goes into this note during the
   - REGION-OTHER float residues: **done in R** (2026-12-16). `build_bq_hours_by_area()` and `build_bq_vessels()` in `r/functions_report.R` now keep `fishing_hours > 1e-6` instead of `> 0`. Residues reach at most about 1.1e-13 h, and the smallest real value is 0.0028 h (10 s). **To do at the next query update:** fix it at the source in `sql/v2/v2_effort_by_area_us.sql`, either with `IF(x < 1e-6, 0, x)` in place of `GREATEST(x, 0)`, or by summing REGION-OTHER directly over positions in neither REGION-US nor REGION-HS (no subtraction). Then drop the R threshold. Not done now because the download rerun costs about 55 GB;
   - a fixed seed for the jitter;
   - tie-breaks in every identity pick.
+
+2026-12-16, **switch-over** (step 8: v2 made definitive; inputs stay frozen until a deliberate refresh):
+
+- **Pipeline 01** is now one script, `_targets_01_data_pull.R` (the former `_targets_01_data_pull_v2.R` plus the source tables
+  of the old pipeline 01). Layer 0 (`zones`, `pihcmnm_ais_messages`, `pihcmnm_trips`, `pihcmnm_encounters`) and the core v2
+  tables are wrapped in `bq_build_once()` (r/functions.R): built only when the table is missing, so a new store or an edited
+  SQL never rebuilds or overwrites them. The old `pihcmnm_effort_by_area`, `pihcmnm_effort_grid` and
+  `pihcmnm_trip_effort_by_area` targets, and all check / compat targets, are gone. Names kept: BigQuery tables `v2_*`,
+  folder `data/v2/`, the SQL in `sql/v2/` (renaming them would rerun the paid downloads; do it at the next full rebuild).
+  Local store: `01_data_pull_v2` copied to `01_data_pull`; `tar_make` after the switch ran only metadata calls (no query).
+- `data/boundaries/zones_bq.gpkg` is frozen too (written only when missing): rebuilt with today's sf / GEOS, the 21 buffer
+  rings get different vertices (same areas to 1e-8), while the BigQuery `zones` table was built from the committed file.
+- **Pipelines 02 and 03** read `data/v2/` directly (file targets; no BigQuery, no `PIHC_DATA_VERSION`). The per-question
+  trip files (`v2_write_trip_files()`), the carrier fleet cells (`carrier_fleet_cells()`, `carrier_fleet_hourly()`) and the
+  identities (`read_vessel_identity_for()`, the combined identity file filtered to the MMSIs of each use) are cut in R into
+  `data/v2/derived/`.
+- **Check** against the validated v2 stores (`02_report_v2`, `03_public_comment_v2`), every target:
+  - pipeline 03: identical, except the identity file (now the combined file) and its object (same values, readr attributes);
+  - pipeline 02: 114 identical. Objects that differ: `hours_wcpfc`, `vessels`, `hours_units`, `q1_data`, exactly the
+    REGION-OTHER residue rows that the new `> 1e-6` filter drops (filtering the validated objects the same way makes them
+    identical); identity as above. 11 maps differ in bytes only: their inputs are identical, and redrawing one in fresh R
+    sessions from either store gives the same bytes (a third hash), so the PNG bytes depend on the R session, as already
+    seen between the earlier runs. `facts_bq` and every table identical.
+- **Removed:** 27 old SQL files (in git history; `sql/pihcmnm_encounter_vessel_trips.sql` kept for a refresh of the frozen
+  encounter trips, `sql/check_encounters_raw_vs_published.sql` kept as a documented check), the R helpers that built SQL
+  literals or downloads (`download_bq_query_to_csv()`, `bq_table_modified()`, `trips_array_sql()`, ...), the v2 check
+  helpers that compared with the old files. Kept for future re-validation: `v2_compare_csv()`, `v2_compare_stores()`,
+  `v2_same_unordered()`.
+- **Report re-rendered on the Mac** from the v2 data (figures untrimmed): the text of all 15 pages is identical to the
+  previous HTML (2,539 lines, every number, table and caption). The 37 figures were compared one by one in a side-by-side
+  viewer (10 byte-identical, 27 differ only in rendering: trimming, font metrics). Supplementary list
+  `closed_area_fishing_vessels_trips.csv`: 2 callsigns from tied GFW identities (now resolved by vessel_id, so stable) and
+  one value at a rounding edge (85.835 h: 85.84 before, 85.83 now). Local check folders, old downloads and the check
+  stores deleted.
+
+2026-12-16, **names without "v2"** (one version only):
+
+- BigQuery: the v2 tables copied (free copy jobs) into `emlab-gcp.pihc_mnm` as `fleet_years`, `trips_base`, `positions`,
+  `trips`, `trip_effort_by_area`, `encounter_vessel_trips_frozen`, `vessel_identity_frozen`; `monument_fishing` rebuilt.
+  One dataset now. SQL in `sql/` (no `sql/v2/`), targets and R functions without the `v2_` prefix (`r/functions_v2.R`
+  split into `r/functions_derived.R`, the per-question files, and `r/functions_checks.R`, the comparison tools; the
+  BigQuery helpers moved to `r/functions.R`). Downloads in `data/bq/`, per-question files in `data/derived/`.
+  The `*_v2` port columns keep their name: they refer to GFW's anchorage table `named_anchorages_v20260302`.
+- The 19 downloads rebuilt under the new names: 172 GB billed (~$1). Dry runs on the copied `positions` table came out
+  higher than before (61-67 GB for the transits and closed-area pings; billed 6-10 GB as before): approved manually,
+  cap `max_gb_scans` = 70 for those 4. All 19 hold the same values as before (`compare_csv()`: same rows, numbers within
+  1.4e-12; 9 byte-identical).
+- Report figures in `figures/report/` and tables in `tables/report/` named by their number in the report
+  (`fig_2.3_grid_map_longline.png`, `tab_E.1_rings_by_monument.csv`; `tab_3_us_ps_ports.csv`: the unnumbered port list
+  of Chapter 3).
+- Supplementary list hours now round half up (`round(x + 1e-9, 2)`): plain `round()` flipped values sitting exactly on
+  a .xx5 edge with the 1e-15 float noise of each run (CAPE MAY 110.35 / 110.36 between two runs today). Against the
+  previous HTML: NAHOA 0.22 -> 0.23 h and TRACEY C 494.40 -> 494.41 h, plus the 2 tied callsigns.
+- The report now tracks the two supplementary lists (`tar_quarto()` extra_files), so a change in pipeline 03 re-renders
+  it (run 03 before 02).
+- Check: report re-rendered; text of all 15 pages identical to the previous HTML (2,539 lines); 02 / 03 targets identical
+  or equal within 1e-9 apart from row order and the figure bytes (session).
+- **Still to do:** rebuild the figures on sequoia (trimming) and re-render there; copy the local `01_data_pull` store to
+  Nextcloud (otherwise a run there redoes the downloads, ~170 GB billed).
+- Deleted in BigQuery (2026-12-16): the dataset `pihc_mnm_v2` (8 tables, copies of the tables above) and the unused
+  `pihcmnm_effort_by_area`, `pihcmnm_effort_grid`, `pihcmnm_trip_effort_by_area`. `pihc_mnm` holds the 12 tables of
+  pipeline 01 (221.9 GB).
+

@@ -1,5 +1,6 @@
 # Q2 Pago Pago: port visits and where vessels fished before arriving ------------------------------------
-# Inputs: the raw downloads of sql/q2_port_trips.sql and sql/q2_port_trip_effort_by_area.sql (pipeline 02).
+# Inputs: q2_pago_pago_trips.csv and q2_pago_pago_trip_effort_by_area.csv (cut by pipeline 02 from the trip downloads,
+# write_trip_files() in r/functions_derived.R).
 # Trips are classified here, not in SQL (decisions: notes/2026-12-14-q2-pago-pago.md):
 #   hop          Pago Pago -> Pago Pago trip shorter than hop_max_hours with no fishing: a move in or near the harbour,
 #                part of the same stay (not counted as a port visit)
@@ -333,6 +334,7 @@ tab_q2_rings <- function(effort, pre, path) {
     dplyr::mutate(v = dplyr::coalesce(v, "-")) |>
     tidyr::pivot_wider(names_from = col, values_from = v)
   dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   readr::write_csv(t, path)
   path
 }

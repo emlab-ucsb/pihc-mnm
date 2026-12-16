@@ -337,21 +337,6 @@ pc_change_legend <- function(base = 9) {
 
 # Supplementary vessel and trip lists ----
 
-# Trips of the monument fishing table (pipeline 02 download, rows with a trip_id) as a BigQuery ARRAY<STRUCT>
-# literal, plus the constant list of dates they cover, for sql/public_comment_monument_fishing_trips.sql
-monument_trips_sql <- function(monument_fishing) {
-  t <- monument_fishing |>
-    dplyr::filter(!is.na(trip_id)) |>
-    dplyr::distinct(trip_id, ssvid, departure_time, arrival_time)
-  f <- function(x) format(x, "%Y-%m-%d %H:%M:%S", tz = "UTC")
-  trips <- paste0("[", paste(sprintf(
-    'STRUCT("%s" AS trip_id, "%s" AS ssvid, TIMESTAMP "%s" AS departure_time, TIMESTAMP "%s" AS arrival_time)',
-    t$trip_id, t$ssvid, f(t$departure_time), f(t$arrival_time)), collapse = ",\n"), "]")
-  dates <- sort(unique(unlist(lapply(seq_len(nrow(t)), function(i)
-    as.character(seq(as.Date(t$departure_time[i], tz = "UTC"), as.Date(t$arrival_time[i], tz = "UTC"), by = "day"))))))
-  list(trips = trips, dates = paste0("[", paste(sprintf('DATE "%s"', dates), collapse = ","), "]"))
-}
-
 read_monument_fishing_trips_csv <- function(path) {
   readr::read_csv(path, show_col_types = FALSE, col_types = readr::cols(
     trip_id = "c", area_id = "c", area_status = "c", first_fishing = "T", last_fishing = "T", .default = "d"))
@@ -395,13 +380,15 @@ build_monument_fishing_trip_list <- function(monument_fishing, trip_fishing, ide
       ais_coverage_pct = round(100 * pmin(coverage, 1)),
       well_measured = coverage >= min_coverage & edge_bridged_hours / duration_hours <= max_edge_share
     ) |>
+    # hours to 2 decimals, half up: + 1e-9 absorbs the ~1e-15 float noise between runs (summation order), which otherwise
+    # flips values that sit exactly on a .xx5 edge (hours are >= 0)
     dplyr::transmute(ssvid, shipname, callsign, imo, vessel_class, area_id, area_status, trip_id,
                      departure_time, departure_port, departure_iso3, arrival_time, arrival_port, arrival_iso3,
                      first_fishing_inside = first_fishing, last_fishing_inside = last_fishing,
-                     fishing_pings_inside, fishing_hours_inside = round(fishing_hours_inside, 2),
-                     fishing_hours_inside_conservative = round(fishing_hours_inside_conservative, 2),
-                     fishing_pings_outside, fishing_hours_outside = round(fishing_hours_outside, 2),
-                     fishing_hours_outside_conservative = round(fishing_hours_outside_conservative, 2),
+                     fishing_pings_inside, fishing_hours_inside = round(fishing_hours_inside + 1e-9, 2),
+                     fishing_hours_inside_conservative = round(fishing_hours_inside_conservative + 1e-9, 2),
+                     fishing_pings_outside, fishing_hours_outside = round(fishing_hours_outside + 1e-9, 2),
+                     fishing_hours_outside_conservative = round(fishing_hours_outside_conservative + 1e-9, 2),
                      ais_coverage_pct, well_measured) |>
     dplyr::arrange(area_id, first_fishing_inside)
   if (anyNA(out$fishing_pings_inside)) stop("Monument fishing rows not found in the trip fishing query")

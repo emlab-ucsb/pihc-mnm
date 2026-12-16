@@ -16,14 +16,20 @@ Research questions cover: purse seine and longline effort inside and outside the
 
 ```
 pihc-mnm
-├── data/                      # Small processed inputs (see data/README.md)
-│   └── boundaries/            # Monument boundaries, old and new layouts
-├── r/
-│   ├── 01_boundaries.R        # Standalone: builds data/boundaries/ from the raw Nextcloud files
-│   └── functions.R            # Helpers for the targets pipelines (BigQuery upload/query/download)
-├── sql/                       # BigQuery SQL templates (glue placeholders)
-├── _targets.yaml              # targets projects and stores (stores live in Nextcloud)
-└── _targets_01_data_pull.R    # Pipeline: upload geodata to BigQuery, run GFW queries, download results
+├── data/                                 # Processed inputs; BigQuery tables and downloads documented in data/README.md
+│   ├── boundaries/                       # Monument boundaries, EEZs, analysis areas
+│   ├── bq/                               # Pipeline 01 downloads (gitignored)
+│   └── derived/                          # Per-question files cut from them by pipelines 02 / 03 (gitignored)
+├── r/                                    # Functions of the pipelines; r/01_boundaries.R builds data/boundaries/
+├── sql/                                  # BigQuery SQL templates (glue placeholders), one per table or download
+├── report/                               # Quarto book (rendered to docs/bq_gfw_analysis/)
+├── figures/, tables/                     # Pipeline outputs (report/: named by report number; gitignored)
+├── notes/                                # Decisions and checks, by date
+├── _targets.yaml                         # targets projects and stores (stores live in Nextcloud)
+├── _targets_00_gfwr_preliminary_analysis.R  # Pipeline 00: preliminary analysis with the free GFW API (slides)
+├── _targets_01_data_pull.R               # Pipeline 01: BigQuery tables and downloads (data/bq/)
+├── _targets_02_report.R                  # Pipeline 02: report figures, tables and the Quarto book
+└── _targets_03_public_comment.R          # Pipeline 03: public comment figures and supplementary lists
 ```
 
 Raw and large data live in the emLab Nextcloud project folder
@@ -31,17 +37,24 @@ Raw and large data live in the emLab Nextcloud project folder
 
 ## Running
 
-Requires R 4.6.1 and access to the `emlab-gcp` BigQuery project.
+Requires R 4.6.1 and access to the `emlab-gcp` BigQuery project (pipeline 01 only).
 
 1. Build the processed geofiles (standalone scripts, run as needed):
    ```bash
    Rscript r/01_boundaries.R
    ```
-2. Run the data pull pipeline (uploads geodata to `emlab-gcp.pihc_mnm` and runs the queries):
+2. Pipeline 01, the BigQuery tables and the downloads in `data/bq/`. Every query is dry-run first and stops above its
+   cost cap; the source tables are frozen (built only when missing):
    ```r
    targets::tar_make(script = "_targets_01_data_pull.R")
    ```
-   Every query is dry-run first and stops if it would scan more than 10 GB.
+3. Pipelines 02 (report) and 03 (public comment), from the downloads (no BigQuery):
+   ```r
+   targets::tar_make(script = "_targets_02_report.R")
+   targets::tar_make(script = "_targets_03_public_comment.R")
+   ```
+   With `PIHC_PROJ_DIR` set (a local project folder), pass the store explicitly, e.g.
+   `store = file.path(Sys.getenv("PIHC_PROJ_DIR"), "data/_targets/02_report")`.
 
 ## Data sources
 

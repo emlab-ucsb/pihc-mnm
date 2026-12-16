@@ -15,7 +15,7 @@ if (exists("gg_unit_ext")) gg_unit_ext$WK <- list(x = c(162.5, 171.5), y = c(15,
 if (exists("gg_unit_name")) gg_unit_name[["WK"]] <- "Wake"
 
 # Map extents of the monument units as a BigQuery array of STRUCT(code, xmin, xmax, ymin, ymax), for
-# sql/report_transit_grid_us.sql. Extents crossing the antimeridian (lon < -180) are split in two.
+# sql/transit_grid_us.sql and vessel_grid_us.sql. Extents crossing the antimeridian (lon < -180) are split in two.
 report_extents_sql <- function(ext = gg_unit_ext, pad = 0.2) {
   rows <- unlist(lapply(names(ext), function(k) {
     x <- ext[[k]]$x + c(-pad, pad); y <- ext[[k]]$y + c(-pad, pad)
@@ -24,50 +24,6 @@ report_extents_sql <- function(ext = gg_unit_ext, pad = 0.2) {
                                       k, p[1], p[2], y[1], y[2]), character(1))
   }))
   paste0("[", paste(rows, collapse = ", "), "]")
-}
-
-# ---- Downloads ----------------------------------------------------------------------
-
-# Last-modified time of a BigQuery table (free metadata call). Downloads depend on it, so they run
-# again when pipeline 01 rebuilds the table.
-bq_table_modified <- function(bq_project, bq_dataset, table) {
-  if (identical(Sys.getenv("PIHC_OFFLINE"), "1")) return("offline")
-  bigrquery::bq_table_meta(bigrquery::bq_table(bq_project, bq_dataset, table))$lastModifiedTime
-}
-
-# Runs `sql` (its dry-run estimate is logged first) and writes the result to a CSV, gzipped when the
-# path ends in .gz. Returns the path (for format = "file" targets).
-download_bq_query_to_csv <- function(sql, path, billing_project) {
-  # offline mode (PIHC_OFFLINE=1): reuse the CSV already downloaded, without querying BigQuery
-  if (identical(Sys.getenv("PIHC_OFFLINE"), "1")) {
-    if (!file.exists(path)) stop("Offline mode: ", path, " is missing (it needs a BigQuery download)")
-    message("Offline mode: reusing ", path)
-    return(path)
-  }
-  bq_dry_run_check(sql, billing_project, max_gb = Inf)
-  tb <- bigrquery::bq_project_query(billing_project, sql)
-  d <- bigrquery::bq_table_download(tb, n_max = Inf, bigint = "numeric", quiet = TRUE)
-  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  readr::write_csv(d, path)
-  path
-}
-
-# Windows for sql/report_closed_fishing_pings_us.sql from the trip-level table of fishing inside the monuments:
-# one window per vessel x area x trip fishing while closed (first / last closed-area fishing ping), as a BigQuery
-# ARRAY<STRUCT> literal, plus the constant list of dates they cover (+/- window_hours) for partition pruning
-closed_fishing_windows_sql <- function(monument_fishing, window_hours = 24) {
-  w <- dplyr::filter(monument_fishing, area_status == "closed") |>
-    dplyr::arrange(area_id, ssvid, first_fishing_ping) |>
-    dplyr::transmute(window_id = sprintf("w%02d", dplyr::row_number()), ssvid, area_id,
-                     unit = sub("^([A-Z]+-[A-Z]{2}).*$", "\\1", area_id), t0 = first_fishing_ping, t1 = last_fishing_ping)
-  f <- function(t) format(t, "%Y-%m-%d %H:%M:%S", tz = "UTC")
-  windows <- paste0("[", paste(sprintf(
-    'STRUCT("%s" AS window_id, "%s" AS ssvid, "%s" AS unit, TIMESTAMP "%s" AS first_closed_fishing, TIMESTAMP "%s" AS last_closed_fishing)',
-    w$window_id, w$ssvid, w$unit, f(w$t0), f(w$t1)), collapse = ",\n"), "]")
-  pad <- ceiling(window_hours / 24)
-  dates <- sort(unique(unlist(lapply(seq_len(nrow(w)), function(i)
-    as.character(seq(as.Date(w$t0[i], tz = "UTC") - pad, as.Date(w$t1[i], tz = "UTC") + pad, by = "day"))))))
-  list(windows = windows, dates = paste0("[", paste(sprintf('DATE "%s"', dates), collapse = ","), "]"))
 }
 
 read_effort_by_area_csv <- function(path) {
@@ -88,13 +44,10 @@ read_band_daily_csv <- function(path) {
   ))
 }
 
-# MMSIs of the downloaded tables (CSV paths) as a BigQuery array literal, for sql/report_vessel_identity.sql
-report_ssvid_list_sql <- function(paths) {
-  ids <- sort(unique(unlist(lapply(paths, function(p) {
-    readr::read_csv(p, show_col_types = FALSE, col_types = readr::cols(.default = "c"))$ssvid
-  }))))
-  ids <- ids[grepl("^[0-9]+$", ids)]
-  paste0("[", paste0("'", ids, "'", collapse = ", "), "]")
+# MMSIs (numeric ones) of the rows of CSV files
+csv_ssvids <- function(paths) {
+  ids <- unique(unlist(lapply(paths, function(p) readr::read_csv(p, show_col_types = FALSE, col_types = readr::cols(.default = "c"))$ssvid)))
+  ids[grepl("^[0-9]+$", ids)]
 }
 
 read_vessel_identity_csv <- function(path) {
@@ -103,6 +56,13 @@ read_vessel_identity_csv <- function(path) {
     flag = "c", first_timestamp = "T", last_timestamp = "T", geartype = "c", source_code = "c",
     is_fishing = "l", is_carrier = "l", multi_identity = "l", timestamp_overlap = "l", .default = "d"
   ))
+}
+
+# The identity rows of the given MMSIs, from the identity download of pipeline 01 (all monument, transit and carrier
+# vessels in one file)
+read_vessel_identity_for <- function(path, ssvids) {
+  x <- read_vessel_identity_csv(path)
+  x[x$ssvid %in% ssvids, ]
 }
 
 # Registry identity of each row, matched by MMSI AND time: the identity_core period of the same ssvid
@@ -945,7 +905,7 @@ fig_bq_closed_fishing_overview <- function(grid, monument_fishing, areas_all, wc
 }
 
 # ---- Ping-level checks of the fishing inside the monuments while closed ----------------------------------------
-# (data/bq_gfw_analysis/closed_fishing_pings_us.csv.gz, sql/report_closed_fishing_pings_us.sql: every position of
+# (data/bq/closed_fishing_pings_us.csv.gz, sql/closed_area_pings.sql: every position of
 # each vessel from 24 h before to 24 h after its closed-area fishing on a trip)
 
 read_closed_fishing_pings_csv <- function(path) {
@@ -1305,7 +1265,7 @@ fig_bq_where_fleet_map <- function(gear_bins, areas_all, wcpfc, high_seas, land,
 # January 2015 - September 2026, both gears. Each measure on one linear scale shared by all rows (hours and vessels: 0 to
 # the maximum over all maps; transits: 0 to 100+ h, as they gather in a few corridors). Column headings on top, and one
 # horizontal colour bar under each column at the bottom. Boundary lines are described in the caption (no line legend).
-# vgrid: the vessel grid download (sql/report_vessel_grid_us.sql); tgrid: transit_grid (sql/report_transit_grid_us.sql)
+# vgrid: the vessel grid download (sql/vessel_grid_us.sql); tgrid: transit_grid (sql/transit_grid_us.sql)
 fig_bq_units_hours_vessels <- function(bins, vgrid, tgrid, areas_all, wcpfc, high_seas, land, codes, path) {
   greens <- c("#e5f5e0", "#c7e9c0", "#a1d99b", "#74c476", "#41ab5d", "#238b45", "#005a32")
   purples <- c("#efe6f5", "#d8c3e6", "#bd9bd3", "#9e72bd", "#7f4ea3", "#5f3184", "#3d1a5c")
@@ -1354,7 +1314,7 @@ fig_bq_units_hours_vessels <- function(bins, vgrid, tgrid, areas_all, wcpfc, hig
 # US drifting longline fishing on the high seas east of New Zealand (south of 30 S, appendix A): map of fishing hours
 # per 0.1 deg cell (left), hours per calendar month (seasonality, top right) and vessels per year with their share of
 # the US longliners fishing in the WCPFC Convention Area that year (bottom right). Jan 2015 - Sep 2026.
-# g: effort_grid_us; v: the per vessel x month download (sql/report_nz_longline_vessels_us.sql); fy: q1_data$fleet_year
+# g: effort_grid_us; v: the per vessel x month download (sql/nz_longline_vessels_us.sql); fy: q1_data$fleet_year
 fig_bq_nz_longline <- function(g, v, fy, areas_all, wcpfc, high_seas, land, path) {
   ext <- list(x = c(-190, -128), y = c(-48, -28))
   crs <- gg_crs(-38, -160); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
@@ -1418,7 +1378,7 @@ build_zone_summary <- function(e, tr, tz) {
     dplyr::mutate(tz, area = area_id)) |>
     dplyr::mutate(gear = gear_group(vessel_class)) |>
     dplyr::summarise(h = sum(hours), .by = c(gear, ssvid, area))
-  # other EEZs are not a zone polygon: WCPFC minus US EEZs minus high seas per vessel, as in sql/pihcmnm_effort_by_area.sql
+  # other EEZs are not a zone polygon: WCPFC minus US EEZs minus high seas per vessel, as in sql/effort_by_area_us.sql
   other <- dplyr::filter(trans, area %in% c("WCPFC", "REGION-US", "REGION-HS")) |>
     dplyr::summarise(h = sum(h[area == "WCPFC"]) - sum(h[area != "WCPFC"]), .by = c(gear, ssvid)) |>
     dplyr::mutate(area = "REGION-OTHER")
@@ -1520,8 +1480,8 @@ fig_bq_reopening_map <- function(bins, areas_all, wcpfc, high_seas, land, path) 
 # drifting longliners on trips that start and end at a Hawaiʻi port (anchorages in the main Hawaiian Islands: Honolulu,
 # Barbers Point, Hilo, Kahului, Lahaina, ...), January 2015 - September 2026.
 # te: fishing hours by trip and area of the Hawaiʻi trips, with each trip's duration and distance
-# (sql/report_hi_ll_trip_effort_us.sql); ports: all US longline trips by vessel and port pair
-# (sql/report_ll_trip_ports_us.sql). Periods and years are those of the trip's departure.
+# (hi_ll_trip_effort() in r/functions_derived.R); ports: all US longline trips by vessel and port pair
+# (ll_trip_port_pairs()). Periods and years are those of the trip's departure.
 # Returns:
 # - zones: fishing hours and vessels by zone and period (before the expansion, trips leaving Jan 2015 - Aug 2016;
 #   after, Sep 2016 - Sep 2026), with shares of the fleet's hours and vessels. The Hawaiʻi EEZ is given without the
@@ -1558,7 +1518,7 @@ build_pmnm_fleet <- function(te, ports) {
 }
 
 # The Hawaiʻi longline fleet and its ports (appendix of report 1.3), from all US longline trips by vessel and port
-# pair (sql/report_ll_trip_ports_us.sql). Only trips with apparent fishing (inside the WCPFC Convention Area) count.
+# pair (ll_trip_port_pairs() in r/functions_derived.R). Only trips with apparent fishing (inside the WCPFC Convention Area) count.
 # Hawaiʻi trips start and end at a Hawaiʻi port. Returns the vessels with at least one Hawaiʻi trip (the fleet), the
 # share of their trips and fishing hours on Hawaiʻi trips (pooled and per vessel), their other trips, and the US
 # longliners with no Hawaiʻi trip.

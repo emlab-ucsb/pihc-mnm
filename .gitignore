@@ -32,20 +32,16 @@ report/images/
 # Quarto report: build copies of the public comment supplementary lists (originals in data/bq_gfw_public_comment/)
 report/supplementary/
 
-# Pipeline 02 outputs (BigQuery downloads, figures, rendered report): rebuilt by _targets_02_report.R,
-# not tracked until they are final
-data/bq_gfw_analysis/
+# Pipeline 01 downloads (data/bq/) and the per-question files cut from them by pipelines 02 / 03 (data/derived/):
+# rebuilt by the pipelines; several files are large
+data/bq/
+data/derived/
+# Pipeline 02 outputs (figures, rendered report), not tracked until they are final
 figures/preliminary_analysis/bq/
 docs/bq_gfw_analysis/
-# Public comment outputs (downloads and figures), not tracked until final
+# Public comment outputs (supplementary lists, figures), not tracked until final
 data/bq_gfw_public_comment/
 figures/public_comment/
-# Final report figures (pipeline 02, figures/report/), not tracked until final
+# Report figures and tables (pipeline 02, named by their number in the report), not tracked until final
 figures/report/
-
-# v2 SQL pipeline downloads (_targets_01_data_pull_v2.R), not tracked until definitive
-data/v2/
-# v2 check runs of pipelines 02 / 03 (PIHC_DATA_VERSION=base / v2), not tracked
-data/v2base/
-figures/v2/
-figures/v2base/
+tables/report/
