@@ -18,21 +18,19 @@ q3_other_ports_txt <- sprintf("Other ports (%d): %s", length(q3_other_ports),
                               paste(paste(head(q3_other_ports_txt, -1), collapse = ", "), "and", tail(q3_other_ports_txt, 1)))
 ```
 
-This section looks at the ports other than Pago Pago from which the US purse seine fleet operates, to see whether the fleet's destinations changed and whether its fishing grounds depend on its port of operation. For the US purse seine fleet, we detected 992 arrivals at ports after trips with apparent fishing between January 2015 and September 2026, involving 39 vessels and 26 ports.
+This section looks at the ports other than Pago Pago from which the US purse seine fleet operates, to see whether the fleet's operations shifted from US ports to ports in other countries. Between January 2015 and September 2026, we detected 992 port arrivals by the US purse seine fleet following trips with apparent fishing, involving 39 vessels and 26 ports.
 
 ## Use of Pago Pago and other ports
 
-As seen in @sec-pago-pago, the activity of the US purse seiners has declined in recent years, and while their arrivals at Pago Pago also fell, it has remained their main port since 2020 (@fig-q3-ports-year). The ports that were historically important for the fleet lost weight: Pago Pago's share of the arrivals rose from 27% in 2015-2019, when Majuro (31%) and Pohnpei (23%) dominated, to 47% in 2020-2023 and 31% in 2024-2026.
+As seen in @sec-pago-pago, the activity of the US purse seiners has declined in recent years, and while their arrivals at Pago Pago also fell, it has remained their main port since 2020 (@fig-q3-ports-year). The ports that were historically important for the fleet lost weight: Pago Pago's share of the arrivals rose from 27% in 2015-2019, when Majuro (31%) and Pohnpei (23%) dominated, to 47% in 2020-2023 and 31% in 2024-2026. The fall in port arrivals is therefore a fall in the fleet's activity rather than a shift away from Pago Pago.
 
-The fall in port arrivals is therefore a fall in the fleet's activity rather than a shift away from Pago Pago, although part of it may come from the drop in AIS coverage of the US purse seine trips after 2023 (@fig-app-q2-coverage).
+Whichever port they arrived at, the US purse seiners fished away from the monuments and mostly outside US waters. Of the `r hh(qz_h("All zones"))` fishing hours on the trips before an arrival, `r pc(qz_p("Other countries' EEZs"), 0)` were in other countries' EEZs, `r pc(qz_p("High seas"), 0)` on the high seas and `r pc(qz_p("US EEZs"), 1)` in US EEZs, and only `r pc(qz_p("0-50 km ring: all monuments"), 1)` in the 0-50 km periphery of a monument, mostly around Jarvis (@tbl-app-q3-zones).
 
 ```{r}
 #| label: fig-q3-ports-year
 #| fig-cap: !expr 'paste0("Arrivals of US purse seiners after a fishing trip per year, January 2015 - September 2026: share by port (bars, left axis) and number of arrivals (line, right axis). Trips with apparent fishing inside the WCPFC Convention Area. 2015 has incomplete AIS coverage. ", q3_other_ports_txt, ".")'
 fig(q3_fig_ports_year)
 ```
-
-Whichever port they arrived at, the US purse seiners fished away from the monuments and mostly outside US waters. Of the `r hh(qz_h("All zones"))` fishing hours on the trips before an arrival, `r pc(qz_p("Other countries' EEZs"), 0)` were in other countries' EEZs, `r pc(qz_p("High seas"), 0)` on the high seas and `r pc(qz_p("US EEZs"), 1)` in US EEZs, and only `r pc(qz_p("0-50 km ring: all monuments"), 1)` in the 0-50 km periphery of a monument, mostly around Jarvis (@tbl-app-q3-zones).
 
 ## Transshipment {#sec-other-ports-encounters}
 
