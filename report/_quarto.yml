@@ -1,5 +1,7 @@
 project:
   type: book
+  # links to appendix sections (sec-app-*) read "Appendix A.x", not "Section A.x"
+  post-render: appendix-xref.R
   output-dir: ../docs/bq_gfw_analysis
   # Supplementary vessel and trip lists, copied into report/supplementary/ by appendix_b.qmd
   resources:
