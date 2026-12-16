@@ -21,7 +21,6 @@ book:
     - other_ports.qmd
     - fleet_trends.qmd
     - data.qmd
-    - open_items.qmd
     - references.qmd
   appendices:
     - appendix_units.qmd
@@ -32,6 +31,8 @@ book:
     - appendix_carriers.qmd
 
 bibliography: references.bib
+# Chicago author-date (pandoc default) without the "———" that replaces a repeated author
+csl: references.csl
 
 crossref:
   appendix-delim: "."

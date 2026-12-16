@@ -12,8 +12,7 @@ f <- facts_bq
 This draft follows the structure of the SOW in four parts (@sec-overview to @sec-closed, @sec-pago-pago,
 @sec-other-ports and @sec-trends), keeps the text of the public comment (@sec-reopening, @sec-boundaries, @sec-closed and
 @sec-trends) and moves all supporting figures and tables to the appendices. Boxes like this one mark
-missing items and points to discuss. They are collected in [Open items](open_items.qmd) and will be removed from the final
-report.
+missing items and points to discuss, and will be removed from the final report.
 :::
 
 The Environmental Markets Lab (emLab) at the University of California, Santa Barbara (UCSB) prepared this
