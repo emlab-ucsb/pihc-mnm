@@ -65,8 +65,6 @@ Fish carriers are refrigerated cargo vessels that collect catch from fishing ves
 
 Transshipment at sea more likely took catch away from Pago Pago. Among the vessels arriving at Pago Pago described in @sec-pago-pago-arrivals and @sec-pago-pago-where, non-US longliners often met carriers on the trip that ended there: over the period, 45% of their trips ending at Pago Pago included at least one encounter with a carrier, a share that rose from 6% in 2016 to 46 to 72% a year in 2022-2026 (@fig-app-q2-ll-carrier), and these trips held on average 59% of their fishing hours before arriving. Part of the catch of these trips may have left on a carrier before the vessel arrived at Pago Pago. US longliners arriving at Pago Pago never met a carrier, and purse seiners almost never did, on only 3 trips, all in 2021 and 1 of them by a US purse seiner (@fig-app-q2-ll-carrier).
 
-An encounter does not confirm a transshipment and, as for the fishing vessels, a carrier trip ending at Pago Pago does not confirm that fish were landed there, but it is the best proxy available from AIS data (encounters and carrier trips are defined in [Data and methods](data.qmd#sec-methods-encounters)).
-
 ```{r}
 #| label: fig-q2-carrier-pp-map
 #| fig-cap: "Encounters at sea on the 4 carrier trips that ended at Pago Pago (triangle), January 2015 - September 2026 (51 encounters inside the WCPFC Convention Area, circles). Colour: fleet of the fishing vessel met (gear, US or non-US). Shading: fishing by those fishing vessels on the same trips, before their last encounter with the carrier, in 0.5 degree cells (darker is more hours)."
@@ -81,3 +79,5 @@ tb <- readr::read_csv(here::here(q2_tab_carrier_pp_trips), show_col_types = FALS
   dplyr::select(-MMSI, -Where)
 knitr::kable(tb, row.names = FALSE, align = vessel_align(tb))
 ```
+
+An encounter does not confirm a transshipment and, as for the fishing vessels, a carrier trip ending at Pago Pago does not confirm that fish were landed there, but it is the best proxy available from AIS data.
