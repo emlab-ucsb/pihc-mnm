@@ -29,7 +29,7 @@ Purse seine arrivals show the opposite picture. US purse seiners made most of th
 fig(q2_fig_us_nonus)
 ```
 
-Part of the fall in US purse seine arrivals after 2023 may come from the data rather than the fleet. The mean AIS coverage of US purse seine trips to Pago Pago fell below normal levels, while the coverage of longline trips stayed consistent (@fig-app-q2-coverage). Not only are fewer vessels presumably operating, but those that do have incomplete AIS records, so much of their fishing is not recorded and many of their trips show no apparent fishing at all and are droped out. We can not explain what causes this, but seems reasonable to interpret the purse seine numbers for 2024-2026 as a lower bound.
+Part of the fall in US purse seine arrivals after 2023 may come from the AIS data rather than the fleet. The mean AIS coverage of US purse seine trips to Pago Pago fell below normal levels, while the coverage of longline trips stayed consistent (@fig-app-q2-coverage). Not only are fewer purse seiners presumably operating out of Pago Pago, but those still active have incomplete AIS records. Much of their fishing therefore goes unrecorded, and many of their trips show no apparent fishing and get dropped from the analysis. We can not explain what causes this, but seems reasonable to interpret the purse seine numbers for 2024-2026 as a lower bound.
 
 ## Where vessels fished before arriving
 
