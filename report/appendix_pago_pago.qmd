@@ -34,16 +34,39 @@ fig(q2_fig_flags)
 fig(q2_fig_coverage)
 ```
 
-## Non-US longliners that meet carriers before arriving {#sec-app-pago-pago-ll-carriers}
+## Fish carriers {#sec-app-pago-pago-carriers}
 
-The non-US longliners arriving at Pago Pago increasingly meet carriers on the same trip (@fig-app-q2-ll-carrier).
+Carriers are looked at from two sides. @sec-app-pago-pago-carrier-ports starts from the carriers: every carrier
+trip that met the study fleet anywhere in the WCPFC Convention Area, and the port where it ended. It shows how
+much of the fleet's potentially transshipped catch could reach Pago Pago by carrier.
+@sec-app-pago-pago-ll-carriers starts from the fishing vessels: only the fishing trips that ended at Pago Pago,
+and whether they met a carrier on the way. It shows how much of the catch of the vessels arriving at Pago Pago
+may have left on a carrier before they arrived.
+
+### Where the carriers that met the fleet went {#sec-app-pago-pago-carrier-ports}
+
+@fig-app-q2-carrier-next-port shows the port where each carrier trip that met the study fleet (any US or non-US
+longliner or purse seiner in the WCPFC Convention Area, whether or not it arrives at Pago Pago) ended, by the
+fleet met.
+
+```{r}
+#| label: fig-app-q2-carrier-next-port
+#| fig-cap: "Port where each carrier trip with at least one encounter with the fleet ended, January 2015 - September 2026, by the fleet met (top 10 ports, Pago Pago in red). A trip that met two fleets counts in both panels."
+fig(q2_fig_carrier_next_port)
+```
+
+### Fishing trips arriving at Pago Pago that met a carrier {#sec-app-pago-pago-ll-carriers}
+
+@fig-app-q2-ll-carrier counts only the fishing trips that ended at Pago Pago, US and non-US, longline and purse
+seine, and those that met a carrier on the way. The non-US longliners arriving at Pago Pago increasingly meet
+carriers on the trip that ends there.
 Of the 569 non-US longline fishing trips that ended at Pago Pago, 245 (43%) included at least one encounter with
 a carrier. The share rose from 6% in 2016 and 28 to 42% in 2017-2021 to 46 to 68% in 2022-2026. These trips held
 58% of the non-US longline fishing hours before arriving at Pago Pago (36% in 2015-2019, 60% in 2020-2021 and 71%
 in 2022-2026). Almost all of them were Taiwanese trips (244 of the 471 Taiwanese arrivals), while none of the 75
 Cook Islands arrivals met a carrier. These encounters took place on the high seas, a median of 77 days before the
 vessel arrived at Pago Pago, and 85% of them were followed by the carrier calling at an Asian port, mostly
-Kaohsiung (@fig-app-q2-carrier-next-port). US longliners arriving at Pago Pago never met a carrier, and purse seiners did on only 3 of their 418
+Kaohsiung. US longliners arriving at Pago Pago never met a carrier, and purse seiners did on only 3 of their 418
 trips ending at Pago Pago. For these non-US longline trips, Pago Pago is not the only port linked to the trip. The
 data cannot show what, if anything, was transferred. Carriers can also deliver fuel, bait or supplies.
 
@@ -51,10 +74,4 @@ data cannot show what, if anything, was transferred. Carriers can also deliver f
 #| label: fig-app-q2-ll-carrier
 #| fig-cap: "Longline and purse seine fishing trips arriving at Pago Pago Harbor per year, US and non-US, and those with at least one encounter with a carrier on the trip (red). Labels: share of trips with a carrier encounter."
 fig(q2_fig_ll_carrier_trips)
-```
-
-```{r}
-#| label: fig-app-q2-carrier-next-port
-#| fig-cap: "Port where each carrier trip with at least one encounter with the fleet ended, January 2015 - September 2026, by the fleet met (top 10 ports, Pago Pago in red). A trip that met two fleets counts in both panels."
-fig(q2_fig_carrier_next_port)
 ```
