@@ -77,24 +77,24 @@ Because some monument boundaries and fishing rules changed at different times, w
 -   Rose Atoll and the original 2006 Papahānaumokuākea monument: closed throughout the study period.
 -   Papahānaumokuākea expansion: closed since its proclamation on August 26, 2016.
 
-## Measures {.unnumbered}
+## Reported values {.unnumbered}
 
-| Measure | What it means |
+@tbl-metrics lists the values used to describe vessel activity throughout the report, with their units and what each one means.
+
+| Measures and units | What it means |
 |:-----------------------------------|:-----------------------------------|
-| Fishing hours | Time spent in apparent fishing. The main measure of fishing effort. |
-| Share of fishing | Fishing hours in an area as a percentage of the same fleet's fishing hours in the whole study area, unless stated otherwise. |
-| Fishing intensity | Fishing hours per 1,000 km² per year, to compare areas of different sizes. |
-| Fishing hours per day | Fishing hours in a map cell divided by the number of days, to compare periods of different lengths. |
-| Vessels | Different vessels with apparent fishing in an area and period. A vessel that fished in two areas counts in both, so vessels do not add up across areas. |
-| Trip | A voyage from one port to the next. Only trips with apparent fishing count as fishing trips. |
-| Transit hours | Time on a trip not classified as fishing, such as travelling, searching or drifting. Time in port and AIS gaps of more than 12 hours are left out. |
-| AIS coverage of a trip | Share of the trip's duration with AIS positions. |
+| Fishing hours (h) | Time spent in apparent fishing. The main measure of fishing effort. |
+| Share of fishing (%) | Fishing hours in an area as a percentage of the same fleet's fishing hours in the whole study area, unless stated otherwise. |
+| Fishing intensity (h per 1,000 km² per year) | Fishing hours per 1,000 km² per year, to compare areas of different sizes. |
+| Fishing hours per day (h per day per cell) | Fishing hours in a map cell divided by the number of days, to compare periods of different lengths. |
+| Vessels (number) | Different vessels with apparent fishing in an area and period. A vessel that fished in two areas counts in both, so vessels do not add up across areas. |
+| Trip (number) | A voyage from one port to the next. Only trips with apparent fishing count as fishing trips. |
+| Transit hours (h) | Time on a trip not classified as fishing, such as travelling, searching or drifting. Time in port and AIS gaps of more than 12 hours are left out. |
+| AIS coverage of a trip (%) | Share of the trip's duration with AIS positions. |
 
 : Measures used in the results {#tbl-metrics tbl-colwidths="\[25,75\]"}
 
-Maps add up fishing hours in square cells of 0.1° (about 11 km), or of 0.5° and 1° (about 55 and 110 km) where indicated.
-
-Hours are not directly comparable between gears, because a longline stays in the water for many hours while a purse seine is set and hauled much faster. We therefore show the two gears separately where possible. Where they are added together, the total mostly reflects longliners, which account for `r pc(ll_share, 0)` of all US fishing hours.
+Maps add up fishing hours in square cells of 0.1°, of 0.5° or 1° where indicated.
 
 ## How each question was analysed {.unnumbered}
 
