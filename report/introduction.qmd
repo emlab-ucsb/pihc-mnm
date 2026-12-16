@@ -1,5 +1,12 @@
 # Introduction {#sec-intro .unnumbered}
 
+```{r}
+#| label: setup-intro
+#| include: false
+source(here::here("report", "_common.R"))
+targets::tar_load("fig_study_area_map", store = report_store)
+```
+
 ## Context {.unnumbered}
 
 The Pacific Islands Heritage Marine National Monument (PIHMNM) covers about 490,000 square miles of open ocean, coral reefs, islands and tuna habitat
@@ -64,7 +71,7 @@ The research questions test some of the claims made for the reopenings. (@tbl-in
 ## Study area {.unnumbered}
 
 The analysis covers the Western and Central Pacific Fisheries Commission (WCPFC) Convention Area
-(CREATE A FIGURE WITH THE SUTYD AREA AND THE MNM BOUNDARIES). To place the monuments in a broader Pacific context, fishing inside each monument is compared
+(@fig-study-area). To place the monuments in a broader Pacific context, fishing inside each monument is compared
 with fishing in:
 
 - buffer rings of 10, 25 and 50 km outside each monument boundary.
@@ -72,18 +79,8 @@ with fishing in:
 - the American Samoa EEZ, split into three sectors,
 - other countries' EEZs and the high seas in the WCPFC Convention Area.
 
-## Data and caveats {.unnumbered}
-
-The analysis uses Global Fishing Watch (GFW) AIS data [@GFW2026v5] for drifting longliners and purse seiners
-of any flag in the WCPFC Convention Area, from January 2015 to September 2026. GFW infers apparent fishing
-from each vessel's movements [@Kroodsma2018]. Trips, port visits and encounters between vessels also come
-from GFW. Four points limit what these data can show:
-
-- **AIS coverage.** Not all vessels carry AIS, vessels can turn it off, and reception varies in space and
-  time, so AIS generally underestimates activity. Coverage improved over the early years of the data, so 2015
-  is included for completeness but trends are only reliable from 2016.
-- **Effort, not catch.** Apparent fishing hours are model estimates, not observed fishing. They say where and how much
-  vessels fished, not how much they caught, its value, or which species.
-- **Port visits.** A detected port visit does not confirm that fish was landed, or how much.
-- **Encounters.** An encounter between a fishing vessel and a carrier is a potential transshipment. It does
-  not confirm that fish was transferred, nor how much or which species.
+```{r}
+#| label: fig-study-area
+#| fig-cap: "Study area: the WCPFC Convention Area, with the US EEZs, other countries' EEZs and the high seas, and the Pacific marine national monuments by proclamation. PIHMNM: 2009 proclamation (0-50 nm around each island) and 2014 expansion (50-200 nm around Johnston, Jarvis and Wake). Rose Atoll: 2009 proclamation. Papahānaumokuākea: 2006 proclamation and 2016 expansion. Right: the monument region."
+fig(fig_study_area_map)
+```

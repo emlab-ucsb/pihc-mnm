@@ -1587,3 +1587,73 @@ fig_bq_pmnm_band <- function(pm_hours, g, areas_all, wcpfc, high_seas, land, pat
   p <- patchwork::wrap_plots(bars, map, ncol = 1, heights = c(bars_h, map_h))
   gg_save(p, path, W, bars_h + map_h + 3.1)
 }
+
+# Study area map (report introduction): the WCPFC Convention Area with US EEZs, other countries' EEZs and high seas,
+# and the monuments coloured by monument, original (dark) and expanded (light) areas by proclamation; inset of the
+# monument region, as tall as the main map, legend in two rows at the bottom
+fig_bq_study_area_map <- function(areas_all, wcpfc, high_seas, land, path) {
+  crs <- gg_crs(0, -150); dg <- 6378137 * pi / 180
+  L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
+  old <- suppressMessages(sf::sf_use_s2(FALSE)); on.exit(suppressMessages(sf::sf_use_s2(old)), add = TRUE)
+  hs <- suppressWarnings(sf::st_intersection(sf::st_union(sf::st_geometry(L$hs)), sf::st_union(sf::st_geometry(L$wc))))
+  tint <- function(col, w) grDevices::rgb(t(w * grDevices::col2rgb("white") + (1 - w) * grDevices::col2rgb(col)), maxColorValue = 255)
+  pal <- c(blue = "#257de0", orange = "#f47230", aqua = "#00b894")  # dataviz default slots 1-3
+  zones <- c("Other countries' EEZs" = "#dfe4e8", "High seas" = "#f6f8fa", "US EEZs" = "#ead9bd")
+  mons <- c(
+    "PIHMNM: 2009 proclamation (0-50 nm)" = pal[["blue"]],
+    "PIHMNM: 2014 expansion (50-200 nm)" = tint(pal[["blue"]], 0.6),
+    "Rose Atoll: 2009 proclamation" = pal[["orange"]],
+    "Papahānaumokuākea: 2006 proclamation" = pal[["aqua"]],
+    "Papahānaumokuākea: 2016 expansion" = tint(pal[["aqua"]], 0.6))
+  m <- L$mon; pre <- sub("-.*", "", m$area_id)
+  m$cls <- dplyr::case_when(
+    pre == "PIHMNM" & m$area_type == "core" ~ names(mons)[1], pre == "PIHMNM" ~ names(mons)[2],
+    pre == "RAMNM" ~ names(mons)[3],
+    pre == "PMNM" & m$area_type == "core" ~ names(mons)[4], pre == "PMNM" ~ names(mons)[5])
+  sfz <- function(g, k) sf::st_sf(cls = k, geometry = sf::st_geometry(g))
+  layers <- function(lw = 1) list(
+    ggplot2::geom_sf(data = sfz(sf::st_union(sf::st_geometry(L$wc)), names(zones)[1]), ggplot2::aes(fill = cls), colour = NA),
+    ggplot2::geom_sf(data = sfz(hs, names(zones)[2]), ggplot2::aes(fill = cls), colour = NA),
+    ggplot2::geom_sf(data = sfz(L$eez, names(zones)[3]), ggplot2::aes(fill = cls), colour = gg_col$eez, linewidth = 0.3 * lw),
+    ggplot2::geom_sf(data = m, ggplot2::aes(fill = cls), colour = gg_col$ink, linewidth = 0.3 * lw),
+    ggplot2::geom_sf(data = L$land, fill = gg_col$land, colour = gg_col$land_line, linewidth = 0.1),
+    ggplot2::geom_sf(data = L$wc, ggplot2::aes(colour = "WCPFC Convention Area"), fill = NA, linewidth = 0.45 * lw),
+    ggplot2::scale_colour_manual(values = c(`WCPFC Convention Area` = gg_col$wcpfc), name = NULL,
+                                 guide = ggplot2::guide_legend(order = 1, nrow = 2, override.aes = list(linewidth = 0.8))),
+    # legend fills by column, two rows: high seas over other EEZs, US EEZs over Rose Atoll, PIHMNM 0-50 nm over
+    # 50-200 nm, Papahānaumokuākea 2006 over 2016
+    ggplot2::scale_fill_manual(values = c(zones, mons), name = NULL,
+                               breaks = c(names(zones)[c(2, 1, 3)], names(mons)[c(3, 1, 2, 4, 5)]),
+                               guide = ggplot2::guide_legend(nrow = 2, order = 2,
+                                 override.aes = list(colour = c("#b9c1c8", "#b9c1c8", gg_col$eez, rep(gg_col$ink, 5))))))
+  main <- list(x = sf::st_bbox(L$wc)[c(1, 3)] + c(-1, 1) * dg, y = sf::st_bbox(L$wc)[c(2, 4)] + c(-1, 1) * dg)
+  reg <- gg_ext(c(161, -155), c(-19, 33.5), crs)
+  asp <- diff(reg$x) / diff(reg$y); H <- diff(main$y); gap <- 4 * dg
+  # inset as tall as the main map, legend in two rows at the bottom
+  hr <- H; wr <- hr * asp
+  r_reg <- list(x = main$x[2] + gap + c(0, wr), y = main$y)
+  lab <- function(lon, lat, text, ...) { p <- gg_proj(lon, lat, crs); ggplot2::annotate("text", x = p[1, 1], y = p[1, 2], label = text, colour = gg_col$ink, ...) }
+  box <- function(e, lw = 0.6) ggplot2::annotate("rect", xmin = e$x[1], xmax = e$x[2], ymin = e$y[1], ymax = e$y[2], fill = NA, colour = gg_col$ink, linewidth = lw)
+  seg <- function(x1, y1, x2, y2) ggplot2::annotate("segment", x = x1, y = y1, xend = x2, yend = y2, colour = gg_col$ink, linewidth = 0.6, linetype = "dashed")
+  inset <- ggplot2::ggplot() + layers(1.3) +
+    lab(166.6, 15.2, "Wake", size = 3.4, fontface = "bold") + lab(-169.5, 12.2, "Johnston", size = 3.4, fontface = "bold") +
+    lab(-160, -5.8, "Jarvis", size = 3.4, fontface = "bold") + lab(-176.5, -4.6, "Howland\n& Baker", size = 3) +
+    lab(-165.2, 9.6, "Kingman\n& Palmyra", size = 3) + lab(-168.2, -17.6, "Rose Atoll", size = 3) +
+    lab(-172, 32.3, "Papahānaumokuākea", size = 3.4, fontface = "bold") +
+    ggplot2::coord_sf(crs = crs, xlim = reg$x, ylim = reg$y, expand = FALSE, datum = NA) +
+    ggplot2::theme_void() + ggplot2::theme(legend.position = "none", plot.margin = ggplot2::margin(0, 0, 0, 0),
+      panel.border = ggplot2::element_rect(fill = NA, colour = gg_col$ink, linewidth = 0.7))
+  grDevices::pdf(NULL); inset_g <- ggplot2::ggplotGrob(inset); grDevices::dev.off()
+  p <- ggplot2::ggplot() + layers() +
+    ggplot2::annotate("rect", xmin = main$x[2], xmax = Inf, ymin = -Inf, ymax = Inf, fill = "white") +
+    box(reg) +
+    ggplot2::annotation_custom(inset_g, r_reg$x[1], r_reg$x[2], r_reg$y[1], r_reg$y[2]) +
+    seg(reg$x[2], reg$y[2], r_reg$x[1], r_reg$y[2]) + seg(reg$x[2], reg$y[1], r_reg$x[1], r_reg$y[1]) +
+    ggplot2::scale_x_continuous(breaks = c(120, 140, 160, 180, -160, -140)) +
+    ggplot2::coord_sf(crs = crs, xlim = c(main$x[1], r_reg$x[2] + dg), ylim = main$y, expand = FALSE) +
+    ggplot2::labs(x = NULL, y = NULL) + gg_theme(11) +
+    ggplot2::theme(panel.border = ggplot2::element_blank(), panel.background = ggplot2::element_blank(),
+                   legend.position = "bottom", legend.box = "horizontal", legend.box.just = "top",
+                   legend.spacing.x = grid::unit(14, "pt"))
+  gg_save(p, path, 15, 7.4, dpi = 200)
+}

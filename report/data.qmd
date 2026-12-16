@@ -207,11 +207,18 @@ fleet (@sec-other-ports-encounters, @sec-app-carriers).
 
 ## Important caveats {.unnumbered}
 
+The analysis uses Global Fishing Watch (GFW) AIS data [@GFW2026v5] for drifting longliners and purse seiners
+of any flag in the WCPFC Convention Area, from January 2015 to September 2026. GFW infers apparent fishing
+from each vessel's movements [@Kroodsma2018]. Trips, port visits and encounters between vessels also come
+from GFW. These points limit what the data can show:
+
 - **AIS undercounts activity:** not every vessel carries AIS, it can be switched off, and reception
-  varies. AIS coverage of US longliners is incomplete before March 2016 [@USCG2015].
+  varies. AIS coverage of US longliners is incomplete before March 2016 [@USCG2015], so 2015 is included for
+  completeness but trends are only reliable from 2016.
 - **Fishing effort is modelled**, not observed [@Kroodsma2018; @Turner2025]. These data say nothing about
   catch, revenue or species, and the report makes no such claims.
-- A port visit does not confirm a landing, and an encounter does not confirm a transshipment.
+- A port visit does not confirm a landing, or how much was landed. An encounter between a fishing vessel and a
+  carrier is a potential transshipment: it does not confirm that fish was transferred, nor how much or which species.
 - Fishing positions inside a closed area are **apparent fishing** detected from AIS by GFW's model, not
   confirmed violations. A single fishing position counts, and a position that follows a long AIS gap
   carries the hours of the whole gap, so short incursions and inflated hours are possible.

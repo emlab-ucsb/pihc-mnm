@@ -284,6 +284,8 @@ list(
   tar_target(app_fig_jarvis, pc_fig(fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JV",
     file.path(report_fig_dir, "fig_B.3_jarvis_band.png"), single_colour = TRUE, gear_bars = TRUE), width = 8.4), format = "file"),
   # Overview section (report 1.1): US fishing by fleet with the monuments, and per unit the hours and vessels per cell
+  tar_target(fig_study_area_map, fig_bq_study_area_map(areas_all, wcpfc_sf, high_seas_sf, land,
+    file.path(report_fig_dir, "fig_intro_study_area_map.png")), format = "file"),
   tar_target(fig_where_fleet_map, fig_bq_where_fleet_map(gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(report_fig_dir, "fig_1.1_where_fleet_map.png")), format = "file"),
   tar_target(name = vessel_grid, readr::read_csv(vessel_grid_us_csv, show_col_types = FALSE)),
