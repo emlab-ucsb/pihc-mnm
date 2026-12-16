@@ -395,23 +395,16 @@ report_coverage_table <- function(a) {
   )
 }
 
-# Analysis areas per layer (number of areas, total area, what they cover), for the data chapter
-report_areas_table <- function(areas_all) {
-  a <- sf::st_drop_geometry(areas_all)
-  kind <- c(monument = "Monuments", buffer = "Buffer rings", eez = "US EEZs", as_sector = "American Samoa sectors",
-            region = "Whole study area")
-  what <- c(monument = "The seven monument units, with the original monument and its expansion kept apart (2014 for Johnston, Jarvis and Wake, 2016 for Papahānaumokuākea)",
-            buffer = "Waters 0-10, 10-25 and 25-50 km outside the boundary of each monument unit",
-            eez = "Hawaiʻi, American Samoa, Johnston, Jarvis, Wake, Howland and Baker, and Kingman and Palmyra, including the monuments inside them",
-            as_sector = "The American Samoa EEZ split into north, central and south-east sectors, along lines provided by PIHC. Rose Atoll is in the south-east",
-            region = "The WCPFC Convention Area split into US EEZs, other EEZs and high seas")
-  s <- a |> dplyr::group_by(layer) |>
-    dplyr::summarise(n = dplyr::n(), km2 = sum(area_km2), .groups = "drop")
-  s <- s[match(names(what), s$layer), ]
-  data.frame(Areas = unname(kind[s$layer]), Number = s$n, `Total area (km²)` = format(round(s$km2), big.mark = ","),
-             `What they cover` = unname(what[s$layer]), check.names = FALSE)
+# AIS positions per year of US and non-US vessels by gear, with a total row, for the data chapter (columns: Year, US
+# longline, US purse seine, non-US longline, non-US purse seine). path: sql/positions_by_year.sql
+report_positions_table <- function(path) {
+  d <- readr::read_csv(path, col_types = "iccd") |>
+    tidyr::pivot_wider(names_from = c(fleet, gear), values_from = positions, values_fill = 0) |>
+    dplyr::arrange(year)
+  n <- function(x) format(c(x, sum(x)), big.mark = ",", trim = TRUE)
+  data.frame(Year = c(ifelse(d$year == 2026, "2026 (Jan-Sep)", ifelse(d$year == 2015, "2015*", d$year)), "Total"),
+             lapply(d[c("US_longline", "US_purse_seine", "Non-US_longline", "Non-US_purse_seine")], n), check.names = FALSE)
 }
-
 
 # ---- Identity, monument fishing and transit tables ------------------------------------------
 

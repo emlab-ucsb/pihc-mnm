@@ -61,6 +61,7 @@ list(
   tar_target(name = effort_by_area_us_csv, file.path(data_dir, "effort_by_area_us.csv"), format = "file"),
   tar_target(name = effort_grid_us_csv, file.path(data_dir, "effort_grid_us.csv.gz"), format = "file"),
   tar_target(name = effort_grid_1deg_year_csv, file.path(data_dir, "effort_grid_1deg_year_fleets.csv.gz"), format = "file"),
+  tar_target(name = positions_by_year_csv, file.path(data_dir, "positions_by_year.csv"), format = "file"),
   tar_target(name = band_daily_csv, file.path(data_dir, "band_daily_2025.csv"), format = "file"),
   tar_target(name = monument_fishing_us_csv, file.path(data_dir, "monument_fishing_us.csv"), format = "file"),
   tar_target(name = closed_fishing_pings_us_csv, file.path(data_dir, "closed_fishing_pings_us.csv.gz"), format = "file"),
@@ -300,7 +301,7 @@ list(
   # Tables for the report ----
   tar_target(name = unit_tables, build_unit_tables(monument_fishing, transits, unit_areas)),
   tar_target(name = coverage_table, report_coverage_table(effort_by_area_us)),
-  tar_target(name = areas_table, report_areas_table(areas_all)),
+  tar_target(name = positions_table, report_positions_table(positions_by_year_csv)),
 
   # Report: Quarto book (report/, as the bwbs report) -> docs/bq_gfw_analysis/ ----
   # The chapters load the targets above with tar_load() (store from _targets.yaml), so tar_quarto()

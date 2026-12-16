@@ -105,6 +105,7 @@ per-question trip, carrier and identity files from them in R ([r/functions_deriv
 | `effort_by_area_us.csv` | one US vessel x month x reopening flag x area (every layer, incl. the `WCPFC` total and `REGION-OTHER`): pings, hours, fishing / no-score / gap hours, distance |
 | `effort_grid_us.csv.gz` | one 0.1° cell x month x reopening flag x vessel class x monument area: US fishing hours |
 | `effort_grid_1deg_year_fleets.csv.gz` | one 1° cell x year x vessel class x flag group (all flags, WCPFC): fishing hours |
+| `positions_by_year.csv` | one year x fleet (US / non-US) x gear: AIS positions analysed (from `fleet_years`) |
 | `band_daily_2025.csv` | one US vessel x day x PIHMNM 50-200 nm band area (Apr 15 - Aug 15, 2025): fishing and total hours |
 | `nz_longline_vessels_us.csv` | one US longliner x month south of 30°S: fishing hours |
 | `monument_fishing_us.csv` | one US vessel x monument area x trip x open / closed status with fishing (from `monument_fishing`) |

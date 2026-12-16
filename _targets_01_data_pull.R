@@ -481,6 +481,17 @@ list(
     format = "file"
   ),
   tar_file_read(
+    name = positions_by_year_csv,
+    command = "sql/positions_by_year.sql",
+    read = download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                   fleet_years_table = fleet_years_bq$tableReference$tableId),
+      path = file.path(out_dir, "positions_by_year.csv"), billing_project = billing_project, max_gb = max_gb
+    ),
+    format = "file"
+  ),
+  tar_file_read(
     name = band_daily_csv,
     command = "sql/band_daily.sql",
     read = download_query_to_csv(
