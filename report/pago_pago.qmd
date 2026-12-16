@@ -43,9 +43,9 @@ The fishing before arriving at Pago Pago took place away from the monuments. Onl
 fig(q2_fig_pre_hours)
 ```
 
-US longliners arriving at Pago Pago fish close to port. Almost all of their fishing (98% of the hours) took place inside the American Samoa EEZ, most of it in the central sector (57%) and about 21% each in the north and south-east sectors (@fig-q2-map-ll). Over 99.8% of their hours were more than 1,000 km from the islands of the PIHMNM, and none fell within 50 km of a PIHMNM unit (@tbl-app-q2-rings). Non-US longliners fished different grounds with minimal overlap with the US fleet, mostly on the high seas (93%) and in other countries' EEZs (7%). Their trips are also much longer, with a median of 110 days from port to port (interquartile range 69 to 168) against 24 days (13 to 46) for US longliners.
+US longliners arriving at Pago Pago fish close to port. Almost all of their fishing (98% of the hours) took place inside the American Samoa EEZ, most of it in the central sector (57%) and about 21% each in the north and south-east sectors (@fig-q2-map-ll). None of their hours fell within 50 km of a PIHMNM unit (@tbl-app-q2-rings). Non-US longliners fished different grounds with minimal overlap with the US fleet, mostly on the high seas (93%) and in other countries' EEZs (7%). Their trips are also much longer, with a median of 110 days from port to port against 24 days for US longliners.
 
-Purse seiners of both groups share the same equatorial grounds, on the high seas and in other countries' EEZs (@fig-q2-map-ps), on trips of similar length (median 34 days for US and 36 days for non-US purse seiners). US purse seiners fished 49% of their hours in other countries' EEZs, 46% on the high seas and 5% in US EEZs, and non-US purse seiners 85% on the high seas and 15% in other countries' EEZs.
+Purse seiners of both groups share the same equatorial grounds, on the high seas and in other countries' EEZs (@fig-q2-map-ps), on trips of similar length. US purse seiners fished 49% of their hours in other countries' EEZs, 46% on the high seas and 5% in US EEZs, and non-US purse seiners 85% on the high seas and 15% in other countries' EEZs.
 
 ```{r}
 #| label: fig-q2-map-ll
