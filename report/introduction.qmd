@@ -20,9 +20,7 @@ Since 2025, the protection of these expanded waters of the PIHMNM have been unde
 - **2026, proposals for all the monuments.** In March 2026, the Western Pacific Regional Fishery Management
   Council (WESPAC) recommended reopening parts of all four Pacific marine national monuments to commercial
   fishing, including the waters within 50 nm of Johnston, Jarvis and Wake, within 50 nm in
-  Papahānaumokuākea, and within 12 nm of Rose Atoll [@WPRFMC2026a]. NMFS is moving toward a formal proposal to
-  reopen the PIHMNM, citing the cost of the closures to US fishing and to the StarKist tuna cannery in Pago
-  Pago, American Samoa.
+  Papahānaumokuākea, and within 12 nm of Rose Atoll [@WPRFMC2026a].
 - **June 2026, proclamation.** On June 11, 2026, a proclamation was issued attempting to open parts of
   Papahānaumokuākea, Rose Atoll and the Mariana Trench Marine National Monument to commercial fishing
   [@WhiteHouse2026]. Fishing there would also need changes to the rules of the national marine sanctuaries,
@@ -33,10 +31,22 @@ Since 2025, the protection of these expanded waters of the PIHMNM have been unde
   waters within 50 nm staying closed. The public comment period closed on December 9, 2026 [@NMFS2026]. Until
   the rule is final, commercial fishing in these areas remains prohibited.
 
-The Pacific Islands Heritage Coalition (PIHC) asked the Environmental Markets Lab (emLab) at UC Santa
-Barbara for an independent assessment, based on public data, of how much US fleets have used these waters
-and how the monuments relate to the US longline and purse seine fisheries and to the Pago Pago cannery. The
-analysis builds on emLab's
+Several reasons have been given for the reopenings. The 2025 proclamation argued that the closures cut US
+fleets off from nearly half of the US EEZ and pushed them onto the high seas, to compete with "poorly regulated
+and highly subsidized foreign fleets"; that the private sector economy of American Samoa is over 80% dependent
+on the fishing industry; that the monument does little to protect tunas, which do not stay within its
+boundaries, from overfishing; and that existing fishery laws and managers already protect the monument's
+resources [@WhiteHouse2025]. The 2026 proclamation repeats this last point and adds economic opportunity,
+seafood production and support for fishing communities [@WhiteHouse2026]. NMFS has also cited the cost of
+the closures to US fishing businesses, including the StarKist tuna cannery in Pago Pago, American Samoa, and
+NOAA has used a March 2026 data report to argue that the closure around Johnston Atoll shows no spillover
+benefit for the Hawaiʻi longline fishery [@NOAA2026spillover].
+
+Most of these reasons are claims about how fishing fleets use the monument waters and their surroundings,
+claims that public fishing data can test. The Pacific Islands Heritage Coalition (PIHC) asked the Environmental Markets Lab (emLab) at
+UC Santa Barbara for an independent assessment of how much US fleets have used these
+waters and how the monuments relate to the US longline and purse seine fisheries and to the Pago Pago
+cannery. The analysis builds on emLab's
 [earlier work on the Pacific Remote Islands](https://emlab.ucsb.edu/sites/default/files/documents/pri_proposed_sanctuary_report.pdf).
 
 ## Research questions {.unnumbered}
