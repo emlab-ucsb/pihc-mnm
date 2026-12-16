@@ -49,6 +49,15 @@ Requires R 4.6.1 and access to the `emlab-gcp` BigQuery project.
 - **EEZs:** Flanders Marine Institute (2023), Maritime Boundaries Geodatabase: World EEZ v12, marineregions.org (CC BY 4.0).
 - **Fishing activity:** Global Fishing Watch AIS-based fishing effort, port visits and encounters.
 
+## Reference code
+
+Other emLab projects used as references for pulling and processing GFW data:
+
+- [emlab-ucsb/ocean-ghg-bwbs](https://github.com/emlab-ucsb/ocean-ghg-bwbs)
+- [emlab-ucsb/ocean-ghg-ct-ers](https://github.com/emlab-ucsb/ocean-ghg-ct-ers)
+- [emlab-ucsb/ocean-ghg](https://github.com/emlab-ucsb/ocean-ghg)
+- `highseas_fe_chris`: a local project, not on GitHub (`~/Documents/2024/work/emLab/GFW/R/highseas_fe_chris` on Pol's Mac).
+
 ## Contact
 
 Environmental Markets Lab (emLab), UC Santa Barbara: Gavin McDonald (gmcdonald@ucsb.edu) and Pol Carbó-Mestre (pcarbomestre@ucsb.edu).

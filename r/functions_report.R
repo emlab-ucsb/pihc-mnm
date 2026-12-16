@@ -149,7 +149,10 @@ report_pm_area_ids <- function(areas_all) c(areas_all$area_id[areas_all$site_cod
 build_bq_hours_by_area <- function(a, areas_all, area_ids) {
   at <- sf::st_drop_geometry(areas_all)[, c("area_id", "area_type")]
   a <- a |>
-    dplyr::filter(area_id %in% area_ids, fishing_hours > 0) |>
+    # > 1e-6, not > 0: REGION-OTHER is computed in SQL as WCPFC - REGION-US - REGION-HS, and the
+    # floating-point subtraction leaves residues (up to ~1e-13 h) where the true value is 0. Those
+    # residues would count as fishing and vary between runs. Real values start at ~0.0028 h (10 s).
+    dplyr::filter(area_id %in% area_ids, fishing_hours > 1e-6) |>
     dplyr::left_join(at, by = "area_id") |>
     dplyr::mutate(time_range = format(month, "%Y-%m"), year = as.integer(format(month, "%Y")),
                   geartype = vessel_class)
@@ -172,7 +175,8 @@ build_bq_hours_by_area <- function(a, areas_all, area_ids) {
 build_bq_vessels <- function(a, areas_all, area_ids, layers = c("monument", "eez", "as_sector", "region")) {
   at <- sf::st_drop_geometry(areas_all)[, c("area_id", "area_type")]
   a <- a |>
-    dplyr::filter(area_id %in% area_ids, layer %in% layers, fishing_hours > 0) |>
+    # > 1e-6, not > 0: drops REGION-OTHER subtraction residues (see build_bq_hours_by_area()).
+    dplyr::filter(area_id %in% area_ids, layer %in% layers, fishing_hours > 1e-6) |>
     dplyr::left_join(at, by = "area_id") |>
     dplyr::mutate(date = format(month, "%Y-%m"), year = as.integer(format(month, "%Y")),
                   vessel_id = ssvid, geartype = toupper(vessel_class))

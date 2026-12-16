@@ -100,6 +100,9 @@ WITH
   ),
 
   -- REGION-OTHER = WCPFC total - REGION-US - REGION-HS (each position is in at most one region)
+  -- Known issue: the subtraction leaves float residues (up to ~1e-13 h) where the true value is 0;
+  -- R filters them (fishing_hours > 1e-6). At the next update of this query, set values below 1e-6
+  -- to 0 here (or sum REGION-OTHER directly) and drop that R filter. See notes/2026-12-15-sql-pipeline-plan.md.
   region_other AS (
     SELECT
       t.ssvid,

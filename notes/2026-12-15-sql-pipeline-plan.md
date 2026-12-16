@@ -263,6 +263,6 @@ before/after table of dry-run estimates per query goes into this note during the
     - the monument trip list / supplementary list: 2 callsigns from tied identities, and one value at a rounding edge (85.835 h shown as 85.84 vs 85.83).
 - **Conclusion:** v2 reproduces every report and public comment output. The remaining differences come from non-determinism already in the current pipeline (row order, identity ties, float residues, jitter) or from the frozen inputs.
 - **Possible hardening** (not done):
-  - `fishing_hours > 1e-6` instead of `> 0` for REGION-OTHER;
+  - REGION-OTHER float residues: **done in R** (2026-12-16). `build_bq_hours_by_area()` and `build_bq_vessels()` in `r/functions_report.R` now keep `fishing_hours > 1e-6` instead of `> 0`. Residues reach at most about 1.1e-13 h, and the smallest real value is 0.0028 h (10 s). **To do at the next query update:** fix it at the source in `sql/v2/v2_effort_by_area_us.sql`, either with `IF(x < 1e-6, 0, x)` in place of `GREATEST(x, 0)`, or by summing REGION-OTHER directly over positions in neither REGION-US nor REGION-HS (no subtraction). Then drop the R threshold. Not done now because the download rerun costs about 55 GB;
   - a fixed seed for the jitter;
   - tie-breaks in every identity pick.
