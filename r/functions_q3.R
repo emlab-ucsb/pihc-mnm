@@ -300,3 +300,29 @@ fig_q3_hours_route <- function(hr, a, path) {
                   x = NULL, y = "Fishing hours") + gg_theme(12) + gg_bars_theme() + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1))
   gg_save(p, path, 13, 6.5)
 }
+
+# Table F.1 support (report chapter 3): where the US purse seiners fished on the trips before an arrival (any port),
+# by zone, and how much of it was in the 0-50 km ring around each monument. Hours and shares of all pre-arrival hours.
+tab_q3_zones <- function(effort, pre, path) {
+  tot <- sum(pre$fishing_hours)
+  z <- function(cls) sum(pre$fishing_hours[pre$area_class %in% cls])
+  mon <- c("PIHMNM 50-200 nm", "PIHMNM other areas", "Rose Atoll", "Papahānaumokuākea")
+  as <- c("American Samoa N", "American Samoa C", "American Samoa SE")
+  zones <- data.frame(
+    Zone = c("Other countries' EEZs", "High seas", "US EEZs", "  American Samoa EEZ", "  Other US EEZs",
+             "  Inside a monument", "All zones"),
+    hours = c(z("Other EEZs"), z("High seas"), z(c(as, "Other US EEZs", mon)), z(as), z("Other US EEZs"), z(mon), tot))
+  stopifnot(abs(sum(zones$hours[c(1, 2, 3)]) - tot) < 1e-6)  # the three top-level zones cover all pre-arrival hours
+  nm <- c(`PIHMNM-JO` = "Johnston", `PIHMNM-JV` = "Jarvis", `PIHMNM-WK` = "Wake", `PIHMNM-HB` = "Howland and Baker",
+          `PIHMNM-PK` = "Kingman and Palmyra", `RAMNM-RA` = "Rose Atoll", `PMNM-PM` = "Papahānaumokuākea")
+  r <- effort |> dplyr::filter(grepl("-buf", area_id), trip_id %in% pre$effort_trip_id) |>
+    dplyr::mutate(m = unname(nm[sub("-buf.*", "", area_id)])) |>
+    dplyr::group_by(m) |> dplyr::summarise(hours = sum(fishing_hours), .groups = "drop")
+  rings <- data.frame(Zone = paste0("0-50 km ring: ", unname(nm)), hours = unname(sapply(nm, function(x) sum(r$hours[r$m == x]))))
+  rings <- rbind(rings, data.frame(Zone = "0-50 km ring: all monuments", hours = sum(r$hours)))
+  t <- rbind(zones, rings)
+  t$pct <- 100 * t$hours / tot
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  readr::write_csv(t, path)
+  path
+}

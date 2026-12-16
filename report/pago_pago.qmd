@@ -80,4 +80,4 @@ tb <- readr::read_csv(here::here(q2_tab_carrier_pp_trips), show_col_types = FALS
 knitr::kable(tb, row.names = FALSE, align = vessel_align(tb))
 ```
 
-An encounter does not confirm a transshipment and, as for the fishing vessels, a carrier trip ending at Pago Pago does not confirm that fish were landed there, but it is the best proxy available from AIS data.
+Note that an encounter does not confirm a transshipment and, as for the fishing vessels, a carrier trip ending at Pago Pago does not confirm that fish were landed there, but it is the best proxy available from AIS data.

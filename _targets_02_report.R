@@ -168,6 +168,8 @@ list(
   tar_target(name = q3_classes, q2_trip_area_classes(q3_effort)),
   tar_target(name = q3_pre, q3_prearrival(q3_arrivals, q3_classes)),
   tar_target(name = q3_fig_ports_year, fig_q3_ports_year(q3_arrivals, file.path(report_fig_dir, "fig_3.1_us_ps_ports_year.png")), format = "file"),
+  tar_target(name = q3_tab_zones, tab_q3_zones(q3_effort, q3_pre, file.path(report_tab_dir, "tab_F.1_us_ps_prearrival_zones.csv")),
+             format = "file"),
   tar_target(name = q3_tab_ports, tab_q3_ports(q3_arrivals, q3_pre, file.path(report_tab_dir, "tab_3_us_ps_ports.csv"), min_arrivals = 1), format = "file"),
   tar_target(name = q3_enc, q3_us_ps_enc(enc)),
   tar_target(name = q3_enc_fleet_trips, prep_q3_enc_fleet_trips(q3_enc, enc_trips)),
@@ -190,7 +192,7 @@ list(
   tar_target(name = q3_fig_enc_map, fig_q3_us_ps_enc_map(q3_enc, areas_all, wcpfc_sf, high_seas_sf, land,
                                                          file.path(report_fig_dir, "fig_3.2_us_ps_carrier_encounters_map.png"),
                                                          effort = q3_enc_fleet_effort), format = "file"),
-  tar_target(name = q3_tab_enc, tab_q3_us_ps_enc(q3_enc, q3_hours_route, file.path(report_tab_dir, "tab_F.1_us_ps_carrier_encounters.csv")), format = "file"),
+  tar_target(name = q3_tab_enc, tab_q3_us_ps_enc(q3_enc, q3_hours_route, file.path(report_tab_dir, "tab_F.2_us_ps_carrier_encounters.csv")), format = "file"),
 
   # BigQuery data -> the objects the preliminary figures read ----
   tar_target(name = q1_area_ids, report_q1_area_ids(areas_all)),

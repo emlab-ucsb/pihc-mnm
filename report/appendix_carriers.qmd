@@ -1,11 +1,33 @@
-# Encounters between carriers and US purse seiners {#sec-app-carriers}
+# The US purse seine fleet: fishing before arriving and encounters with carriers {#sec-app-carriers}
 
 ```{r}
 #| label: setup-app-carriers
 #| include: false
 source(here::here("report", "_common.R"))
-targets::tar_load("q3_tab_enc", store = report_store)
+targets::tar_load(c("q3_tab_enc", "q3_tab_zones"), store = report_store)
 ```
+
+## Fishing before arriving {#sec-app-q3-zones}
+
+@tbl-app-q3-zones shows where the US purse seiners fished on their trips before arriving at any port. Other
+countries' EEZs, the high seas and the US EEZs add up to all these hours. The US EEZ rows below the total and the
+0-50 km rings break down part of those zones, so they are not added to the total.
+
+```{r}
+#| label: tbl-app-q3-zones
+#| tbl-cap: "Where the US purse seiners fished on their trips before arriving at any port, January 2015 - September 2026: apparent fishing hours inside the WCPFC Convention Area by zone, and in the 0-50 km ring around each monument (outside the monument itself; for Johnston, Jarvis and Wake around the expanded boundary). Shares are of all these hours."
+tb <- readr::read_csv(here::here(q3_tab_zones), show_col_types = FALSE)
+tb <- data.frame(Zone = tb$Zone, `Fishing hours` = formatC(tb$hours, format = "f", digits = 0, big.mark = ","),
+                 `Share (%)` = ifelse(tb$hours <= 0, "-", ifelse(tb$pct < 0.005, "<0.01", sprintf("%.2f", tb$pct))),
+                 check.names = FALSE)
+# total right after the three zones that add up to it (other EEZs, high seas, US EEZs), in bold
+tot <- which(tb$Zone == "All zones"); us <- which(tb$Zone == "US EEZs")
+tb <- tb[c(seq_len(us), tot, setdiff(seq_len(nrow(tb)), c(seq_len(us), tot))), ]
+tb[us + 1, ] <- paste0("**", tb[us + 1, ], "**")
+knitr::kable(tb, row.names = FALSE, align = c("l", "r", "r"))
+```
+
+## Encounters with carriers {#sec-app-q3-enc}
 
 ```{r}
 #| label: tbl-app-q3-enc
