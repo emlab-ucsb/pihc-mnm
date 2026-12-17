@@ -4,7 +4,7 @@
 #| label: setup-reopening
 #| include: false
 source(here::here("report", "_common.R"))
-targets::tar_load(c("facts_bq", "fig_reopening_map", "fig02b_hours_by_area", "fig_johnston_band_report"), store = report_store)
+targets::tar_load(c("facts_bq", "fig_reopening_map", "fig02b_hours_by_area", "fig_johnston_band_report", "fig_johnston_daily_report"), store = report_store)
 f <- facts_bq
 ```
 
@@ -38,8 +38,8 @@ fig(fig_johnston_band_report)
 
 ```{r}
 #| label: fig-johnston-daily
-#| fig-cap: "US daily apparent fishing hours per day inside the Johnston monument during the 2025 reopening, for two waves of activity: the first 8 trips in dark red, and the 11 later trips in light red. Shaded: the reopening, April 25 - August 8, 2025."
-fig("figures/public_comment/fig03_johnston_daily.png")
+#| fig-cap: "US daily apparent fishing hours per day inside the Johnston monument during the 2025 reopening, for two waves of activity: the first 8 trips in dark teal, and the 11 later trips in light teal. Shaded: the reopening, April 25 - August 8, 2025."
+fig(fig_johnston_daily_report)
 ```
 
 The trips to the reopened area were longer and went farther than the same vessels' other trips, for a similar amount of total fishing time (@fig-reopening-trips). The median reopening trip was about 4 days longer and covered about 1,300 km more (25%) than these vessels' other trips during the same date range in 2025, and about 6 days longer and 2,100 km more (47%) than their trips during the same date range in 2016-2024. This likely resulted in higher overall fuel use, which constitutes the largest operational cost of fishing. Total fishing per trip (i.e., whether inside or outside the monument), however, was similar, with a median of about 280 hours, against 270 and 260 hours. First wave trips fished a median of about 40% of their hours in the Johnston 50-200 nm area, against about 12% for later trips, so most of the fishing took place outside the reopened area in both cases.
@@ -48,8 +48,8 @@ These longer distances do not necessarily mean that fishing in the reopened area
 
 ```{r}
 #| label: fig-reopening-trips
-#| fig-cap: "2025 trips that fished in the Johnston area during the April 25 - August 8 reopening period (red), the same vessels' other trips during the same dates in 2025 (grey), and their trips during the same dates in 2016-2024 (blue). Distance, farthest point, and apparent fishing hours use only trips with AIS positions for at least half of their duration. The last panel shows the share of each reopening trip's apparent fishing hours that took place inside the reopened area, for the first wave (dark red) and later trips (light red)."
-fig("figures/public_comment/fig04_reopening_trips.png")
+#| fig-cap: "2025 trips that fished in the Johnston area during the April 25 - August 8 reopening period (teal), the same vessels' other trips during the same dates in 2025 (grey), and their trips during the same dates in 2016-2024 (blue). Distance, farthest point, and apparent fishing hours use only trips with AIS positions for at least half of their duration. The last panel shows the share of each reopening trip's apparent fishing hours that took place inside the reopened area, for the first wave (dark teal) and later trips (light teal)."
+fig("figures/report/fig_1.6_reopening_trips.png")
 ```
 
 The vessels and trips characteristics involved in the reopening are listed in @sec-app-reopening-list.

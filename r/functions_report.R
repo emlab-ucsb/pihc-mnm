@@ -212,7 +212,8 @@ build_bq_band_trips <- function(trips, daily) {
 # Trips come from the preliminary analysis (GFW API port visits; band_trips_2025.csv), matched by
 # MMSI = ssvid, until the trips are rebuilt from BigQuery voyages. Days with band fishing that fall in
 # no trip are kept and shown as "No matching trip" (the preliminary version stopped instead).
-fig_bq_unit_daily <- function(daily, trips, area, from, to, path) {
+# cols: fill of the first trips and the later trips (default the monument reds)
+fig_bq_unit_daily <- function(daily, trips, area, from, to, path, cols = c(gg_col$mon, "#ec8f86")) {
   d <- dplyr::filter(daily, area_id == area, fishing_hours > 0) |> dplyr::mutate(day = date)
   tr <- dplyr::filter(trips, area_id == area) |>
     dplyr::mutate(ssvid = as.character(mmsi), dep = as.Date(departure), ret = as.Date(return))
@@ -237,7 +238,7 @@ fig_bq_unit_daily <- function(daily, trips, area, from, to, path) {
   p <- ggplot2::ggplot(h, ggplot2::aes(day, hours, fill = group)) +
     ggplot2::annotate("rect", xmin = gg_window[1] - 0.5, xmax = gg_window[2] - 0.5, ymin = -Inf, ymax = Inf, fill = gg_col$shade) +
     ggplot2::geom_col(width = 1) +
-    ggplot2::scale_fill_manual(values = stats::setNames(c(gg_col$mon, "#ec8f86", "#9aa7b0"), labs), breaks = shown, name = NULL) +
+    ggplot2::scale_fill_manual(values = stats::setNames(c(cols, "#9aa7b0"), labs), breaks = shown, name = NULL) +
     ggplot2::scale_x_date(breaks = mids, labels = format(mids, "%b"), minor_breaks = starts, expand = c(0, 0),
                           limits = c(as.Date(from) - 0.5, as.Date(to) + 0.5), guide = ggplot2::guide_axis(minor.ticks = TRUE)) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.06))) +
@@ -1421,7 +1422,8 @@ build_zone_summary <- function(e, tr, tz) {
 # US fishing during the 2025 reopening (Apr 25 - Aug 8, both gears), hours per 0.1 deg cell on a linear scale (0 to 25+):
 # the monuments region, with the same extent as the inset of the fleet map (fig_bq_where_fleet_map()), and zooms on
 # Johnston Atoll and Jarvis Island (boxes on the region map). bins: grid_bins (W2025 = the reopening dates of 2025).
-fig_bq_reopening_map <- function(bins, areas_all, wcpfc, high_seas, land, path, pal = gg_blues) {
+# open_ids: monument areas open during the reopening (dashed, with a closed / open boundary legend)
+fig_bq_reopening_map <- function(bins, areas_all, wcpfc, high_seas, land, path, pal = gg_blues, open_ids = NULL) {
   crs <- gg_crs(0, -150); dg <- 6378137 * pi / 180
   L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
   w25 <- function(b) gg_cells(gg_clip_cells(sum_bins(b, "W2025"), wcpfc), 0.1, crs)
@@ -1440,7 +1442,7 @@ fig_bq_reopening_map <- function(bins, areas_all, wcpfc, high_seas, land, path, 
     if (gg_by_gear(bins)) gg_gear_tiles(gg_in_ext(cells, e), cs, 25, "US apparent fishing hours per 0.1° cell, Apr 25 - Aug 8, 2025", alpha = 1)
     else list(ggplot2::geom_tile(data = gg_in_ext(cells, e), ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2]),
               gg_linear_fill(pal, 25, "US apparent fishing hours per 0.1° cell, Apr 25 - Aug 8, 2025")),
-    gg_lines(L, e, lw, nrow = 2, wcpfc = FALSE, mon_names = FALSE))
+    gg_lines(L, e, lw, nrow = 2, wcpfc = FALSE, mon_names = FALSE, open = if (!is.null(open_ids)) list(ids = open_ids)))
   # zoom maps as grobs on the same canvas, so dashed lines can join them to their boxes on the region map
   inset <- function(e, extra) {
     p <- ggplot2::ggplot() + layers(e, 1.3) + extra +
@@ -1554,7 +1556,9 @@ build_hawaii_fleet <- function(ports) {
 # (Sep 2016 - Sep 2026, right), one blue on a linear scale, with only the monument boundaries.
 # pm_hours: hours_pm (monthly hours by area); g: effort_grid_us
 # by_gear = TRUE: map cells coloured by gear, a colour bar per gear on the map
-fig_bq_pmnm_band <- function(pm_hours, g, areas_all, wcpfc, high_seas, land, path, cont_max = 0.1, pal = gg_blues, by_gear = FALSE) {
+# open_ids: monument areas open before the expansion (dashed in the left panel, with a closed / open boundary legend)
+fig_bq_pmnm_band <- function(pm_hours, g, areas_all, wcpfc, high_seas, land, path, cont_max = 0.1, pal = gg_blues, by_gear = FALSE,
+                             open_ids = NULL) {
   code <- "PM"; crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
   split <- as.Date("2016-09-01")
   mk <- function(g) lapply(list(B = g$month < split, A = g$month >= split), function(k)
@@ -1568,11 +1572,12 @@ fig_bq_pmnm_band <- function(pm_hours, g, areas_all, wcpfc, high_seas, land, pat
     cells <- gg_gear_cells(lapply(split(g[ok, ], gr[ok]), mk), pdc)
   } else cells <- pdc(mk(g))
   cells$period <- factor(cells$period, levels = cl)
-  map <- gg_unit_map(cells, L, code, crs, facet = TRUE, line_nrow = 1, base = 15, box = "horizontal", mon_names = FALSE,
+  map <- gg_unit_map(cells, L, code, crs, facet = TRUE, line_nrow = 1, base = 15, box = if (is.null(open_ids)) "horizontal" else "vertical", mon_names = FALSE,
                      fill_cap = cont_max, fill_mult = 1000, fill_title_position = "left", monuments_only = TRUE, fill_values = pal,
-                     fill_title = "US apparent fishing, hours per day per 0.1° cell, ×10⁻³", fill_guide = gg_framed_bar) +
-    ggplot2::guides(colour = "none") +
-    ggplot2::theme(legend.location = "panel", legend.justification.bottom = "center",
+                     fill_title = "US apparent fishing, hours per day per 0.1° cell, ×10⁻³", fill_guide = gg_framed_bar,
+                     open = if (!is.null(open_ids)) list(ids = open_ids, period = cl[1], levels = cl)) +
+    (if (is.null(open_ids)) ggplot2::guides(colour = "none")) +
+    ggplot2::theme(legend.location = "panel", legend.justification.bottom = "center", legend.box.just = "right",
                    legend.title = ggplot2::element_text(size = 13, margin = ggplot2::margin(r = 10)),
                    legend.text = ggplot2::element_text(size = 11, margin = ggplot2::margin(t = 6)))
   m <- dplyr::filter(pm_hours, period_type == "year", area_id == "PMNM-PM-expansion") |>

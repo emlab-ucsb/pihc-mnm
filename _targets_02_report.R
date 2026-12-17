@@ -233,7 +233,8 @@ list(
     file.path(images_dir, "bq_slide02b_hours_by_area.png"), part = "area")), format = "file"),
   # Report figure (section 1): all US fishing during the 2025 reopening dates, blue only
   tar_target(fig_reopening_map, fig_bq_reopening_map(grid_bins_gear, areas_all, wcpfc_sf, high_seas_sf, land,
-    file.path(report_fig_dir, "fig_1.2_reopening_map.png")), format = "file"),
+    file.path(report_fig_dir, "fig_1.2_reopening_map.png"),
+    open_ids = c("PIHMNM-JO-expansion", "PIHMNM-JV-expansion", "PIHMNM-WK-expansion")), format = "file"),
   # Question 4: the Hawaiʻi longline fleet (the fishing on trips from and to Hawaiʻi ports) and
   # Papahānaumokuākea; the slide figures again in the document format (no titles), for report 1.3
   tar_target(name = ll_trip_ports, readr::read_csv(ll_trip_ports_us_csv, show_col_types = FALSE,
@@ -242,7 +243,8 @@ list(
   tar_target(name = pmnm_fleet, build_pmnm_fleet(
     readr::read_csv(hi_ll_trip_effort_us_csv, show_col_types = FALSE, col_types = readr::cols(ssvid = "c")), ll_trip_ports)),
   tar_target(fig_pmnm_band_doc, pc_fig(fig_bq_pmnm_band(hours_pm, effort_grid_us, areas_all, wcpfc_sf, high_seas_sf, land,
-    file.path(report_fig_dir, "fig_1.7_pmnm_band.png"), pal = gg_ll_ramp, by_gear = TRUE), width = 8.4), format = "file"),
+    file.path(report_fig_dir, "fig_1.7_pmnm_band.png"), pal = gg_ll_ramp, by_gear = TRUE,
+    open_ids = "PMNM-PM-expansion"), width = 8.4), format = "file"),
 
   # Vessels and trips inside the monuments, transits, buffers, foreign fleets (added for PIHC) ----
   tar_target(name = vessel_identity, read_vessel_identity_for(vessel_identity_csv,
@@ -265,10 +267,14 @@ list(
   # Figure 2.1; the public comment file is left as it was. Map: longline only; the 4.6 purse seine hours in the area
   # shown (2021, 2 cells at 10.7N 166W) are given in the caption instead
   tar_target(fig_johnston_band_report, pc_fig(fig_gg_band_unit(q1_data, grid_bins_gear["longline"], areas_all, wcpfc_sf, high_seas_sf, land, "JO",
-    file.path(report_fig_dir, "fig_1.4_johnston_band.png"), red = red_cells, by_period = TRUE, single_colour = TRUE,
+    file.path(report_fig_dir, "fig_1.4_johnston_band.png"), red = red_cells, by_period = TRUE, single_colour = TRUE, open_ids = "PIHMNM-JO-expansion",
     pal = gg_ll_ramp), width = 8.4), format = "file"),
   tar_target(pc_fig03_johnston_daily, pc_fig(fig_bq_unit_daily(band_daily, band_trips, "PIHMNM-JO-expansion",
     band_daily_dates[1], band_daily_dates[2], file.path(pc_dir, "fig03_johnston_daily.png")), width = 8), format = "file"),
+  # Report version (report Figure 2.5): drifting longline colours of Figure 2.1 instead of the reds
+  tar_target(fig_johnston_daily_report, pc_fig(fig_bq_unit_daily(band_daily, band_trips, "PIHMNM-JO-expansion",
+    band_daily_dates[1], band_daily_dates[2], file.path(report_fig_dir, "fig_1.5_johnston_daily.png"),
+    cols = gg_ll_ramp[c(6, 3)]), width = 8), format = "file"),
   # Report version of the public comment's Figure 4 with all seven monument units (report 1.4)
   tar_target(fig_buffer_all_report, pc_fig(fig_bq_buffer_density_all(hours_units, unit_areas,
     file.path(report_fig_dir, "fig_1.8_buffer_density_all.png")), width = 7), format = "file"),
@@ -294,7 +300,7 @@ list(
     file.path(pc_dir, "fig14_fleet_effort.png")), width = 7), format = "file"),
   # Appendix B: Jarvis in the format of the Johnston figure (one blue on the maps), bars kept by gear
   tar_target(app_fig_jarvis, pc_fig(fig_gg_band_unit(q1_data, grid_bins_gear, areas_all, wcpfc_sf, high_seas_sf, land, "JV",
-    file.path(report_fig_dir, "fig_B.3_jarvis_band.png"), pal = gg_ll_ramp, single_colour = TRUE, gear_bars = TRUE), width = 8.4), format = "file"),
+    file.path(report_fig_dir, "fig_B.3_jarvis_band.png"), pal = gg_ll_ramp, single_colour = TRUE, gear_bars = TRUE, open_ids = "PIHMNM-JV-expansion"), width = 8.4), format = "file"),
   # Overview section (report 1.1): US fishing by fleet with the monuments, and per unit the hours and vessels per cell
   tar_target(fig_study_area_map, fig_bq_study_area_map(areas_all, wcpfc_sf, high_seas_sf, land, eez_us_other_sf,
     file.path(report_fig_dir, "fig_intro_study_area_map.png")), format = "file"),

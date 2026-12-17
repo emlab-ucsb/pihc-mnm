@@ -170,19 +170,30 @@ gg_visible <- function(g, e) {
 gg_ocean <- function(L) ggplot2::geom_sf(data = L$wc, fill = gg_col$ocean, colour = NA)
 # the shared map lines; only the ones visible in extent `e` are drawn and listed in the legend
 # monuments_only = TRUE: only the monument boundaries (no buffer rings, EEZ, high seas or WCPFC lines)
-gg_lines <- function(L, e, lw = 1, rings = NULL, sectors = FALSE, wcpfc = TRUE, nrow = 1, mon_names = TRUE, monuments_only = FALSE) {
+# open = list(ids = monument area_ids, period = facet level or NULL, levels = all facet levels): those areas drawn
+# dashed as "Open monument boundary" (only in the facet `period`, or everywhere when NULL), all other monument lines
+# solid as "Closed monument boundary"
+gg_lines <- function(L, e, lw = 1, rings = NULL, sectors = FALSE, wcpfc = TRUE, nrow = 1, mon_names = TRUE, monuments_only = FALSE,
+                     open = NULL) {
   a <- L$a
-  sets <- list(
+  mon_sets <- if (is.null(open)) list(Monuments = list(d = L$mon, w = 0.45, lt = "solid", col = gg_col$ink)) else {
+    o <- L$mon[L$mon$area_id %in% open$ids, ]
+    per <- function(d, lv) if (nrow(d) && length(lv)) do.call(rbind, lapply(lv, function(l) { d$period <- factor(l, levels = open$levels); d })) else d[0, ]
+    list(`Open monument boundary` = list(d = if (is.null(open$period)) o else per(o, open$period), w = 0.45, lt = "52", col = gg_col$ink),
+         `Closed monument boundary` = list(d = L$mon[!L$mon$area_id %in% open$ids, ], w = 0.45, lt = "solid", col = gg_col$ink,
+                                           d2 = if (!is.null(open$period)) per(o, setdiff(open$levels, open$period))))
+  }
+  sets <- c(list(
     `10/25/50 km buffer areas` = if (!is.null(rings)) list(d = a[a$layer == "buffer" & a$site_code %in% rings, ], w = 0.25, lt = "solid", col = gg_col$ring),
     `American Samoa EEZ sectors` = if (sectors) list(d = a[a$layer == "as_sector", ], w = 0.3, lt = "22", col = gg_col$eez),
     `High seas boundary` = list(d = L$hs, w = 0.25, lt = "solid", col = gg_col$hs),
     `US EEZs` = list(d = L$eez, w = 0.35, lt = "solid", col = gg_col$eez),
-    Monuments = list(d = L$mon, w = 0.45, lt = "solid", col = gg_col$ink),
-    `WCPFC Convention Area` = if (wcpfc) list(d = L$wc, w = 0.4, lt = "solid", col = gg_col$wcpfc))
+    `WCPFC Convention Area` = if (wcpfc) list(d = L$wc, w = 0.4, lt = "solid", col = gg_col$wcpfc)), mon_sets)
   sets <- Filter(Negate(is.null), sets)
-  if (monuments_only) sets <- sets["Monuments"]
-  for (k in names(sets)) sets[[k]]$d <- gg_visible(sets[[k]]$d, e)
-  sets <- Filter(function(s) nrow(s$d) > 0, sets)
+  if (monuments_only) sets <- sets[intersect(names(sets), names(mon_sets))]
+  for (k in names(sets)) { sets[[k]]$d <- gg_visible(sets[[k]]$d, e)
+                           if (!is.null(sets[[k]]$d2)) sets[[k]]$d2 <- gg_visible(sets[[k]]$d2, e) }
+  sets <- Filter(function(s) nrow(s$d) > 0 || (!is.null(s$d2) && nrow(s$d2) > 0), sets)
   labs <- stats::setNames(names(sets), names(sets))
   if ("Monuments" %in% names(sets) && mon_names) {
     m <- unique(sets$Monuments$d$monument); m <- gg_mon_names[intersect(names(gg_mon_names), m)]
@@ -197,14 +208,23 @@ gg_lines <- function(L, e, lw = 1, rings = NULL, sectors = FALSE, wcpfc = TRUE, 
     })
   }
   if (ring_k %in% names(sets)) sets[[ring_k]]$col <- gg_rings[[2]]
-  c(lapply(names(sets), function(k) ggplot2::geom_sf(data = sets[[k]]$d, ggplot2::aes(colour = !!k), fill = NA,
-                                                      linewidth = sets[[k]]$w * lw, linetype = sets[[k]]$lt,
-                                                      alpha = if (k == ring_k) 0 else 1)),
+  ok <- "Open monument boundary"
+  # legend order: the closed line before the open one; drawing order: open first, so shared edges stay solid
+  brk <- c(setdiff(names(sets), ok), intersect(ok, names(sets)))
+  # open lines: an ocean-coloured line under the dashes hides the lines they share (US EEZ, high seas)
+  mask <- if (ok %in% names(sets)) list(ggplot2::geom_sf(data = sets[[ok]]$d, colour = gg_col$ocean, fill = NA,
+                                                         linewidth = sets[[ok]]$w * lw * 2.5, show.legend = FALSE))
+  # d2: more lines of the same legend entry, in other facets (closed lines of the open areas)
+  c(unlist(lapply(names(sets), function(k) c(if (k == ok) mask, lapply(Filter(function(d) !is.null(d) && nrow(d) > 0, list(sets[[k]]$d, sets[[k]]$d2)), function(d)
+      ggplot2::geom_sf(data = d, ggplot2::aes(colour = !!k), fill = NA, linewidth = sets[[k]]$w * lw, linetype = sets[[k]]$lt,
+                       alpha = if (k == ring_k) 0 else 1)))), recursive = FALSE),
     ring_layers,
     list(ggplot2::geom_sf(data = L$land, fill = gg_col$land, colour = gg_col$land_line, linewidth = 0.1),
-         ggplot2::scale_colour_manual(values = vapply(sets, `[[`, "", "col"), breaks = names(sets), labels = labs, name = NULL,
+         ggplot2::scale_colour_manual(values = vapply(sets, `[[`, "", "col"), breaks = brk, labels = labs[brk], name = NULL,
                                       guide = ggplot2::guide_legend(nrow = nrow, order = 9,
-                                                                    override.aes = list(linewidth = 0.8, alpha = 1, linetype = vapply(sets, `[[`, "", "lt"))))))
+                                                                    override.aes = list(linewidth = 0.8, alpha = 1, linetype = vapply(sets[brk], `[[`, "", "lt")),
+                                                                    theme = if (!is.null(open)) ggplot2::theme(
+                                                                      legend.text = ggplot2::element_text(margin = ggplot2::margin(l = 5, r = 14)))))))
 }
 
 # ---- Slide: monthly hours and vessels in the band ----
@@ -452,7 +472,7 @@ gg_unit_map <- function(cells, L, code, crs, facet = FALSE, lw = 1.6, fill_nrow 
                         fill_title = gg_int_unit, fill_labs = gg_int_labs, fill_drop = TRUE,
                         fill_values = gg_blues, ext = NULL, linear = gg_linear(), fill_cap = NULL, fill_mult = NULL,
                         fill_direction = "horizontal", fill_title_position = "top", monuments_only = FALSE, rings = TRUE,
-                        fill_guide = NULL) {
+                        fill_guide = NULL, open = NULL) {
   e0 <- if (is.null(ext)) gg_unit_ext[[code]] else ext; e <- gg_ext(e0$x, e0$y, crs); cs <- gg_cell_size(0.1, crs)
   cells <- gg_in_ext(cells, e)
   if (linear) {
@@ -472,7 +492,7 @@ gg_unit_map <- function(cells, L, code, crs, facet = FALSE, lw = 1.6, fill_nrow 
      else ggplot2::scale_fill_manual(values = stats::setNames(fill_values, fill_labs), name = fill_title, drop = fill_drop,
                                      guide = ggplot2::guide_legend(nrow = fill_nrow, title.position = "top", order = 1))) +
     gg_lines(L, e, lw, rings = if (rings) code, sectors = code == "RA", wcpfc = FALSE, nrow = line_nrow, mon_names = mon_names,
-             monuments_only = monuments_only) +
+             monuments_only = monuments_only, open = open) +
     (if (facet) ggplot2::facet_wrap(~period)) +
     ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
     ggplot2::scale_x_continuous(breaks = if (code == "PM") c(180, -175, -170, -165, -160) else scales::breaks_pretty(4)) +
@@ -496,9 +516,10 @@ gg_per_day_cells <- function(bins, ps, days, code, crs, br = gg_int_br, labs = g
 # instead of the 7 classes
 # single_colour = TRUE (public comment): one blue palette only. Bars in one blue with no legend (the shading marks the
 # reopening), no red cells on the map (red_map ignored), and only the monument boundaries on the map
+# open_ids: monument areas open in the reopening panel (dashed there, with a closed / open boundary legend)
 fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, path, red = NULL, by_period = FALSE,
                              red_map = by_period, continuous = gg_linear(), cont_max = 0.1, single_colour = FALSE,
-                             gear_bars = FALSE, pal = gg_blues) {
+                             gear_bars = FALSE, pal = gg_blues, open_ids = NULL) {
   if (single_colour) red_map <- FALSE
   crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
   n_closed <- as.numeric(as.Date("2025-04-01") - as.Date("2015-01-01")); n_win <- as.numeric(diff(gg_window))
@@ -517,6 +538,7 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
                      linear = continuous, fill_cap = cont_max, fill_mult = 1000, fill_values = pal,
                      fill_title_position = if (single_colour) "left" else "top", monuments_only = single_colour,
                      fill_guide = if (single_colour) gg_framed_bar,
+                     open = if (!is.null(open_ids)) list(ids = open_ids, period = cl[2], levels = cl),
                      fill_title = if (gg_titles()) gg_int_unit else "US apparent fishing, hours per day per 0.1° cell, ×10⁻³") +
     ggplot2::theme(legend.key.spacing.x = grid::unit(2, "pt"), legend.spacing.x = grid::unit(10, "pt"), legend.location = "plot",
                    legend.key.size = grid::unit(13, "pt"), legend.text = ggplot2::element_text(size = 12.5, margin = ggplot2::margin(l = 3, r = 1)),
@@ -543,7 +565,7 @@ fig_gg_band_unit <- function(d, bins, areas_all, wcpfc, high_seas, land, code, p
                               ggplot2::theme(legend.box = "horizontal", legend.box.just = "bottom", legend.spacing.x = grid::unit(24, "pt"))))
   }
   # document version: no legend for the boundary lines (in the caption), also without the red cells
-  if (!gg_titles()) map <- map + ggplot2::guides(colour = "none")
+  if (!gg_titles() && is.null(open_ids)) map <- map + ggplot2::guides(colour = "none")
   # single_colour: the colour bar title on the left of the bar (one line), labels further from the bar, centred
   # under the two map panels
   if (single_colour) map <- map +

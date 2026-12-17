@@ -93,6 +93,10 @@ list(
   # from pipeline 02): no titles, drawn at the printed size (pc_fig(width), width in inches)
   tar_target(name = pc_fig04_trips, pc_fig(fig_pc_johnston_trips_boxplots(hi_ll_trips, reopening_dates,
     file.path(pc_dir, "fig04_reopening_trips.png"), reopening_vessels_only = TRUE), width = 9), format = "file"),
+  # Report version (report Figure 2.6): drifting longline colours of Figure 2.1 instead of the reds
+  tar_target(name = fig_reopening_trips_report, pc_fig(fig_pc_johnston_trips_boxplots(hi_ll_trips, reopening_dates,
+    file.path("figures/report", "fig_1.6_reopening_trips.png"), reopening_vessels_only = TRUE,
+    cols = c(gg_col$ll, gg_ll_ramp[6], gg_ll_ramp[3])), width = 9), format = "file"),
   # Where each fleet fished in the two periods and the change, one gear per figure (before the change maps): longline
   # rows = fleet (tall frame), purse seine rows = period (wide frame); same frames as fig15
   tar_target(name = pc_fig15a_ll_period_maps, pc_fig(fig_pc_fleet_period_maps(grid_1deg_year_csv, map_layers,

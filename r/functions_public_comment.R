@@ -100,7 +100,9 @@ pc_box_stats <- function(long, ...) {
 # A1 = left Honolulu before the reopening start, A2 = left on or after it.
 # reopening_vessels_only = TRUE: groups B and C keep only the trips of the vessels that fished in the Johnston
 # area during the reopening.
-fig_pc_johnston_trips_boxplots <- function(d, reopening_dates, path, reopening_vessels_only = FALSE) {
+# cols: fill of the reopening trips, their first wave and their later trips (default reds)
+fig_pc_johnston_trips_boxplots <- function(d, reopening_dates, path, reopening_vessels_only = FALSE,
+                                           cols = c(pc_group_fill[["A"]], "#7f1d14", "#ec9488")) {
   r0 <- as.Date(reopening_dates[1])
   g <- dplyr::filter(d, !is.na(group))
   if (reopening_vessels_only) g <- dplyr::filter(g, ssvid %in% unique(g$ssvid[g$group == "A"]))
@@ -118,7 +120,7 @@ fig_pc_johnston_trips_boxplots <- function(d, reopening_dates, path, reopening_v
   ) |>
     dplyr::mutate(panel = factor(panel, levels = unique(panel)), group = factor(group, levels = c("A", "A1", "A2", "B", "C")))
   st <- pc_box_stats(long, panel, group)
-  fill <- c(pc_group_fill[["A"]], A1 = "#7f1d14", A2 = "#ec9488", pc_group_fill[c("B", "C")])
+  fill <- c(cols[1], A1 = cols[2], A2 = cols[3], pc_group_fill[c("B", "C")])
   names(fill)[1] <- "A"
   labels <- c(A = pc_group_labels[["A"]],
               A1 = sprintf("Reopening trips, first wave (left Honolulu before %s)", format(r0, "%b %d")),
