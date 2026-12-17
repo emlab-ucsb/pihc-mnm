@@ -7,3 +7,14 @@
 .nowrap-table table th {
   white-space: nowrap;
 }
+
+/* emLab logo above the table of contents on the right (Quarto only has a logo option for the left sidebar) */
+#quarto-margin-sidebar::before {
+  content: "";
+  display: block;
+  width: 180px;
+  max-width: calc(100% - 1rem);
+  aspect-ratio: 321 / 135;
+  margin: 1.25rem 0 1rem 1rem;
+  background: url("emlab-logo.png") no-repeat left / contain;
+}
