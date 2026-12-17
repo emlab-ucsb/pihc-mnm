@@ -167,6 +167,12 @@ build_bq_grid_bins <- function(g) {
   out
 }
 
+# grid_bins per gear (longline, purse_seine), for the maps coloured by gear
+build_bq_grid_bins_gear <- function(g) {
+  g$gear <- gear_group(g$vessel_class)
+  lapply(split(g[g$gear %in% names(gg_gear), ], g$gear[g$gear %in% names(gg_gear)]), build_bq_grid_bins)
+}
+
 # Cells with US fishing inside the reopened band during the 2025 window (the preliminary red cells).
 # Here from the pings themselves (monument_area_id), not from cell centres.
 build_bq_red_cells <- function(g) {
@@ -1415,10 +1421,12 @@ build_zone_summary <- function(e, tr, tz) {
 # US fishing during the 2025 reopening (Apr 25 - Aug 8, both gears), hours per 0.1 deg cell on a linear scale (0 to 25+):
 # the monuments region, with the same extent as the inset of the fleet map (fig_bq_where_fleet_map()), and zooms on
 # Johnston Atoll and Jarvis Island (boxes on the region map). bins: grid_bins (W2025 = the reopening dates of 2025).
-fig_bq_reopening_map <- function(bins, areas_all, wcpfc, high_seas, land, path) {
+fig_bq_reopening_map <- function(bins, areas_all, wcpfc, high_seas, land, path, pal = gg_blues) {
   crs <- gg_crs(0, -150); dg <- 6378137 * pi / 180
   L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
-  cells <- gg_cells(gg_clip_cells(sum_bins(bins, "W2025"), wcpfc), 0.1, crs)
+  w25 <- function(b) gg_cells(gg_clip_cells(sum_bins(b, "W2025"), wcpfc), 0.1, crs)
+  # bins split by gear (build_bq_grid_bins_gear): cells coloured by gear, a colour bar per gear on the map
+  cells <- if (gg_by_gear(bins)) gg_gear_cells(bins, w25) else w25(bins)
   cs <- gg_cell_size(0.1, crs)
   reg <- gg_ext(c(161, -155), c(-19, 33.5), crs)
   jo <- gg_ext(c(-176.5, -162.5), c(10.5, 23), crs); jv <- gg_ext(c(-165, -155), c(-5, 4), crs)
@@ -1429,8 +1437,9 @@ fig_bq_reopening_map <- function(bins, areas_all, wcpfc, high_seas, land, path) 
                                                     linewidth = 0.6, linetype = "dashed")
   layers <- function(e, lw = 1) list(
     gg_ocean(L),
-    ggplot2::geom_tile(data = gg_in_ext(cells, e), ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2]),
-    gg_linear_fill(gg_blues, 25, "US apparent fishing hours per 0.1° cell, Apr 25 - Aug 8, 2025"),
+    if (gg_by_gear(bins)) gg_gear_tiles(gg_in_ext(cells, e), cs, 25, "US apparent fishing hours per 0.1° cell, Apr 25 - Aug 8, 2025", alpha = 1)
+    else list(ggplot2::geom_tile(data = gg_in_ext(cells, e), ggplot2::aes(x, y, fill = v), width = cs[1], height = cs[2]),
+              gg_linear_fill(pal, 25, "US apparent fishing hours per 0.1° cell, Apr 25 - Aug 8, 2025")),
     gg_lines(L, e, lw, nrow = 2, wcpfc = FALSE, mon_names = FALSE))
   # zoom maps as grobs on the same canvas, so dashed lines can join them to their boxes on the region map
   inset <- function(e, extra) {
@@ -1544,24 +1553,25 @@ build_hawaii_fleet <- function(ports) {
 # and all US apparent fishing per day per 0.1 deg cell before the expansion (Jan 2015 - Aug 2016, left) and after it
 # (Sep 2016 - Sep 2026, right), one blue on a linear scale, with only the monument boundaries.
 # pm_hours: hours_pm (monthly hours by area); g: effort_grid_us
-fig_bq_pmnm_band <- function(pm_hours, g, areas_all, wcpfc, high_seas, land, path, cont_max = 0.1) {
+# by_gear = TRUE: map cells coloured by gear, a colour bar per gear on the map
+fig_bq_pmnm_band <- function(pm_hours, g, areas_all, wcpfc, high_seas, land, path, cont_max = 0.1, pal = gg_blues, by_gear = FALSE) {
   code <- "PM"; crs <- gg_unit_crs(code); L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
   split <- as.Date("2016-09-01")
-  bins <- lapply(list(B = g$month < split, A = g$month >= split), function(k)
+  mk <- function(g) lapply(list(B = g$month < split, A = g$month >= split), function(k)
     dplyr::summarise(dplyr::rename(g[k, ], lon = lon_bin, lat = lat_bin), h = sum(fishing_hours), .by = c(lon, lat)))
   cl <- c("Jan 2015 - Aug 2016 (before the expansion)", "Sep 2016 - Sep 2026 (closed)")
-  cells <- dplyr::bind_rows(
+  pdc <- function(bins) dplyr::bind_rows(
     dplyr::mutate(gg_per_day_cells(bins, "B", as.numeric(split - as.Date("2015-01-01")), code, crs), period = cl[1]),
     dplyr::mutate(gg_per_day_cells(bins, "A", as.numeric(as.Date("2026-10-01") - split), code, crs), period = cl[2]))
+  if (by_gear) {
+    gr <- gear_group(g$vessel_class); ok <- gr %in% names(gg_gear)
+    cells <- gg_gear_cells(lapply(split(g[ok, ], gr[ok]), mk), pdc)
+  } else cells <- pdc(mk(g))
   cells$period <- factor(cells$period, levels = cl)
   map <- gg_unit_map(cells, L, code, crs, facet = TRUE, line_nrow = 1, base = 15, box = "horizontal", mon_names = FALSE,
-                     fill_cap = cont_max, fill_mult = 1000, fill_title_position = "left", monuments_only = TRUE,
-                     fill_title = "US apparent fishing, hours per day per 0.1° cell, ×10⁻³") +
-    ggplot2::guides(colour = "none",
-                    fill = ggplot2::guide_colourbar(title.position = "left", title.vjust = 0.9, direction = "horizontal",
-                                                    barwidth = grid::unit(12, "lines"), barheight = grid::unit(0.8, "lines"),
-                                                    theme = ggplot2::theme(legend.frame = ggplot2::element_rect(colour = "black", linewidth = 0.4),
-                                                                           legend.ticks = ggplot2::element_line(colour = "black", linewidth = 0.4)))) +
+                     fill_cap = cont_max, fill_mult = 1000, fill_title_position = "left", monuments_only = TRUE, fill_values = pal,
+                     fill_title = "US apparent fishing, hours per day per 0.1° cell, ×10⁻³", fill_guide = gg_framed_bar) +
+    ggplot2::guides(colour = "none") +
     ggplot2::theme(legend.location = "panel", legend.justification.bottom = "center",
                    legend.title = ggplot2::element_text(size = 13, margin = ggplot2::margin(r = 10)),
                    legend.text = ggplot2::element_text(size = 11, margin = ggplot2::margin(t = 6)))
@@ -1570,7 +1580,7 @@ fig_bq_pmnm_band <- function(pm_hours, g, areas_all, wcpfc, high_seas, land, pat
     dplyr::summarise(hours = sum(fishing_hours), .by = date)
   bars <- ggplot2::ggplot(m, ggplot2::aes(date + 14, hours)) +
     ggplot2::annotate("rect", xmin = as.Date("2015-01-01"), xmax = split, ymin = -Inf, ymax = Inf, fill = gg_col$shade) +
-    ggplot2::geom_col(width = 26, fill = gg_blues[4]) +
+    ggplot2::geom_col(width = 26, fill = pal[4]) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.1)), labels = scales::label_comma()) +
     ggplot2::labs(x = NULL, y = "Apparent fishing hours", caption = gg_2015_note) + gg_theme(15) + gg_bars_theme() +
     gg_month_axis() +
