@@ -102,6 +102,11 @@ list(
   tar_target(name = pc_fig15a_ll_period_maps, pc_fig(fig_pc_fleet_period_maps(grid_1deg_year_csv, map_layers,
     file.path(pc_dir, "fig15a_longline_period_maps.png"), gear = "longline", rows = "fleet",
     ext = list(lon = c(159.5, -141), lat = c(-25, 45)), height = 5.6), width = 7), format = "file"),
+  # Report version (report Figure 5.3): laid out as the purse seine figure (columns US / non-US, rows 2016-2020 /
+  # 2021-2025 / change), frame cut north of the Hawaii grounds and south of American Samoa so it is less tall
+  tar_target(name = fig_ll_period_maps_report, pc_fig(fig_pc_fleet_period_maps(grid_1deg_year_csv, map_layers,
+    file.path("figures/report", "fig_5.3_longline_period_maps.png"), gear = "longline", rows = "period",
+    ext = list(lon = c(159.5, -141), lat = c(-20, 38)), height = 9), width = 7), format = "file"),
   tar_target(name = pc_fig15b_ps_period_maps, pc_fig(fig_pc_fleet_period_maps(grid_1deg_year_csv, map_layers,
     file.path(pc_dir, "fig15b_purse_seine_period_maps.png"), gear = "purse_seine", rows = "period",
     ext = list(lon = c(136, -141), lat = c(-17, 13)), height = 4.9), width = 7), format = "file"),

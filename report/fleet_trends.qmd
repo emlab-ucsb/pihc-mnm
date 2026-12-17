@@ -33,7 +33,7 @@ Overall, the decline of the US fleets does not appear to come from foreign fleet
 ```{r}
 #| label: fig-grounds-ll
 #| fig-cap: "US and foreign drifting longliners fishing grounds in 2016-2020 and 2021-2025 within the WCPFC area. The maps show apparent fishing hours per year in 1° cells, and the change between the two periods."
-fig("figures/public_comment/fig15a_longline_period_maps.png")
+fig("figures/report/fig_5.3_longline_period_maps.png")
 ```
 
 ```{r}
