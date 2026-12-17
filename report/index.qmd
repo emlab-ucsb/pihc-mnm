@@ -8,9 +8,9 @@ targets::tar_load(c("facts_bq", "fig00_title_map"), store = report_store)
 f <- facts_bq
 ```
 
-The Environmental Markets Lab (emLab) at the University of California, Santa Barbara (UCSB) prepared this analysis for the Pacific Islands Heritage Coalition (PIHC), using public AIS data from Global Fishing Watch. Its main findings are summarised below.
+The Environmental Markets Lab (emLab) at the University of California, Santa Barbara (UCSB) prepared this analysis for the Pacific Islands Heritage Coalition (PIHC), using public AIS data from Global Fishing Watch. Its main findings are summarized below.
 
--   **2025 temporary reopening.** Only Hawai'i US longliners fished about 1,140 hours in the reopened 50-200 nm area around Johnston Atoll, and one fished 25 hours around Jarvis. That was about `r pc(f$share_w)` of all US fishing in the Western and Central Pacific.
+-   **2025 temporary reopening.** Only Hawaiʻi US longliners fished about 1,140 hours in the reopened 50-200 nm area around Johnston Atoll, and one fished 25 hours around Jarvis. That was about `r pc(f$share_w)` of all US fishing in the Western and Central Pacific.
 -   **Interest faded after two weeks of the reopening.** 57% of the hours around Johnston came from 8 trips in the first 12 days. Later trips fished far less inside the monument.
 -   **Longer trips for similar fishing.** Trips that fished inside Johnston monument were about 4 days longer and 1,300 km longer, which likely means higher costs.
 -   **Little interest in the waters next to the monuments.** There were no signs of fishing the line: US fishing was least intense closest to the boundaries, about 14 times lower than 25 to 50 km away for longliners, with the same but weaker pattern for purse seiners.
