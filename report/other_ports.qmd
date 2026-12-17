@@ -10,19 +10,29 @@ targets::tar_load(c("q3_fig_ports_year", "q3_tab_ports",
 # pre-arrival fishing of the US purse seiners by zone (Table F.1)
 qz <- readr::read_csv(here::here(q3_tab_zones), show_col_types = FALSE)
 qz_h <- function(z) qz$hours[qz$Zone == z]; qz_p <- function(z) qz$pct[qz$Zone == z]
-# ports grouped as "Other ports" in figures 3.1 and 3.2: all but the 10 with most arrivals (as in q3_port_levels())
-q3_other_ports <- readr::read_csv(here::here(q3_tab_ports), show_col_types = FALSE)$Port[-(1:10)]
-q3_other_ports_txt <- paste0(tools::toTitleCase(tolower(sub(" ANCHORAGE.*$| \\(.*$", "", q3_other_ports))), " ",
-                             sub("^.*(\\([A-Z]+\\))$", "\\1", q3_other_ports))
-q3_other_ports_txt <- sprintf("Other ports (%d): %s", length(q3_other_ports),
-                              paste(paste(head(q3_other_ports_txt, -1), collapse = ", "), "and", tail(q3_other_ports_txt, 1)))
+# ports of the figure caption with their countries spelled out (the legend keeps the ISO3 codes): the 10 with most
+# arrivals (as in q3_port_levels()) and the ones grouped as "Other ports"
+q3_country <- c(ASM = "American Samoa", MHL = "Marshall Islands", FSM = "Federated States of Micronesia", TUV = "Tuvalu",
+                KIR = "Kiribati", ECU = "Ecuador", MEX = "Mexico", PNG = "Papua New Guinea", PYF = "French Polynesia",
+                TWN = "Taiwan", SLB = "Solomon Islands", PER = "Peru", WSM = "Samoa", USA = "United States",
+                SLV = "El Salvador", NZL = "New Zealand", KOR = "South Korea", PHL = "Philippines", PAN = "Panama")
+q3_ports_all <- readr::read_csv(here::here(q3_tab_ports), show_col_types = FALSE)$Port
+q3_port_txt <- function(p) {
+  iso <- sub("^.*\\(([A-Z]+)\\)$", "\\1", p)
+  x <- paste0(tools::toTitleCase(tolower(sub(" HARBOR.*$| ANCHORAGE.*$| \\(.*$", "", p))), " (",
+              ifelse(iso %in% names(q3_country), q3_country[iso], iso), ")")
+  paste(paste(utils::head(x, -1), collapse = ", "), "and", utils::tail(x, 1))
+}
+q3_other_ports <- q3_ports_all[-(1:10)]
+q3_other_ports_txt <- sprintf("Ports in the legend: %s. Other ports (%d): %s", q3_port_txt(q3_ports_all[1:10]),
+                              length(q3_other_ports), q3_port_txt(q3_other_ports))
 ```
 
 This section looks at the ports other than Pago Pago from which the US purse seine fleet operates, to see whether the fleet's operations shifted from US ports to ports in other countries. Between January 2015 and September 2026, we detected 992 port arrivals by the US purse seine fleet following trips with apparent fishing, involving 39 vessels and 26 ports.
 
 ## Use of Pago Pago and other ports
 
-As seen in @sec-pago-pago, the activity of the US purse seiners has declined in recent years, and while their arrivals at Pago Pago also fell, it has remained their main port since 2020 (@fig-q3-ports-year). Arrivals shifted away from some of the fleet's historical main ports: Pago Pago's share of the arrivals rose from 27% in 2015-2019, when Majuro (31%) and Pohnpei (23%) dominated, to 47% in 2020-2023 and 31% in 2024-2026. The fall in port arrivals is therefore a fall in the fleet's activity rather than a shift away from Pago Pago.
+As seen in @sec-pago-pago, the activity of the US purse seiners has declined in recent years, and while their arrivals at Pago Pago also fell, it has remained their main port since 2020 (@fig-q3-ports-year). Arrivals shifted away from some of the fleet's historical main ports: Pago Pago's share of the arrivals rose from 27% in 2015-2019, when Majuro in the Marshall Islands (31%) and Pohnpei in the Federated States of Micronesia (23%) dominated, to 47% in 2020-2023 and 31% in 2024-2026. The fall in port arrivals is therefore a fall in the fleet's activity rather than a shift away from Pago Pago.
 
 Whichever port they arrived at, the US purse seiners fished away from the monuments and mostly outside US waters. Of the `r hh(qz_h("All zones"))` fishing hours on the trips before an arrival, `r pc(qz_p("Other countries' EEZs"), 0)` were in other countries' EEZs, `r pc(qz_p("High seas"), 0)` on the high seas, and `r pc(qz_p("US EEZs"), 1)` in US EEZs, and only `r pc(qz_p("0-50 km ring: all monuments"), 1)` in the 0-50 km periphery of a monument, mostly around Jarvis (@tbl-app-q3-zones).
 
@@ -34,7 +44,7 @@ fig(q3_fig_ports_year)
 
 ## Transshipment {#sec-other-ports-encounters}
 
-Little of the US purse seiners' catch is likely to have been diverted by carriers. Over almost 12 years, 12 US purse seiners met carriers 66 times, all inside other countries' EEZs and most of them (51) in 2020-2021 just outside the ports of Pohnpei and Funafuti, after which the carriers went mostly to Thailand (@fig-q3-enc-map, @tbl-app-q3-enc). Assuming the worst case, that everything a purse seiner fished before meeting a carrier was handed over, at most 2% of the total fleet's fishing hours would have left on a carrier, with a peak of 13% in 2020.
+Little of the US purse seiners' catch is likely to have been diverted by carriers. Over almost 12 years, 12 US purse seiners met carriers 66 times, all inside other countries' EEZs and most of them (51) in 2020-2021 just outside the ports of Pohnpei (Federated States of Micronesia) and Funafuti (Tuvalu), after which the carriers went mostly to Thailand (@fig-q3-enc-map, @tbl-app-q3-enc). Assuming the worst case, that everything a purse seiner fished before meeting a carrier was handed over, at most 2% of the total fleet's fishing hours would have left on a carrier, with a peak of 13% in 2020.
 
 ```{r}
 #| label: fig-q3-enc-map

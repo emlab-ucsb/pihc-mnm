@@ -36,14 +36,15 @@ q3_port_col <- function(levels) {
   c(cols, `Other ports` = "#c5cacf")
 }
 
-# Figure: arrivals after fishing per year, by port (top ports, Pago Pago in red), and vessels per year as labels
+# Figure: arrivals after fishing per year, by port (top ports, Pago Pago in red), and vessels per year as labels.
+# Most used port at the bottom of each bar, the next ones above it (legend in the same order)
 fig_q3_ports_year <- function(a, path, top = 10) {
   lev <- q3_port_levels(a, top)
   d <- a |> dplyr::filter(landing) |> dplyr::mutate(pg = q3_port_group(port, lev), year = factor(year, levels = q2_year_levels(a$year)))
   n <- dplyr::count(d, year, pg)
   v <- d |> dplyr::group_by(year) |> dplyr::summarise(total = dplyr::n(), .groups = "drop")
   k <- max(v$total) * 1.05  # right axis: arrivals drawn on the 0-1 share scale
-  p <- ggplot2::ggplot(n, ggplot2::aes(year, n, fill = pg)) + ggplot2::geom_col(width = 0.75, position = "fill") +
+  p <- ggplot2::ggplot(n, ggplot2::aes(year, n, fill = pg)) + ggplot2::geom_col(width = 0.75, position = ggplot2::position_fill(reverse = TRUE)) +
     ggplot2::geom_line(data = v, ggplot2::aes(year, total / k, group = 1), inherit.aes = FALSE, colour = gg_col$ink, linewidth = 0.9) +
     ggplot2::geom_point(data = v, ggplot2::aes(year, total / k), inherit.aes = FALSE, colour = gg_col$ink, fill = "white",
                         shape = 21, size = 2.8, stroke = 1.1) +
