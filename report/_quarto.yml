@@ -23,6 +23,9 @@ book:
       affiliation: *emlab
   date: last-modified
   date-format: "[Last Updated on] MMMM DD, YYYY"
+  # left sidebar: the Appendices group starts folded (chapters are top-level items, so they are not affected)
+  sidebar:
+    collapse-level: 1
   chapters:
     - index.qmd
     - introduction.qmd
@@ -46,6 +49,10 @@ csl: references.csl
 
 crossref:
   appendix-delim: "."
+
+# chapters are referred to as sections ("Section 2"), like their subsections ("Section 2.5")
+language:
+  crossref-ch-prefix: "Section"
 
 format:
   html:

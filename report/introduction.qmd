@@ -45,3 +45,7 @@ The analysis covers the Western and Central Pacific Fisheries Commission (WCPFC)
 #| fig-cap: "Study area: the WCPFC Convention Area, with the US EEZs of states (Hawaiʻi and Alaska), territories (American Samoa, Guam, and the Pacific Remote Islands), and a commonwealth (the Northern Mariana Islands), other countries' EEZs, and the high seas, and the Pacific marine national monuments by proclamation. PIHMNM: 2009 proclamation (0-50 nm around each island) and 2014 expansion (50-200 nm around Johnston, Jarvis, and Wake). Rose Atoll: 2009 proclamation. Papahānaumokuākea: 2006 proclamation and 2016 expansion. Right: the monument region."
 fig(fig_study_area_map)
 ```
+
+## Report structure {.unnumbered}
+
+The contents of the report are organized following our main research questions, with one section for each. @sec-part-monuments examines US fishing in and around the monuments, including the 2025 temporary reopening and apparent fishing inside closed areas. @sec-pago-pago looks at the vessels arriving at Pago Pago and where they fished before arriving. @sec-other-ports covers the other ports used by the US purse seine fleet and its encounters with carriers at sea. @sec-trends describes the trends in the US fleets and their competition with other fleets. Finally, details on the data and methods can be found in @sec-data, and supporting information for the main sections in the [appendices](appendix_units.qmd).

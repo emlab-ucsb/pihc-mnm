@@ -63,3 +63,8 @@
 #title-block-header.quarto-title-block.default .quarto-title-meta-author p.affiliation { white-space: nowrap; }  /* keep each name on one line */
 #title-block-header.quarto-title-block.default .quarto-title-meta-author > .quarto-title-meta-contents,
 #title-block-header.quarto-title-block.default .quarto-title-meta-author p.author { margin-right: 0; padding-right: 0; }
+
+/* Left sidebar: the fold/unfold arrow of the Appendices group right after its name, not at the far right */
+.sidebar-item-container:has(> .sidebar-item-toggle) { justify-content: flex-start; }
+.sidebar-item-container > .sidebar-item-text:has(+ .sidebar-item-toggle) { flex: 0 0 auto; width: auto; }
+.sidebar-item-container > .sidebar-item-toggle .bi { margin-left: 0.3rem !important; }
