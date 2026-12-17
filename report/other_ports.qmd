@@ -44,7 +44,7 @@ fig(q3_fig_ports_year)
 
 ## Transshipment {#sec-other-ports-encounters}
 
-Little of the US purse seiners' catch is likely to have been diverted by carriers. Over almost 12 years, 12 US purse seiners met carriers 66 times, all inside other countries' EEZs and most of them (51) in 2020-2021 just outside the ports of Pohnpei (Federated States of Micronesia) and Funafuti (Tuvalu), after which the carriers went mostly to Thailand (@fig-q3-enc-map, @tbl-app-q3-enc). Assuming the worst case, that everything a purse seiner fished before meeting a carrier was handed over, at most 2% of the total fleet's fishing hours would have left on a carrier, with a peak of 13% in 2020.
+Little of the US purse seiners' catch is likely to have been diverted by carriers. Over almost 12 years, 12 US purse seiners met carriers 66 times, all inside other countries' EEZs and most of them (51) in 2020-2021 just outside the ports of Pohnpei (Federated States of Micronesia) and Funafuti (Tuvalu), after which the carriers went mostly to Thailand (@fig-q3-enc-map, @tbl-app-q3-enc). Even if we assumed that all of these encounters represented a transshipment event, and that those transshipment events involved the transfer of all on-board catch from the purse seiner to the carrier, at most 2% of the total fleet's fishing hours would have left on a carrier, with a peak of 13% in 2020.
 
 ```{r}
 #| label: fig-q3-enc-map
