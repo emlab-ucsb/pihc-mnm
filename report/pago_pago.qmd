@@ -35,7 +35,7 @@ Overall, these results show that longline arrivals at Pago Pago stayed broadly s
 
 ## Where vessels fished before arriving {#sec-pago-pago-where}
 
-The fishing before arriving at Pago Pago took place away from the monuments. Only a small share of it fell in the 0-50 km periphery of a monument (@fig-q2-pre-hours). The largest share of fishing around a monument ocurred for the Rose Atoll, with 8.4% of the US longline hours inside the 50km ring, an expected result since most US longline effort is concentrated inside the American Samoa EEZ, where Rose Atoll lies. Beyond that, only 2.3% of the US and 2.9% of the non-US purse seine hours fell around the monuments, mostly around Jarvis, and 0.3% of the non-US longline hours, mostly around Johnston and Jarvis (@tbl-app-q2-rings).
+The fishing before arriving at Pago Pago took place away from the monuments. Only a small share of it fell in the 0-50 km periphery of a monument (@fig-q2-pre-hours). The largest share of fishing around a monument occurred for the Rose Atoll, with 8.4% of the US longline hours inside the 50 km ring, an expected result since most US longline effort is concentrated inside the American Samoa EEZ, where Rose Atoll lies. Beyond that, only 2.3% of the US and 2.9% of the non-US purse seine hours fell around the monuments, mostly around Jarvis, and 0.3% of the non-US longline hours, mostly around Johnston and Jarvis (@tbl-app-q2-rings). Fishing inside the monuments themselves was negligible (under 0.1% of each fleet's hours; see @sec-closed for US fishing inside the monuments while closed).
 
 ```{r}
 #| label: fig-q2-pre-hours
