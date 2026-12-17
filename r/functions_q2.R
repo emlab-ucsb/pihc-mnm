@@ -277,25 +277,30 @@ fig_q2_grid_map <- function(g, gear_label, areas_all, wcpfc, high_seas, land, pa
     ggnewscale::new_scale_fill() +
     ggplot2::geom_tile(data = key, ggplot2::aes(x, y, fill = v)) + fill(gg_blues, "US\nvessels", 1) +
     gg_lines(L, e, sectors = TRUE, nrow = 6, mon_names = FALSE) +
-    ggplot2::annotate("point", x = pp[1, 1], y = pp[1, 2], shape = 24, size = 2.8, fill = "black", colour = "white") +
+    # Pago Pago as a layer (not annotate) so it gets a legend key under the boundary key
+    ggplot2::geom_point(data = data.frame(x = pp[1, 1], y = pp[1, 2]), ggplot2::aes(x, y, shape = "Pago Pago"),
+                        size = 4, fill = "#ffd60a", colour = "black", stroke = 0.8) +
+    ggplot2::scale_shape_manual(values = c(`Pago Pago` = 24), name = NULL, guide = ggplot2::guide_legend(order = 10, position = "top")) +
     ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
-    ggplot2::labs(title = sprintf("%s: where the vessels arriving at Pago Pago (triangle) fished before arriving, %d-Sep %d", gear_label, yrs[1], yrs[2]),
+    ggplot2::labs(title = sprintf("%s: where the vessels arriving at Pago Pago (yellow triangle) fished before arriving, %d-Sep %d", gear_label, yrs[1], yrs[2]),
                   subtitle = sprintf("Apparent fishing hours per %s° cell, all years together, on the trips ending at Pago Pago (or the trip before a short stop at another port), inside WCPFC. Where both fleets fished a cell, the fleet with fewer hours is drawn on top", format(res)),
                   x = NULL, y = NULL) + gg_theme(12) + theme_leg
-  # legend grobs: colour bars (right box) and boundary key (bottom box), stacked and anchored top-left
+  # legend grobs: colour bars (right box), boundary key (bottom box) and Pago Pago (top box), stacked and anchored top-left
   gt <- ggplot2::ggplotGrob(build(e))
   box <- function(nm) gt$grobs[[which(gt$layout$name == nm)]]
   size <- function(gb) c(w = grid::convertWidth(sum(gb$widths), "in", valueOnly = TRUE),
                          h = grid::convertHeight(sum(gb$heights), "in", valueOnly = TRUE))
-  b1 <- box("guide-box-right"); b2 <- box("guide-box-bottom"); s1 <- size(b1); s2 <- size(b2)
+  b1 <- box("guide-box-right"); b2 <- box("guide-box-bottom"); b3 <- box("guide-box-top")
+  s1 <- size(b1); s2 <- size(b2); s3 <- size(b3)
   left <- function(gb, s, y) grid::grobTree(gb, vp = grid::viewport(x = 0, y = y, just = c(0, 1),
                                                                      width = grid::unit(s[["w"]], "in"), height = grid::unit(s[["h"]], "in")))
   sp <- 0.15                                            # inches between the bars and the key
   leg <- grid::grobTree(left(b1, s1, grid::unit(1, "npc")),
-                        left(b2, s2, grid::unit(1, "npc") - grid::unit(s1[["h"]] + sp, "in")))
+                        left(b2, s2, grid::unit(1, "npc") - grid::unit(s1[["h"]] + sp, "in")),
+                        left(b3, s3, grid::unit(1, "npc") - grid::unit(s1[["h"]] + sp + s2[["h"]], "in")))
   # make the gap tall enough for the legend (data units per inch from the panel width)
   per_in <- diff(e$x) / panel_w; pad <- 0.15 * per_in
-  e$y[2] <- max(e$y[2], gap[2] + (s1[["h"]] + sp + s2[["h"]] + 0.3) * per_in)
+  e$y[2] <- max(e$y[2], gap[2] + (s1[["h"]] + sp + s2[["h"]] + s3[["h"]] + 0.3) * per_in)
   p <- build(e) + ggplot2::theme(legend.position = "none") +
     ggplot2::annotation_custom(leg, xmin = gap[1] + pad, xmax = e$x[2], ymin = gap[2], ymax = e$y[2] - pad)
   # figure height follows the map aspect (panel ~panel_w in wide, plus ~1.1 in of titles and axis)
