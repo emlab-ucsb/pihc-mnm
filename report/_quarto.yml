@@ -10,8 +10,8 @@ project:
 
 book:
   title: "US Fishing In and Around the Pacific Marine National Monuments"
-  subtitle: "A GFW AIS-based analysis for PIHMNM, RAMNM, and Papahānaumokuākea (draft report)"
-  author: "Environmental Markets Lab (emLab), UC Santa Barbara, for the Pacific Islands Heritage Coalition"
+  subtitle: "An AIS-based analysis for PIHMNM, RAMNM, and Papahānaumokuākea (draft report)"
+  author: "Pol Carbó-Mestre, Gavin McDonald, and Erin O’Reilly from UC Santa Barbara’s Environmental Markets Lab (emLab)"
   date: last-modified
   date-format: "[Last Updated on] MMMM DD, YYYY"
   chapters:
