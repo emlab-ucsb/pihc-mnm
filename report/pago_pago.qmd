@@ -13,7 +13,7 @@ targets::tar_load(c("q2_fig_us_nonus", "q2_fig_pre_hours",
 
 The 2025 proclamation and the proposed reopening cite the cost of the monuments to the tuna cannery in Pago Pago, American Samoa. This section looks at which longliners and purse seiners arrive at Pago Pago Harbor, the fisheries evolution since 2015, where they fished before arriving to the port, and how much of that fishing took place near the monuments. It covers US and non-US vessels, to see how much the port reliance on foreign-flagged vessels has changed.
 
-Using every trip of a drifting longliner or tuna purse seiner, of any flag, that ended at Pago Pago Harbor from January 2015 to September 202, we identified 1,531 arrivals at Pago Pago from fishing trips. We use these trips as representative of potential landings at Pago Pago, although an arrival does not confirm that fish were landed.
+Using every trip of a drifting longliner or tuna purse seiner, of any flag, that ended at Pago Pago Harbor from January 2015 to September 2026, we identified 1,531 arrivals at Pago Pago from fishing trips. We use these trips as representative of potential landings at Pago Pago, although an arrival does not confirm that fish were landed.
 
 ## Vessels, trips and fishing arriving at Pago Pago {#sec-pago-pago-arrivals}
 
@@ -21,7 +21,7 @@ How much Pago Pago relies on foreign vessels rather than US vessels depends on t
 
 Among longliners, Pago Pago's reliance on non-US vessels has grown over the last years. US longliners made over half of the longline trips arriving until 2022 (52 to 69% a year), but their share fell from 41% in 2023 down to 19% in 2025. The number of US longliners arriving fell from 9 to 18 a year in 2016-2022 to 5 in 2025 and 4 in 2026, while 21 to 36 non-US longliners arrived each year in 2016-2026. In fishing effort, non-US longliners always accounted for most of the hours before arriving, even in the years when they made fewer than half of the trips. US longliners arrive more often, but on shorter trips to nearby waters inside the American Samoa EEZ, while non-US longliners fish farther away, mostly on the high seas (@fig-q2-map-ll). Most non-US longliners arriving at Pago Pago have Taiwanese flag (86%), followed by the Cook Islands (10%) and China (3%) (@fig-app-q2-flags).
 
-Purse seine arrivals show the opposite picture. US purse seiners made most of the trips arriving at Pago Pago in every year and are the largest purse seine fleet operating from Pago Pago, accounting for most of the apparent fishing effort. Non-US purse seiners, mostly from Spain, Kiribati, the Cook Islands and New Zealand (@fig-app-q2-flags), contributed to the 11 to 38% of the purse seine fishing hours. From 2024 the US purse seine fleet operating from this port declined sharply to 5 and 3 vessels a year, and no non-US purse seiner arrived from a fishing trip in 2025 or 2026.
+Purse seine arrivals show the opposite picture. US purse seiners made most of the trips arriving at Pago Pago in every year and are the largest purse seine fleet operating from Pago Pago, accounting for most of the apparent fishing effort. Non-US purse seiners, mostly from Spain, Kiribati, the Cook Islands, and New Zealand (@fig-app-q2-flags), contributed to the 11 to 38% of the purse seine fishing hours. From 2024 the US purse seine fleet operating from this port declined sharply to 5 and 3 vessels a year, and no non-US purse seiner arrived from a fishing trip in 2025 or 2026.
 
 ```{r}
 #| label: fig-q2-us-nonus
@@ -45,7 +45,7 @@ fig(q2_fig_pre_hours)
 
 US longliners arriving at Pago Pago fish close to port. Almost all of their fishing (98% of the hours) took place inside the American Samoa EEZ, most of it in the central sector (57%) and about 21% each in the north and south-east sectors (@fig-q2-map-ll). None of their hours fell within 50 km of a PIHMNM unit (@tbl-app-q2-rings). Non-US longliners fished different grounds with minimal overlap with the US fleet, mostly on the high seas (93%) and in other countries' EEZs (7%). Their trips are also much longer, with a median of 110 days from port to port against 24 days for US longliners.
 
-Purse seiners of both groups share the same equatorial grounds, on the high seas and in other countries' EEZs (@fig-q2-map-ps), on trips of similar length. US purse seiners fished 49% of their hours in other countries' EEZs, 46% on the high seas and 5% in US EEZs, and non-US purse seiners 85% on the high seas and 15% in other countries' EEZs.
+Purse seiners of both groups share the same equatorial grounds, on the high seas and in other countries' EEZs (@fig-q2-map-ps), on trips of similar length. US purse seiners fished 49% of their hours in other countries' EEZs, 46% on the high seas, and 5% in US EEZs, and non-US purse seiners 85% on the high seas and 15% in other countries' EEZs.
 
 ```{r}
 #| label: fig-q2-map-ll
