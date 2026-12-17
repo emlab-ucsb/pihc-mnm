@@ -18,8 +18,8 @@ National Monument in the Northwestern Hawaiian Islands, expanded in 2016.
 Since 2025, the protection of these expanded waters of the PIHMNM have been under review:
 
 - **April 2025, executive order.** On April 17, 2025, an executive order directed that the PIHMNM waters
-  between 50 and 200 nm be opened to commercial fishing [@WhiteHouse2025]. On April 25, NMFS sent a letter to
-  permit holders allowing longline and purse seine fishing there [NEEDS CITATION].
+  between 50 and 200 nm around Johnston Atoll, Jarvis Island, and Wake Island be opened to commercial fishing [@WhiteHouse2025]. On April 25, NMFS sent a letter to
+  permit holders allowing longline and purse seine fishing in these reopened areas [@NMFS2025; @USDC2025].
 - **2025 temporary reopening and court ruling.** US longliners from Honolulu started fishing around Johnston
   Atoll within days [@PIFSC2025]. A lawsuit challenged the reopening in May [@Earthjustice2025], and on August 8, 2025, the
   federal district court in Honolulu ruled that commercial fishing in the 50-200 nm area had to stop
@@ -47,7 +47,7 @@ resources [@WhiteHouse2025]. The 2026 proclamation repeats this last point and a
 seafood production, and support for fishing communities [@WhiteHouse2026]. NMFS has also cited the cost of
 the closures to US fishing businesses, including the StarKist tuna cannery in Pago Pago, American Samoa.
 
-Most of these reasons are claims about how fishing fleets use the monument waters and their surroundings,
+Most of these reasons are claims about how fishing fleets use the monument and surrounding waters,
 claims that public fishing data can test. The Pacific Islands Heritage Coalition (PIHC) asked the Environmental Markets Lab (emLab) at
 UC Santa Barbara for an independent assessment of how much US fleets have used these
 waters and how the monuments relate to the US longline and purse seine fisheries and to the Pago Pago
