@@ -44,3 +44,4 @@ figures/public_comment/
 # Report figures and tables (pipeline 02, named by their number in the report), not tracked until final
 figures/report/
 tables/report/
+analysis/coverage_check/out/
