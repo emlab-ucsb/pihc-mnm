@@ -298,7 +298,7 @@ Table&nbsp;1: Data sources
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">Vessel positions and apparent fishing</td>
-<td style="text-align: left;">GFW, version 5 <span class="citation" data-cites="GFW2026v5">(<a href="references.html#ref-GFW2026v5" role="doc-biblioref">Global Fishing Watch 2026</a>)</span></td>
+<td style="text-align: left;">GFW, version 5 <span class="citation" data-cites="GFW2026v5">(<a href="references.html#ref-GFW2026v5" role="doc-biblioref">GFW 2026</a>)</span></td>
 <td style="text-align: left;">Where, when, and for how long vessels fished</td>
 </tr>
 <tr class="even">
@@ -308,17 +308,17 @@ Table&nbsp;1: Data sources
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Port visits and trips</td>
-<td style="text-align: left;">GFW <span class="citation" data-cites="GFW2021anchorages">(<a href="references.html#ref-GFW2021anchorages" role="doc-biblioref">Global Fishing Watch 2021a</a>)</span></td>
+<td style="text-align: left;">GFW <span class="citation" data-cites="GFW2021anchorages">(<a href="references.html#ref-GFW2021anchorages" role="doc-biblioref">GFW 2021a</a>)</span></td>
 <td style="text-align: left;">The ports where each trip started and ended</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Encounters between vessels at sea</td>
-<td style="text-align: left;">GFW <span class="citation" data-cites="GFW2021transshipment">(<a href="references.html#ref-GFW2021transshipment" role="doc-biblioref">Global Fishing Watch 2021b</a>)</span></td>
+<td style="text-align: left;">GFW <span class="citation" data-cites="GFW2021transshipment">(<a href="references.html#ref-GFW2021transshipment" role="doc-biblioref">GFW 2021b</a>)</span></td>
 <td style="text-align: left;">Potential transshipment of catch to fish carriers</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Monument boundaries</td>
-<td style="text-align: left;">NOAA Office for Coastal Management <span class="citation" data-cites="NOAAOCM2026">(<a href="references.html#ref-NOAAOCM2026" role="doc-biblioref">NOAA Office for Coastal Management 2026</a>)</span>, and the 2010 inventory of US marine protected areas for the boundaries before the expansions</td>
+<td style="text-align: left;">NOAA Office for Coastal Management <span class="citation" data-cites="NOAAOCM2026">(<a href="references.html#ref-NOAAOCM2026" role="doc-biblioref">NOAA OCM 2026</a>)</span>, and the 2010 inventory of US marine protected areas for the boundaries before the expansions</td>
 <td style="text-align: left;">Fishing inside and around the original and expanded monuments</td>
 </tr>
 <tr class="even">
@@ -339,7 +339,7 @@ Table&nbsp;1: Data sources
 </section>
 <section id="apparent-fishing-effort" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="apparent-fishing-effort">Apparent fishing effort</h2>
-<p>GFW collects AIS data and classifies each position as fishing or not fishing with a machine learning model that recognises how vessels move when they fish <span class="citation" data-cites="Kroodsma2018">(<a href="references.html#ref-Kroodsma2018" role="doc-biblioref">Kroodsma et al. 2018</a>)</span>. We used version 5 of these data, released in October 2026, which is more cautious than earlier versions about what counts as fishing <span class="citation" data-cites="GFW2026v5">(<a href="references.html#ref-GFW2026v5" role="doc-biblioref">Global Fishing Watch 2026</a>)</span>. The fishing activity from GFW datasets is described as “apparent fishing” because it is inferred from a vessel’s movements and not observed. It can include related activities, such as searching for fish or preparing the gear <span class="citation" data-cites="Turner2025">(<a href="references.html#ref-Turner2025" role="doc-biblioref">Turner et al. 2025</a>)</span>. Such fishing effort is measured in fishing hours, where each position classified as fishing counts for the time since the vessel’s previous position.</p>
+<p>GFW collects AIS data and classifies each position as fishing or not fishing with a machine learning model that recognises how vessels move when they fish <span class="citation" data-cites="Kroodsma2018">(<a href="references.html#ref-Kroodsma2018" role="doc-biblioref">Kroodsma et al. 2018</a>)</span>. We used version 5 of these data, released in October 2026, which is more cautious than earlier versions about what counts as fishing <span class="citation" data-cites="GFW2026v5">(<a href="references.html#ref-GFW2026v5" role="doc-biblioref">GFW 2026</a>)</span>. The fishing activity from GFW datasets is described as “apparent fishing” because it is inferred from a vessel’s movements and not observed. It can include related activities, such as searching for fish or preparing the gear <span class="citation" data-cites="Turner2025">(<a href="references.html#ref-Turner2025" role="doc-biblioref">Turner et al. 2025</a>)</span>. Such fishing effort is measured in fishing hours, where each position classified as fishing counts for the time since the vessel’s previous position.</p>
 <p>Before the analysis we removed positions that are likely errors: those on land, those that imply speeds larger that the vessels can reach, and overlapping tracks under the same vessel identity. We also left out vessels with an unreliable identity. This resulted in about 950 million positions considered for the analysis.</p>
 </section>
 <section id="fleet-definition" class="level2 unnumbered">
@@ -349,7 +349,7 @@ Table&nbsp;1: Data sources
 </section>
 <section id="study-period" class="level2">
 <h2 class="anchored" data-anchor-id="study-period">Study period</h2>
-<p>The study period runs from January 1, 2015 to September 30, 2026 (<a href="#tbl-coverage" class="quarto-xref">Table&nbsp;<span>2</span></a>). 2015 is incomplete, especially for longliners, because AIS only became mandatory on US fishing vessels of 65 feet or more on March 1, 2016 <span class="citation" data-cites="USCG2015">(<a href="references.html#ref-USCG2015" role="doc-biblioref">US Coast Guard 2015</a>)</span>. The any sharp increase in the number of vessels until 2017 likely reflects this change rather than a growing fleet. We show 2015 for completeness and interpret trends most from 2016 onwards, keeping in mind that longliner coverage is mostly complete not after 2016.</p>
+<p>The study period runs from January 1, 2015 to September 30, 2026 (<a href="#tbl-coverage" class="quarto-xref">Table&nbsp;<span>2</span></a>). 2015 is incomplete, especially for longliners, because AIS only became mandatory on US fishing vessels of 65 feet or more on March 1, 2016 <span class="citation" data-cites="USCG2015">(<a href="references.html#ref-USCG2015" role="doc-biblioref">USCG 2015</a>)</span>. The any sharp increase in the number of vessels until 2017 likely reflects this change rather than a growing fleet. We show 2015 for completeness and interpret trends most from 2016 onwards, keeping in mind that longliner coverage is mostly complete not after 2016.</p>
 <div class="cell">
 <div id="tbl-coverage" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -603,7 +603,7 @@ Table&nbsp;4: Measures used in the results
 </section>
 <section id="sec-methods-encounters" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="sec-methods-encounters">Encounters with fish carriers</h3>
-<p>Fish carriers are refrigerated cargo vessels that can take catch from fishing vessels at sea and deliver it to other ports. To see how much catch could reach or bypass a port this way, we used GFW’s encounters dataset <span class="citation" data-cites="GFW2021transshipment">(<a href="references.html#ref-GFW2021transshipment" role="doc-biblioref">Global Fishing Watch 2021b</a>)</span>. We only kept encounters inside the study area between a longliner or purse seiner and a vessel that GFW classifies as a carrier. Encounters with other vessels, such as those that refuel the fleets, are not used. To identify where the catch could have gone, we followed each carrier to its next port of arrival. To assess how much fishing was involved in the transshipment, we summed each vessel’s apparent fishing on the trip up to its last encounter with a carrier. This assumes that everything fished before an encounter was handed over, so the result is an upper bound.</p>
+<p>Fish carriers are refrigerated cargo vessels that can take catch from fishing vessels at sea and deliver it to other ports. To see how much catch could reach or bypass a port this way, we used GFW’s encounters dataset <span class="citation" data-cites="GFW2021transshipment">(<a href="references.html#ref-GFW2021transshipment" role="doc-biblioref">GFW 2021b</a>)</span>. We only kept encounters inside the study area between a longliner or purse seiner and a vessel that GFW classifies as a carrier. Encounters with other vessels, such as those that refuel the fleets, are not used. To identify where the catch could have gone, we followed each carrier to its next port of arrival. To assess how much fishing was involved in the transshipment, we summed each vessel’s apparent fishing on the trip up to its last encounter with a carrier. This assumes that everything fished before an encounter was handed over, so the result is an upper bound.</p>
 </section>
 <section id="trends-and-competition-with-other-fleets" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="trends-and-competition-with-other-fleets">Trends and competition with other fleets</h3>
@@ -630,19 +630,19 @@ FAO. 2026. <span>“Regional Fishery Bodies Areas of Competence: Western and Cen
 Flanders Marine Institute. 2023. <span>“Maritime Boundaries Geodatabase: Maritime Boundaries and Exclusive Economic Zones (200NM), Version 12.”</span> <a href="https://doi.org/10.14284/632">https://doi.org/10.14284/632</a>.
 </div>
 <div id="ref-GFW2021anchorages" class="csl-entry" role="listitem">
-Global Fishing Watch. 2021a. <span>“Anchorages, Ports and Voyages Data.”</span> <a href="https://globalfishingwatch.org/datasets-and-code-anchorages/">https://globalfishingwatch.org/datasets-and-code-anchorages/</a>.
+GFW. 2021a. <span>“Anchorages, Ports and Voyages Data.”</span> Global Fishing Watch. <a href="https://globalfishingwatch.org/datasets-and-code-anchorages/">https://globalfishingwatch.org/datasets-and-code-anchorages/</a>.
 </div>
 <div id="ref-GFW2021transshipment" class="csl-entry" role="listitem">
-Global Fishing Watch. 2021b. <span>“Downloadable Transshipment Data.”</span> <a href="https://globalfishingwatch.org/datasets-and-code-transshipment/">https://globalfishingwatch.org/datasets-and-code-transshipment/</a>.
+GFW. 2021b. <span>“Downloadable Transshipment Data.”</span> Global Fishing Watch. <a href="https://globalfishingwatch.org/datasets-and-code-transshipment/">https://globalfishingwatch.org/datasets-and-code-transshipment/</a>.
 </div>
 <div id="ref-GFW2026v5" class="csl-entry" role="listitem">
-Global Fishing Watch. 2026. <span>“Version 5 Data Pipeline Release.”</span> <a href="https://globalfishingwatch.org/platform-update/version-5-data-pipeline-release/">https://globalfishingwatch.org/platform-update/version-5-data-pipeline-release/</a>.
+GFW. 2026. <span>“Version 5 Data Pipeline Release.”</span> Global Fishing Watch. Released October 21, 2026. <a href="https://globalfishingwatch.org/platform-update/version-5-data-pipeline-release/">https://globalfishingwatch.org/platform-update/version-5-data-pipeline-release/</a>.
 </div>
 <div id="ref-Kroodsma2018" class="csl-entry" role="listitem">
 Kroodsma, David A., Juan Mayorga, Timothy Hochberg, Nathan A. Miller, Kristina Boerder, Francesco Ferretti, Alex Wilson, et al. 2018. <span>“Tracking the Global Footprint of Fisheries.”</span> <em>Science</em> 359 (6378): 904–8. <a href="https://doi.org/10.1126/science.aao5646">https://doi.org/10.1126/science.aao5646</a>.
 </div>
 <div id="ref-NOAAOCM2026" class="csl-entry" role="listitem">
-NOAA Office for Coastal Management. 2026. <span>“Marine National Monuments.”</span> NOAA InPort item 67101. <a href="https://www.fisheries.noaa.gov/inport/item/67101">https://www.fisheries.noaa.gov/inport/item/67101</a>.
+NOAA OCM. 2026. <span>“Marine National Monuments.”</span> NOAA Office for Coastal Management. NOAA InPort item 67101. <a href="https://www.fisheries.noaa.gov/inport/item/67101">https://www.fisheries.noaa.gov/inport/item/67101</a>.
 </div>
 <div id="ref-Park2023" class="csl-entry" role="listitem">
 Park, Jaeyoon, Jennifer Van Osdel, Joanna Turner, Courtney M. Farthing, Nathan A. Miller, Hannah L. Linder, Guillermo Ortuño Crespo, Gabrielle Carmine, and David A. Kroodsma. 2023. <span>“Tracking Elusive and Shifting Identities of the Global Fishing Fleet.”</span> <em>Science Advances</em> 9 (3): eabp8200. <a href="https://doi.org/10.1126/sciadv.abp8200">https://doi.org/10.1126/sciadv.abp8200</a>.
@@ -651,7 +651,7 @@ Park, Jaeyoon, Jennifer Van Osdel, Joanna Turner, Courtney M. Farthing, Nathan A
 Turner, Joanna, Rocío Joo, Guillermo Martín González, Willa Brooks, Tyler Clavelle, and David Kroodsma. 2025. <span>“Clarifying Uses and Misuses of Global Fishing Watch Fishing Data.”</span> <em>ICES Journal of Marine Science</em> 82 (9): fsaf167. <a href="https://doi.org/10.1093/icesjms/fsaf167">https://doi.org/10.1093/icesjms/fsaf167</a>.
 </div>
 <div id="ref-USCG2015" class="csl-entry" role="listitem">
-US Coast Guard. 2015. <span>“Vessel Requirements for Notices of Arrival and Departure, and Automatic Identification System. Final Rule.”</span> Federal Register 80 FR 5282, January 30, 2015. <a href="https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system">https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system</a>.
+USCG. 2015. <span>“Vessel Requirements for Notices of Arrival and Departure, and Automatic Identification System. Final Rule.”</span> US Coast Guard. Federal Register 80 FR 5282, January 30, 2015. <a href="https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system">https://www.federalregister.gov/documents/2015/01/30/2015-01331/vessel-requirements-for-notices-of-arrival-and-departure-and-automatic-identification-system</a>.
 </div>
 </div>
 </section>
