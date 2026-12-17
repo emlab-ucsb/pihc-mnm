@@ -18,3 +18,18 @@
   margin: 1.25rem 0 1rem 1rem;
   background: url("emlab-logo.png") no-repeat left / contain;
 }
+
+/* Left sidebar: wrapped chapter titles stay aligned with their first line instead of running under the number
+   (the number keeps its original spacing: Quarto's "&nbsp; " between number and title becomes a flex item) */
+.sidebar-link .menu-text:has(> .chapter-number) {
+  display: flex;
+  white-space: pre-wrap;
+}
+.sidebar-link .menu-text > .chapter-number {
+  flex: none;
+}
+.sidebar-link .menu-text > .chapter-title {
+  white-space: normal;
+  flex: 1 1 0;  /* the title takes only the space left, so the gap is not squeezed on wrapped titles */
+  min-width: 0;
+}

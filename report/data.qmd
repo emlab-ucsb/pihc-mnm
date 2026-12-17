@@ -1,4 +1,4 @@
-# Data and methods {#sec-data .unnumbered}
+# Data and methods {#sec-data}
 
 ```{r}
 #| label: setup-data
@@ -40,7 +40,7 @@ The analysis covers drifting longliners and purse seiners, the two fleets allowe
 
 We used GFW gear types to define our vessel classes of interest, restricting them to drifting longliners and purse seiners. All US purse seiners in the study area fell within the tuna purse seiner category. When required, vessel names and identity was extracted from GFW identity tables [@Park2023].
 
-## Study period
+## Study period {.unnumbered}
 
 The study period runs from January 1, 2015 to September 30, 2026 (@tbl-coverage). 2015 is incomplete, especially for longliners, because AIS only became mandatory on US fishing vessels of 65 feet or more on March 1, 2016 [@USCG2015]. The any sharp increase in the number of vessels until 2017 likely reflects this change rather than a growing fleet. We show 2015 for completeness and interpret trends most from 2016 onwards, keeping in mind that longliner coverage is mostly complete not after 2016.
 
