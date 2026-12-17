@@ -8,7 +8,7 @@ targets::tar_load(c("facts_bq", "fig00_title_map"), store = report_store)
 f <- facts_bq
 ```
 
-The Environmental Markets Lab (emLab) at the University of California, Santa Barbara (UCSB) prepared this analysis for the Pacific Islands Heritage Coalition (PIHC), using public AIS data from Global Fishing Watch. Its main findings are summarized below.
+The Environmental Markets Lab (emLab) at the University of California, Santa Barbara (UCSB) prepared this analysis for the Pacific Islands Heritage Coalition (PIHC), using AIS data from Global Fishing Watch. Its main findings are summarized below.
 
 #### Fishing in and around PIHMNM, RAMNM, and Papahānaumokuākea {.unnumbered}
 

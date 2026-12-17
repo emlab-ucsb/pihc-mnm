@@ -128,3 +128,7 @@ We compared US and non-US fishing within the US fishing grounds across two perio
 -   **Fishing inside closed areas is not a confirmed violation.** It is activity that looks like fishing in the AIS data and that only the responsible agencies can verify.
 -   **There is little data from before the closures.** The study period starts after the Pacific Islands Heritage monument was expanded in 2014 and Rose Atoll was designated in 2009. Only during the PIHMNM reopening and for the Papahānaumokuākea expansion we can compare before and after.
 -   **Our analysis describes patterns in fishing activity but cannot establish their causes.** Fuel prices, markets, ocean conditions, and fisheries regulations also influence where fleets fish, and we did not separate their effects from those of the monuments.
+
+## Data and code availability {.unnumbered}
+
+The code used for this analysis, including the queries to the Global Fishing Watch data, the processing pipeline, and the analysis scripts, is available at [github.com/emlab-ucsb/pihc-mnm](https://github.com/emlab-ucsb/pihc-mnm). The aggregated data behind the figures and tables will be made publicly available with the final report. The underlying vessel-level AIS data were accessed through Global Fishing Watch and are available from them on request.

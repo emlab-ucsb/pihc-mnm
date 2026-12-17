@@ -33,3 +33,33 @@
   flex: 1 1 0;  /* the title takes only the space left, so the gap is not squeezed on wrapped titles */
   min-width: 0;
 }
+
+/* Title block in one row: Authors (names side by side) | Affiliation (shown once, all authors share it) | Published */
+#title-block-header.quarto-title-block.default {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+  align-items: start;
+}
+#title-block-header.quarto-title-block.default > .quarto-title { flex-basis: 100%; }
+#title-block-header.quarto-title-block.default > .quarto-title-meta { margin-top: 0; }
+#title-block-header.quarto-title-block.default .quarto-title-meta-author {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  column-gap: 0;
+}
+/* children: 1-2 headings, then name and affiliation for each of the 3 authors */
+#title-block-header.quarto-title-block.default .quarto-title-meta-author > :nth-child(1) { grid-column: 1 / 4; grid-row: 1; }
+#title-block-header.quarto-title-block.default .quarto-title-meta-author > :nth-child(2) { grid-column: 4; grid-row: 1; margin-left: 1.5rem; }
+#title-block-header.quarto-title-block.default .quarto-title-meta-author > :nth-child(3) { grid-column: 1; grid-row: 2; }
+#title-block-header.quarto-title-block.default .quarto-title-meta-author > :nth-child(5) { grid-column: 2; grid-row: 2; }
+#title-block-header.quarto-title-block.default .quarto-title-meta-author > :nth-child(7) { grid-column: 3; grid-row: 2; }
+#title-block-header.quarto-title-block.default .quarto-title-meta-author > :nth-child(4) { grid-column: 4; grid-row: 2; margin-left: 1.5rem; }
+#title-block-header.quarto-title-block.default .quarto-title-meta-author > :nth-child(6),
+#title-block-header.quarto-title-block.default .quarto-title-meta-author > :nth-child(8) { display: none; }
+#title-block-header.quarto-title-block.default .quarto-title-meta-author > :nth-child(3) p.author::after,
+#title-block-header.quarto-title-block.default .quarto-title-meta-author > :nth-child(5) p.author::after { content: ","; margin-left: -0.3em; margin-right: 0.2em; }  /* pull the comma over Quarto's trailing space */
+#title-block-header.quarto-title-block.default .quarto-title-meta-author p.author,
+#title-block-header.quarto-title-block.default .quarto-title-meta-author p.affiliation { white-space: nowrap; }  /* keep each name on one line */
+#title-block-header.quarto-title-block.default .quarto-title-meta-author > .quarto-title-meta-contents,
+#title-block-header.quarto-title-block.default .quarto-title-meta-author p.author { margin-right: 0; padding-right: 0; }
