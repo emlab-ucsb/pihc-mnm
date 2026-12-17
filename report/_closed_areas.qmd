@@ -75,7 +75,7 @@ fig("figures/public_comment/fig10_closed_fishing_transit.png")
 
 ```{r}
 #| label: fig-closed-speed-map
-#| fig-cap: "Fishing inside the monuments while closed with each 0.1° cell coloured by the share of its fishing hours at speeds below which these vessels rarely transit, from light blue (little) to dark blue (all). Orange: cells with all their fishing at transit speeds (0%)."
+#| fig-cap: "Fishing inside the monuments while closed with each 0.1° cell colored by the share of its fishing hours at speeds below which these vessels rarely transit, from light blue (little) to dark blue (all). Orange: cells with all their fishing at transit speeds (0%)."
 fig("figures/public_comment/fig12_closed_fishing_speed_map.png")
 ```
 
