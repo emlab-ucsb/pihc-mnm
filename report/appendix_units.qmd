@@ -92,7 +92,7 @@ March 2025) there were `r closed_txt("JO")`, never more than `r hh(f$jo_closed_m
 `r hh(f$jv_closed_max_h)` hours in a month (@sec-app-closed-trips), all by tuna purse seiners, which also made
 `r pc(f$jv_buf_ps_share, 0)` of the US fishing hours just outside the boundary. `r transit_txt("JV")`.
 
-**C) Wake Island.** No US vessel fished inside the monument or within 50 km of it, including during the 2025
+**C) Wake Island.** No US vessel fished inside the monument or within about 800 km of it, including during the 2025
 reopening, and none crossed it: the only US non-fishing presence was
 `r hh(unit_tables$WK$transit[["Non-fishing hours"]][1])` hours of one vessel in the 25-50 km buffer area.
 
