@@ -58,6 +58,12 @@ gg_window_front <- function() list(
 # check gg_titles() for titles that are part of a panel; gg_save() does the rest.
 gg_titles <- function() isTRUE(getOption("pihc.fig_titles", TRUE))
 pc_width <- function() getOption("pihc.fig_width")
+# Report figures whose caption already says everything in the title and subtitle: titles out, size unchanged
+no_titles <- function(expr) {
+  op <- options(pihc.strip_titles = TRUE)
+  on.exit(options(op))
+  expr
+}
 pc_fig <- function(expr, width) {
   op <- options(pihc.fig_titles = FALSE, pihc.fig_width = width)
   on.exit(options(op))
@@ -73,6 +79,7 @@ gg_strip_titles <- function(p) {
 
 gg_save <- function(p, path, w, h, dpi = 160, trim = FALSE, note = FALSE) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  if (isTRUE(getOption("pihc.strip_titles"))) p <- gg_strip_titles(p)
   if (!gg_titles()) {
     p <- gg_strip_titles(p)
     if (!is.null(pc_width())) { h <- h * pc_width() / w; w <- pc_width() }

@@ -282,8 +282,8 @@ fig_q3_hours_route <- function(hr, a, path) {
     dplyr::mutate(part = dplyr::if_else(route == r[3], "carrier", "vessel")) |>
     dplyr::group_by(year, part) |> dplyr::summarise(hours = sum(hours), .groups = "drop")
   sh <- d |> dplyr::group_by(part) |> dplyr::summarise(h = sum(hours)) |> dplyr::mutate(p = h / sum(h))
-  lab <- c(vessel = sprintf("Arrived with the purse seiner (%s)", scales::percent(sh$p[sh$part == "vessel"], 1)),
-           carrier = sprintf("Could have left on a carrier met at sea (%s, upper bound)", scales::percent(sh$p[sh$part == "carrier"], 1)))
+  lab <- c(vessel = sprintf("Kept on board until port (%s)", scales::percent(sh$p[sh$part == "vessel"], 1)),
+           carrier = sprintf("Possibly transferred to a carrier (%s, upper bound)", scales::percent(sh$p[sh$part == "carrier"], 1)))
   d <- dplyr::mutate(d, part = factor(lab[part], levels = lab[c("vessel", "carrier")]),
                      year = factor(year, levels = q2_year_levels(a$year)))
   tot <- d |> dplyr::group_by(year) |>
