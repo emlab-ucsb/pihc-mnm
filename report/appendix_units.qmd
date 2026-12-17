@@ -1,4 +1,4 @@
-# Monument units: fishing, vessels and transits {#sec-app-units}
+# Monument units: fishing, vessels, and transits {#sec-app-units}
 
 ```{r}
 #| label: setup-app-units
@@ -59,25 +59,25 @@ The tables below summarise US fishing and transits by zone for each gear. Each m
 
 ```{r}
 #| label: tbl-app-u-zones-ll
-#| tbl-cap: "Drifting longliners: US apparent fishing hours, vessels and transit hours by zone, January 2015 - September 2026. Shares are of all US drifting longline fishing hours and vessels in the WCPFC Convention Area. Vessels are distinct MMSIs with apparent fishing in the zone and do not add up across rows. Transit hours: positions not classified as fishing, inside a trip (time in port excluded) and not after an AIS gap longer than 12 hours."
+#| tbl-cap: "Drifting longliners: US apparent fishing hours, vessels, and transit hours by zone, January 2015 - September 2026. Shares are of all US drifting longline fishing hours and vessels in the WCPFC Convention Area. Vessels are distinct MMSIs with apparent fishing in the zone and do not add up across rows. Transit hours: positions not classified as fishing, inside a trip (time in port excluded), and not after an AIS gap longer than 12 hours."
 zone_tbl("longline")
 ```
 
 ```{r}
 #| label: tbl-app-u-zones-ps
-#| tbl-cap: "Tuna purse seiners: US apparent fishing hours, vessels and transit hours by zone, January 2015 - September 2026. Shares are of all US tuna purse seine fishing hours and vessels in the WCPFC Convention Area. Vessels are distinct MMSIs with apparent fishing in the zone and do not add up across rows. Transit hours: positions not classified as fishing, inside a trip (time in port excluded) and not after an AIS gap longer than 12 hours."
+#| tbl-cap: "Tuna purse seiners: US apparent fishing hours, vessels, and transit hours by zone, January 2015 - September 2026. Shares are of all US tuna purse seine fishing hours and vessels in the WCPFC Convention Area. Vessels are distinct MMSIs with apparent fishing in the zone and do not add up across rows. Transit hours: positions not classified as fishing, inside a trip (time in port excluded), and not after an AIS gap longer than 12 hours."
 zone_tbl("purse_seine")
 ```
 
 ## Monument units {#sec-app-units-maps}
 
-@fig-app-u-units maps US fishing hours, vessels and transits around each monument unit. The paragraphs below it summarise, for
+@fig-app-u-units maps US fishing hours, vessels, and transits around each monument unit. The paragraphs below it summarise, for
 each unit, fishing inside the monument during and outside the periods when it was open, and US transits through
 it.
 
 ```{r}
 #| label: fig-app-u-units
-#| fig-cap: "US apparent fishing hours (left), US vessels with apparent fishing (middle) and US transit hours (right) per 0.1° cell around each monument unit, January 2015 - September 2026, drifting longliners and tuna purse seiners together. Each measure is on one linear scale shared by all the maps (transits capped at 100 hours per cell). Transit hours are positions not classified as fishing, inside a trip (time in port excluded) and not after an AIS gap longer than 12 hours. Vessels are distinct MMSIs with at least one fishing position in the cell. Black: monument boundaries (the 0-50 nm cores and the 50-200 nm areas, or Papahānaumokuākea's 2006 monument and 2016 expansion). Brown: US EEZs (dashed in F: the American Samoa EEZ sectors). Purple: high seas boundary. A: Johnston Atoll. B: Jarvis Island. C: Wake Island. D: Howland and Baker. E: Kingman and Palmyra. F: Rose Atoll. G: Papahānaumokuākea."
+#| fig-cap: "US apparent fishing hours (left), US vessels with apparent fishing (middle), and US transit hours (right) per 0.1° cell around each monument unit, January 2015 - September 2026, drifting longliners and tuna purse seiners together. Each measure is on one linear scale shared by all the maps (transits capped at 100 hours per cell). Transit hours are positions not classified as fishing, inside a trip (time in port excluded), and not after an AIS gap longer than 12 hours. Vessels are distinct MMSIs with at least one fishing position in the cell. Black: monument boundaries (the 0-50 nm cores and the 50-200 nm areas, or Papahānaumokuākea's 2006 monument and 2016 expansion). Brown: US EEZs (dashed in F: the American Samoa EEZ sectors). Purple: high seas boundary. A: Johnston Atoll. B: Jarvis Island. C: Wake Island. D: Howland and Baker. E: Kingman and Palmyra. F: Rose Atoll. G: Papahānaumokuākea."
 fig(fig_units_hv)
 ```
 

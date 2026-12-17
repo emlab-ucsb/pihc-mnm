@@ -12,7 +12,7 @@ targets::tar_load(c("q2_fig_flags", "q2_fig_ll_carrier_trips",
 
 ```{r}
 #| label: tbl-app-q2-rings
-#| tbl-cap: "Fishing before arriving at Pago Pago within 50 km of each monument: share of each fleet's apparent fishing hours (January 2015 - September 2026, inside the WCPFC Convention Area) in the 0-50 km ring around the monument, outside the monument itself. For Johnston, Jarvis and Wake the ring is around the expanded boundary. -: no fishing."
+#| tbl-cap: "Fishing before arriving at Pago Pago within 50 km of each monument: share of each fleet's apparent fishing hours (January 2015 - September 2026, inside the WCPFC Convention Area) in the 0-50 km ring around the monument, outside the monument itself. For Johnston, Jarvis, and Wake the ring is around the expanded boundary. -: no fishing."
 tb <- readr::read_csv(here::here(q2_tab_rings), show_col_types = FALSE, col_types = readr::cols(.default = "c"))
 names(tb) <- sub("Drifting longline ", "Longline ", sub("Tuna purse seine ", "Purse seine ", names(tb)))
 knitr::kable(tb, row.names = FALSE, align = c("l", "r", "r", "r", "r"))
@@ -62,13 +62,13 @@ seine, and those that met a carrier on the way. The non-US longliners arriving a
 carriers on the trip that ends there.
 Of the 569 non-US longline fishing trips that ended at Pago Pago, 245 (43%) included at least one encounter with
 a carrier. The share rose from 6% in 2016 and 28 to 42% in 2017-2021 to 46 to 68% in 2022-2026. These trips held
-58% of the non-US longline fishing hours before arriving at Pago Pago (36% in 2015-2019, 60% in 2020-2021 and 71%
+58% of the non-US longline fishing hours before arriving at Pago Pago (36% in 2015-2019, 60% in 2020-2021, and 71%
 in 2022-2026). Almost all of them were Taiwanese trips (244 of the 471 Taiwanese arrivals), while none of the 75
 Cook Islands arrivals met a carrier. These encounters took place on the high seas, a median of 77 days before the
 vessel arrived at Pago Pago, and 85% of them were followed by the carrier calling at an Asian port, mostly
 Kaohsiung. US longliners arriving at Pago Pago never met a carrier, and purse seiners did on only 3 of their 418
 trips ending at Pago Pago. For these non-US longline trips, Pago Pago is not the only port linked to the trip. The
-data cannot show what, if anything, was transferred. Carriers can also deliver fuel, bait or supplies.
+data cannot show what, if anything, was transferred. Carriers can also deliver fuel, bait, or supplies.
 
 ```{r}
 #| label: fig-app-q2-ll-carrier

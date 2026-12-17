@@ -61,11 +61,11 @@ The research questions test some of the claims made for the reopenings. (@tbl-in
 | | Research question | Claim | What we explore |
 |:--|:--|:--|:--|
 | 1 | Are the monument waters important fishing grounds for US fleets? | The closures cut US fleets off from their fishing grounds. | US longline and purse seine fishing inside the monuments and in the waters around them, the fishing during the 2025 reopening of the PIHMNM, and the fishing of Hawaiʻi longliners around Papahānaumokuākea before and after its 2016 expansion. |
-| 2 | How much does the fishing before arriving at Pago Pago depend on the monuments? | The closures harm the American Samoa economy and its tuna cannery. | The longline, purse seine and carrier vessels arriving at Pago Pago, where they fished before arriving, and how much of that fishing was done by non-US vessels. |
+| 2 | How much does the fishing before arriving at Pago Pago depend on the monuments? | The closures harm the American Samoa economy and its tuna cannery. | The longline, purse seine, and carrier vessels arriving at Pago Pago, where they fished before arriving, and how much of that fishing was done by non-US vessels. |
 | 3 | Which ports does the US purse seine fleet use, and did it fish around the monuments before arriving? | Reopening would bring economic opportunity, seafood production, and support for fishing communities. | The ports where US purse seiners arrive, where they fished before arriving, and whether there is transshipment activity. |
 | 4 | Did US fleets lose their fishing grounds to foreign fleets? | The closures pushed US fleets to compete with foreign fleets on the high seas. | The change in US longline and purse seine fishing since 2016, and the fishing of non-US fleets in the US fishing grounds. |
 
-: Research questions, claims and analyses {#tbl-intro-questions tbl-colwidths="[4,24,22,50]"}
+: Research questions, claims, and analyses {#tbl-intro-questions tbl-colwidths="[4,24,22,50]"}
 
 
 ## Study area {.unnumbered}
@@ -81,6 +81,6 @@ with fishing in:
 
 ```{r}
 #| label: fig-study-area
-#| fig-cap: "Study area: the WCPFC Convention Area, with the US EEZs, other countries' EEZs and the high seas, and the Pacific marine national monuments by proclamation. PIHMNM: 2009 proclamation (0-50 nm around each island) and 2014 expansion (50-200 nm around Johnston, Jarvis and Wake). Rose Atoll: 2009 proclamation. Papahānaumokuākea: 2006 proclamation and 2016 expansion. Right: the monument region."
+#| fig-cap: "Study area: the WCPFC Convention Area, with the US EEZs, other countries' EEZs, and the high seas, and the Pacific marine national monuments by proclamation. PIHMNM: 2009 proclamation (0-50 nm around each island) and 2014 expansion (50-200 nm around Johnston, Jarvis, and Wake). Rose Atoll: 2009 proclamation. Papahānaumokuākea: 2006 proclamation and 2016 expansion. Right: the monument region."
 fig(fig_study_area_map)
 ```

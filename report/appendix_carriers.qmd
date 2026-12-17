@@ -10,12 +10,12 @@ targets::tar_load(c("q3_tab_enc", "q3_tab_zones"), store = report_store)
 ## Fishing before arriving {#sec-app-q3-zones}
 
 @tbl-app-q3-zones shows where the US purse seiners fished on their trips before arriving at any port. Other
-countries' EEZs, the high seas and the US EEZs add up to all these hours. The US EEZ rows below the total and the
+countries' EEZs, the high seas, and the US EEZs add up to all these hours. The US EEZ rows below the total and the
 0-50 km rings break down part of those zones, so they are not added to the total.
 
 ```{r}
 #| label: tbl-app-q3-zones
-#| tbl-cap: "Where the US purse seiners fished on their trips before arriving at any port, January 2015 - September 2026: apparent fishing hours inside the WCPFC Convention Area by zone, and in the 0-50 km ring around each monument (outside the monument itself; for Johnston, Jarvis and Wake around the expanded boundary). Shares are of all these hours."
+#| tbl-cap: "Where the US purse seiners fished on their trips before arriving at any port, January 2015 - September 2026: apparent fishing hours inside the WCPFC Convention Area by zone, and in the 0-50 km ring around each monument (outside the monument itself; for Johnston, Jarvis, and Wake around the expanded boundary). Shares are of all these hours."
 tb <- readr::read_csv(here::here(q3_tab_zones), show_col_types = FALSE)
 tb <- data.frame(Zone = tb$Zone, `Fishing hours` = formatC(tb$hours, format = "f", digits = 0, big.mark = ","),
                  `Share (%)` = ifelse(tb$hours <= 0, "-", ifelse(tb$pct < 0.005, "<0.01", sprintf("%.2f", tb$pct))),
@@ -32,7 +32,7 @@ knitr::kable(tb, row.names = FALSE, align = c("l", "r", "r"))
 ```{r}
 #| label: tbl-app-q3-enc
 #| classes: nowrap-table
-#| tbl-cap: "Encounters at sea between carriers and US purse seiners per year, January 2015 - September 2026 (none in 2015, 2016, 2022 and 2024-2026). Where: within 100 km of Pohnpei or Funafuti ports, or on the fishing grounds. Carrier trips: the carrier's trip from one port to the next, and the port where it ended. Fishing hours before the encounters: the US purse seiners' fishing on those trips before an encounter, which could have been loaded onto the carriers (upper bound, year of the carrier's arrival, @fig-q3-hours-route)."
+#| tbl-cap: "Encounters at sea between carriers and US purse seiners per year, January 2015 - September 2026 (none in 2015, 2016, 2022, and 2024-2026). Where: within 100 km of Pohnpei or Funafuti ports, or on the fishing grounds. Carrier trips: the carrier's trip from one port to the next, and the port where it ended. Fishing hours before the encounters: the US purse seiners' fishing on those trips before an encounter, which could have been loaded onto the carriers (upper bound, year of the carrier's arrival, @fig-q3-hours-route)."
 tb <- readr::read_csv(here::here(q3_tab_enc), show_col_types = FALSE, col_types = readr::cols(.default = "c"))
 knitr::kable(tb, row.names = FALSE)
 ```

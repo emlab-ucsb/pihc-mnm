@@ -38,7 +38,7 @@ the closed areas.
 
 ```{r}
 #| label: fig-app-closed-speed
-#| fig-cap: "Speeds of the vessels that fished inside the closed monument areas, by gear: distribution of the hours of their fishing positions inside the closed areas, of their fishing elsewhere and of their moving positions not classified as fishing, in the 24 hours before and after each closed-area fishing episode (hours-weighted density, share of hours per knot; speeds of 15 knots and more shown at 15). Green: speeds below which these vessels rarely transit (5.5 knots for longliners, 5 knots for purse seiners), the fishing kept in the conservative reading."
+#| fig-cap: "Speeds of the vessels that fished inside the closed monument areas, by gear: distribution of the hours of their fishing positions inside the closed areas, of their fishing elsewhere, and of their moving positions not classified as fishing, in the 24 hours before and after each closed-area fishing episode (hours-weighted density, share of hours per knot; speeds of 15 knots and more shown at 15). Green: speeds below which these vessels rarely transit (5.5 knots for longliners, 5 knots for purse seiners), the fishing kept in the conservative reading."
 fig(fig_closed_speed_report)
 ```
 

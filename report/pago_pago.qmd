@@ -15,7 +15,7 @@ The 2025 proclamation and the proposed reopening cite the cost of the monuments 
 
 Using every trip of a drifting longliner or tuna purse seiner, of any flag, that ended at Pago Pago Harbor from January 2015 to September 2026, we identified 1,531 arrivals at Pago Pago from fishing trips. We use these trips as representative of potential landings at Pago Pago, although an arrival does not confirm that fish were landed.
 
-## Vessels, trips and fishing arriving at Pago Pago {#sec-pago-pago-arrivals}
+## Vessels, trips, and fishing arriving at Pago Pago {#sec-pago-pago-arrivals}
 
 How much Pago Pago relies on foreign vessels rather than US vessels depends on the gear: US longliners represent less than half of the longliners arriving at the port, while US purse seiners operations dominate (@fig-q2-us-nonus).
 
@@ -25,7 +25,7 @@ Purse seine arrivals show the opposite picture. US purse seiners made most of th
 
 ```{r}
 #| label: fig-q2-us-nonus
-#| fig-cap: "Vessels arriving at Pago Pago Harbor from a fishing trip (top), their fishing trips (middle) and the apparent fishing hours on those trips before arriving (bottom), per year, by US and non-US vessels, for drifting longliners (left) and tuna purse seiners (right). Labels: share of US and non-US. Trips with apparent fishing inside the WCPFC Convention Area. 2015 has incomplete AIS coverage."
+#| fig-cap: "Vessels arriving at Pago Pago Harbor from a fishing trip (top), their fishing trips (middle), and the apparent fishing hours on those trips before arriving (bottom), per year, by US and non-US vessels, for drifting longliners (left) and tuna purse seiners (right). Labels: share of US and non-US. Trips with apparent fishing inside the WCPFC Convention Area. 2015 has incomplete AIS coverage."
 fig(q2_fig_us_nonus)
 ```
 
@@ -61,7 +61,7 @@ fig(q2_fig_grid_map_ps)
 
 ## Fish carriers {#sec-pago-pago-carriers}
 
-Fish carriers are refrigerated cargo vessels that collect catch from fishing vessels and take it to port. The transfer of catch from one vessel to another is called transshipment, and it lets fishing vessels stay on the fishing grounds for longer. To account for catch that could reach Pago Pago by carrier, beyond what the fishing vessels operating from it bring themselves, we followed every carrier that met a longliner or purse seiner of the whole study fleet (any US or non-US longliner or purse seiner in the WCPFC Convention Area) to the port where its trip ended. Very little of the fleet's potentially transshipped catch reaches Pago Pago this way. From January 2015 to September 2026, 164 carriers made 947 trips on which they met the fleet at sea, and only 4 of these trips (0.4%) ended at Pago Pago, none of them after meeting a US vessel (@fig-app-q2-carrier-next-port, @tbl-q2-carrier-pp-trips). Three carriers arrived in 2021 after meeting non-US purse seiners from Korea, Tuvalu and Kiribati inside other countries' EEZs, and one in 2026 after meeting 19 non-US longliners, mostly Taiwanese, on the high seas in the east of the WCPFC area (@fig-q2-carrier-pp-map).
+Fish carriers are refrigerated cargo vessels that collect catch from fishing vessels and take it to port. The transfer of catch from one vessel to another is called transshipment, and it lets fishing vessels stay on the fishing grounds for longer. To account for catch that could reach Pago Pago by carrier, beyond what the fishing vessels operating from it bring themselves, we followed every carrier that met a longliner or purse seiner of the whole study fleet (any US or non-US longliner or purse seiner in the WCPFC Convention Area) to the port where its trip ended. Very little of the fleet's potentially transshipped catch reaches Pago Pago this way. From January 2015 to September 2026, 164 carriers made 947 trips on which they met the fleet at sea, and only 4 of these trips (0.4%) ended at Pago Pago, none of them after meeting a US vessel (@fig-app-q2-carrier-next-port, @tbl-q2-carrier-pp-trips). Three carriers arrived in 2021 after meeting non-US purse seiners from Korea, Tuvalu, and Kiribati inside other countries' EEZs, and one in 2026 after meeting 19 non-US longliners, mostly Taiwanese, on the high seas in the east of the WCPFC area (@fig-q2-carrier-pp-map).
 
 Transshipment at sea more likely took catch away from Pago Pago. Among the vessels arriving at Pago Pago described in @sec-pago-pago-arrivals and @sec-pago-pago-where, non-US longliners often met carriers on the trip that ended there: over the period, 45% of their trips ending at Pago Pago included at least one encounter with a carrier, a share that rose from 6% in 2016 to 46 to 72% a year in 2022-2026 (@fig-app-q2-ll-carrier), and these trips held on average 59% of their fishing hours before arriving. Part of the catch of these trips may have left on a carrier before the vessel arrived at Pago Pago. US longliners arriving at Pago Pago never met a carrier, and purse seiners almost never did, on only 3 trips, all in 2021 and 1 of them by a US purse seiner (@fig-app-q2-ll-carrier).
 

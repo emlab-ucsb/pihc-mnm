@@ -24,7 +24,7 @@ This section looks at the ports other than Pago Pago from which the US purse sei
 
 As seen in @sec-pago-pago, the activity of the US purse seiners has declined in recent years, and while their arrivals at Pago Pago also fell, it has remained their main port since 2020 (@fig-q3-ports-year). The ports that were historically important for the fleet lost weight: Pago Pago's share of the arrivals rose from 27% in 2015-2019, when Majuro (31%) and Pohnpei (23%) dominated, to 47% in 2020-2023 and 31% in 2024-2026. The fall in port arrivals is therefore a fall in the fleet's activity rather than a shift away from Pago Pago.
 
-Whichever port they arrived at, the US purse seiners fished away from the monuments and mostly outside US waters. Of the `r hh(qz_h("All zones"))` fishing hours on the trips before an arrival, `r pc(qz_p("Other countries' EEZs"), 0)` were in other countries' EEZs, `r pc(qz_p("High seas"), 0)` on the high seas and `r pc(qz_p("US EEZs"), 1)` in US EEZs, and only `r pc(qz_p("0-50 km ring: all monuments"), 1)` in the 0-50 km periphery of a monument, mostly around Jarvis (@tbl-app-q3-zones).
+Whichever port they arrived at, the US purse seiners fished away from the monuments and mostly outside US waters. Of the `r hh(qz_h("All zones"))` fishing hours on the trips before an arrival, `r pc(qz_p("Other countries' EEZs"), 0)` were in other countries' EEZs, `r pc(qz_p("High seas"), 0)` on the high seas, and `r pc(qz_p("US EEZs"), 1)` in US EEZs, and only `r pc(qz_p("0-50 km ring: all monuments"), 1)` in the 0-50 km periphery of a monument, mostly around Jarvis (@tbl-app-q3-zones).
 
 ```{r}
 #| label: fig-q3-ports-year

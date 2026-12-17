@@ -16,11 +16,11 @@ This section focuses on fishing activity inside the temporary reopening of the 5
 fig(fig_reopening_map)
 ```
 
-In relative terms, the reopening was small for the US fleet. During the reopening period, only `r pc(f$share_w)` of all US apparent fishing hours of our fleet of interest took place inside the PIHMNM, with the peak in May representing `r pc(f$share_may25)` (@fig-app-share-where). Of the `r nn(f$fleet_w_ll)` US drifting longliners that fished in the study area during the reopening, only `r nn(f$band_w_v)` fished inside the bands (11 at Johnston, 1 at Jarvis). Even in May's peak, almost all US fishing took place outside the PIHMNM, in the rest of the US EEZs, in other countries' EEZs and on the high seas (@fig-hours-by-area).
+In relative terms, the reopening was small for the US fleet. During the reopening period, only `r pc(f$share_w)` of all US apparent fishing hours of our fleet of interest took place inside the PIHMNM, with the peak in May representing `r pc(f$share_may25)` (@fig-app-share-where). Of the `r nn(f$fleet_w_ll)` US drifting longliners that fished in the study area during the reopening, only `r nn(f$band_w_v)` fished inside the bands (11 at Johnston, 1 at Jarvis). Even in May's peak, almost all US fishing took place outside the PIHMNM, in the rest of the US EEZs, in other countries' EEZs, and on the high seas (@fig-hours-by-area).
 
 ```{r}
 #| label: fig-hours-by-area
-#| fig-cap: "US fishing hours per month by where they happened: PIHMNM, the rest of the US EEZs, other EEZs and the high seas of the WCPFC Convention Area (areas that do not overlap). Shaded: the 2025 reopening."
+#| fig-cap: "US fishing hours per month by where they happened: PIHMNM, the rest of the US EEZs, other EEZs, and the high seas of the WCPFC Convention Area (areas that do not overlap). Shaded: the 2025 reopening."
 fig(fig02b_hours_by_area)
 ```
 
@@ -48,10 +48,10 @@ These longer distances do not necessarily mean that fishing in the reopened area
 
 ```{r}
 #| label: fig-reopening-trips
-#| fig-cap: "2025 trips that fished in the Johnston area during the April 25 - August 8 reopening period (red), the same vessels' other trips during the same dates in 2025 (grey), and their trips during the same dates in 2016-2024 (blue). Distance, farthest point and apparent fishing hours use only trips with AIS positions for at least half of their duration. The last panel shows the share of each reopening trip's apparent fishing hours that took place inside the reopened area, for the first wave (dark red) and later trips (light red)."
+#| fig-cap: "2025 trips that fished in the Johnston area during the April 25 - August 8 reopening period (red), the same vessels' other trips during the same dates in 2025 (grey), and their trips during the same dates in 2016-2024 (blue). Distance, farthest point, and apparent fishing hours use only trips with AIS positions for at least half of their duration. The last panel shows the share of each reopening trip's apparent fishing hours that took place inside the reopened area, for the first wave (dark red) and later trips (light red)."
 fig("figures/public_comment/fig04_reopening_trips.png")
 ```
 
 The vessels and trips characteristics involved in the reopening are listed in @sec-app-reopening-list.
 
-NOAA's logbook data give a point of comparison. Up to June 30, 2025, US longliners reported 20 trips with fishing effort inside the 50-200 nm band around Johnston Atoll, and no US longline or purse seine fishing around Jarvis or Wake [@PIFSC2025]. Over the same period, the AIS data show 15 trips by 11 vessels with apparent fishing inside the Johnston band. The difference of 5 trips suggests that AIS misses part of the fishing recorded in logbooks, for example due AIS reception problems, vessels with it switched off or short incursions not classified as fishing by GFW's model. The AIS figures in this section can be interpreted therefore as a lower bound of the fishing during the reopening.
+NOAA's logbook data give a point of comparison. Up to June 30, 2025, US longliners reported 20 trips with fishing effort inside the 50-200 nm band around Johnston Atoll, and no US longline or purse seine fishing around Jarvis or Wake [@PIFSC2025]. Over the same period, the AIS data show 15 trips by 11 vessels with apparent fishing inside the Johnston band. The difference of 5 trips suggests that AIS misses part of the fishing recorded in logbooks, for example due AIS reception problems, vessels with it switched off, or short incursions not classified as fishing by GFW's model. The AIS figures in this section can be interpreted therefore as a lower bound of the fishing during the reopening.

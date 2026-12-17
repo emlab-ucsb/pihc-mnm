@@ -21,7 +21,7 @@ half months of the 2025 reopening.
 
 ```{r}
 #| label: fig-closed
-#| fig-cap: "Apparent US-flagged fishing hours inside the monuments while they were closed to commercial fishing, January 2015 - September 2026 (AIS positions classified as fishing by GFW). Top: apparent fishing hours per month in each area, with its total hours, vessels, trips and gear while closed (shaded: periods open to fishing, not counted). Bottom: fishing hours per 0.1° cell."
+#| fig-cap: "Apparent US-flagged fishing hours inside the monuments while they were closed to commercial fishing, January 2015 - September 2026 (AIS positions classified as fishing by GFW). Top: apparent fishing hours per month in each area, with its total hours, vessels, trips, and gear while closed (shaded: periods open to fishing, not counted). Bottom: fishing hours per 0.1° cell."
 fig("figures/public_comment/fig08_closed_fishing.png")
 ```
 

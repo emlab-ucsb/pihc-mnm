@@ -10,7 +10,7 @@ ll_h <- sum(coverage_table[["Longline apparent fishing hours"]])
 ll_share <- 100 * ll_h / (ll_h + sum(coverage_table[["Purse seine apparent fishing hours"]]))
 ```
 
-This section explains where the data come from, how fishing was measured, the assumptions behind each analysis, and what the results can and cannot show. In short, we used the Automatic Identification System (AIS) signals that vessels broadcast at sea, processed by Global Fishing Watch (GFW), to estimate where and when longliners and purse seiners fished between January 2015 and September 2026. We compared that fishing with the boundaries of the monuments, the Exclusive Economic Zones (EEZs) and the high seas, and followed the vessels' trips to the ports where they arrived.
+This section explains where the data come from, how fishing was measured, the assumptions behind each analysis, and what the results can and cannot show. In short, we used the Automatic Identification System (AIS) signals that vessels broadcast at sea, processed by Global Fishing Watch (GFW), to estimate where and when longliners and purse seiners fished between January 2015 and September 2026. We compared that fishing with the boundaries of the monuments, the Exclusive Economic Zones (EEZs), and the high seas, and followed the vessels' trips to the ports where they arrived.
 
 ## Data sources {.unnumbered}
 
@@ -18,12 +18,12 @@ All the data on vessels come from GFW, and the boundaries from public sources (@
 
 | Data | Source | Used for |
 |:-----------------------|:-----------------------|:-----------------------|
-| Vessel positions and apparent fishing | GFW, version 5 [@GFW2026v5] | Where, when and for how long vessels fished |
-| Vessel identity | GFW, from vessel signals and official vessel registries [@Park2023] | Flag, gear type and name of each vessel |
+| Vessel positions and apparent fishing | GFW, version 5 [@GFW2026v5] | Where, when, and for how long vessels fished |
+| Vessel identity | GFW, from vessel signals and official vessel registries [@Park2023] | Flag, gear type, and name of each vessel |
 | Port visits and trips | GFW [@GFW2021anchorages] | The ports where each trip started and ended |
 | Encounters between vessels at sea | GFW [@GFW2021transshipment] | Potential transshipment of catch to fish carriers |
 | Monument boundaries | NOAA Office for Coastal Management [@NOAAOCM2026], and the 2010 inventory of US marine protected areas for the boundaries before the expansions | Fishing inside and around the original and expanded monuments |
-| EEZs and high seas | Marine Regions [@FlandersMarineInstitute2023] | Fishing in US waters, other countries' waters and the high seas |
+| EEZs and high seas | Marine Regions [@FlandersMarineInstitute2023] | Fishing in US waters, other countries' waters, and the high seas |
 | WCPFC Convention Area | FAO [@FAO_RFB] | Limits of the study area |
 
 : Data sources {#tbl-sources tbl-colwidths="\[25,40,35\]"}
@@ -62,18 +62,18 @@ The study area is the Convention Area of the Western and Central Pacific Fisheri
 
 | Areas | What they cover |
 |:-----------------------------------|:-----------------------------------|
-| Monuments | The seven monument areas, with the original monument and its expansion apart (2014 for Johnston, Jarvis and Wake, 2016 for Papahānaumokuākea) |
-| Buffer rings | Waters 0-10, 10-25 and 25-50 km outside the boundary of each monument unit |
+| Monuments | The seven monument areas, with the original monument and its expansion apart (2014 for Johnston, Jarvis, and Wake, 2016 for Papahānaumokuākea) |
+| Buffer rings | Waters 0-10, 10-25, and 25-50 km outside the boundary of each monument unit |
 | US EEZs | Hawaiʻi, American Samoa, Johnston, Jarvis, Wake, Howland and Baker, and Kingman and Palmyra, including the monuments inside them unless stated otherwise. The EEZs of Guam and the Northern Mariana Islands are counted with the other EEZs, but no US vessel in this analysis fished there |
-| American Samoa sectors | The American Samoa EEZ split into north, central and south-east sectors, along lines provided by PIHC. Rose Atoll is in the south-east |
-| Whole study area | The WCPFC Convention Area split into US EEZs, other EEZs and high seas |
+| American Samoa sectors | The American Samoa EEZ split into north, central, and south-east sectors, along lines provided by PIHC. Rose Atoll is in the south-east |
+| Whole study area | The WCPFC Convention Area split into US EEZs, other EEZs, and high seas |
 
 : Areas used to locate the fishing {#tbl-areas tbl-colwidths="\[25,75\]"}
 
 Because some monument boundaries and fishing rules changed at different times, we treated each monument area as closed to commercial fishing as follows:
 
 -   Pacific Islands Heritage monument, 0-50 nm around each island: closed throughout the study period.
--   Pacific Islands Heritage monument, 50-200 nm around Johnston, Jarvis and Wake: closed except during the 2025 reopening, which we date from the NMFS letter to permit holders on April 25 to the court order on August 8.
+-   Pacific Islands Heritage monument, 50-200 nm around Johnston, Jarvis, and Wake: closed except during the 2025 reopening, which we date from the NMFS letter to permit holders on April 25 to the court order on August 8.
 -   Rose Atoll and the original 2006 Papahānaumokuākea monument: closed throughout the study period.
 -   Papahānaumokuākea expansion: closed since its proclamation on August 26, 2016.
 
@@ -89,7 +89,7 @@ Because some monument boundaries and fishing rules changed at different times, w
 | Fishing hours per day (h per day per cell) | Fishing hours in a map cell divided by the number of days, to compare periods of different lengths. |
 | Vessels (number) | Different vessels with apparent fishing in an area and period. A vessel that fished in two areas counts in both, so vessels do not add up across areas. |
 | Trip (number) | A voyage from one port to the next. Only trips with apparent fishing count as fishing trips. |
-| Transit hours (h) | Time on a trip not classified as fishing, such as travelling, searching or drifting. Time in port and AIS gaps of more than 12 hours are left out. |
+| Transit hours (h) | Time on a trip not classified as fishing, such as travelling, searching, or drifting. Time in port and AIS gaps of more than 12 hours are left out. |
 | AIS coverage of a trip (%) | Share of the trip's duration with AIS positions. |
 
 : Measures used in the results {#tbl-metrics tbl-colwidths="\[25,75\]"}
@@ -100,11 +100,11 @@ Maps add up fishing hours in square cells of 0.1°, of 0.5° or 1° where indica
 
 ### Fishing in and around the monuments {.unnumbered}
 
-**The PIHMNM 2025 reopening:** We measured US fishing inside the reopened areas by day, month and trip, and its share of all US fishing. To see whether fishing there changed the trips characteristics, we compared the trips that fished around Johnston with the same vessels' other trips on the same dates in 2025 and in 2016-2024. Distance and fishing hours are only compared for trips with AIS positions for at least half of their duration. The "first wave" term defines those trips that left Honolulu before April 25, 2025.
+**The PIHMNM 2025 reopening:** We measured US fishing inside the reopened areas by day, month, and trip, and its share of all US fishing. To see whether fishing there changed the trips characteristics, we compared the trips that fished around Johnston with the same vessels' other trips on the same dates in 2025 and in 2016-2024. Distance and fishing hours are only compared for trips with AIS positions for at least half of their duration. The "first wave" term defines those trips that left Honolulu before April 25, 2025.
 
 **Papahānaumokuākea:** We defined the Hawaiʻi longline fleet as the US longliners on fishing trips that start and end at a port in Hawaiʻi ([Appendix C.1](appendix_pmnm.qmd#sec-app-hawaii-fleet)), and compared where they fished on trips that left before and after the 2016 expansion.
 
-**Fishing at the boundaries:** We compared fishing intensity in three rings outside each monument, 0-10, 10-25 and 25-50 km from the boundary. If the closed waters were valuable fishing grounds or spillover from the monuments ocurred, we would expect fishing to concentrate next to the boundary. Monuments are shown individually only for gears with at least 300 fishing hours in their rings since 2016.
+**Fishing at the boundaries:** We compared fishing intensity in three rings outside each monument, 0-10, 10-25, and 25-50 km from the boundary. If the closed waters were valuable fishing grounds or spillover from the monuments ocurred, we would expect fishing to concentrate next to the boundary. Monuments are shown individually only for gears with at least 300 fishing hours in their rings since 2016.
 
 **Fishing inside closed areas:** We listed every US position classified as fishing inside a monument area while it was closed, with its vessel and trip. Because a vessel crossing the monument could be wrongly classified as fishing, we made three checks: how far inside the boundary the fishing took place, whether it follows the routes the US fleet uses to cross these waters, and whether the vessels were moving at conservative fishing speed ([Appendix D.1](appendix_monuments.qmd#sec-app-closed-speed)).
 
@@ -124,7 +124,7 @@ We compared US and non-US fishing within the US fishing grounds across two perio
 
 -   **AIS misses part of the activity.** Not every vessel carries it, it can be switched off, and reception varies.
 -   **Apparent fishing is an estimate.** Because GFW identifies apparent fishing effort with a machine learning algorithm, some normal vessel navigation could be wrongly classified as fishing. The algorithm performs well overall, with an F1-score of 0.93 for drifting longlines and 0.79 for purse seines, but misclassification remains possible [@Kroodsma2018].
--   **The data say nothing about catch.** They do not show how much fish was caught, which species or its value. An arrival at a port does not confirm a landing, and an encounter with a carrier does not confirm a transshipment.
+-   **The data say nothing about catch.** They do not show how much fish was caught, which species, or its value. An arrival at a port does not confirm a landing, and an encounter with a carrier does not confirm a transshipment.
 -   **Fishing inside closed areas is not a confirmed violation.** It is activity that looks like fishing in the AIS data and that only the responsible agencies can verify.
 -   **There is little data from before the closures.** The study period starts after the Pacific Islands Heritage monument was expanded in 2014 and Rose Atoll was designated in 2009. Only during the PIHMNM reopening and for the Papahānaumokuākea expansion we can compare before and after.
 -   **Our analysis describes patterns in fishing activity but cannot establish their causes.** Fuel prices, markets, ocean conditions, and fisheries regulations also influence where fleets fish, and we did not separate their effects from those of the monuments.
