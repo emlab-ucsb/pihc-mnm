@@ -115,10 +115,9 @@ list(
   # Trip types and rules: r/functions_q2.R and notes/2026-12-14-q2-pago-pago.md
   tar_target(name = q2_period, c("2015-01-01", "2026-09-30")),
   tar_target(name = q2_hop_max_hours, 48),
-  tar_target(name = q2_stop_max_hours, 72),
   tar_target(name = q2_trips, read_q2_csv(q2_port_trips_csv)),
   tar_target(name = q2_effort, read_q2_csv(q2_port_trip_effort_csv)),
-  tar_target(name = q2_arrivals, prep_q2_arrivals(q2_trips, q2_period, q2_hop_max_hours, q2_stop_max_hours, chain = FALSE)),
+  tar_target(name = q2_arrivals, prep_q2_arrivals(q2_trips, q2_period, q2_hop_max_hours)),
   tar_target(name = q2_classes, q2_trip_area_classes(q2_effort)),
   tar_target(name = q2_pre, q2_prearrival(q2_arrivals, q2_classes)),
   tar_target(name = q2_fig_flags, no_titles(fig_q2_flags(q2_arrivals, file.path(report_fig_dir, "fig_E.1_visits_flags.png"))), format = "file"),
@@ -169,7 +168,7 @@ list(
   # Q3 ports of the US purse seine fleet (r/functions_q3.R): every trip of the fleet and its fishing by area ----
   tar_target(name = q3_trips, read_q2_csv(q3_fleet_trips_csv)),
   tar_target(name = q3_effort, read_q2_csv(q3_fleet_trip_effort_csv)),
-  tar_target(name = q3_arrivals, prep_q3_arrivals(q3_trips, q2_period, q2_hop_max_hours, q2_stop_max_hours)),
+  tar_target(name = q3_arrivals, prep_q3_arrivals(q3_trips, q2_period, q2_hop_max_hours)),
   tar_target(name = q3_classes, q2_trip_area_classes(q3_effort)),
   tar_target(name = q3_pre, q3_prearrival(q3_arrivals, q3_classes)),
   tar_target(name = q3_fig_ports_year, no_titles(fig_q3_ports_year(q3_arrivals, file.path(report_fig_dir, "fig_3.1_us_ps_ports_year.png"))), format = "file"),

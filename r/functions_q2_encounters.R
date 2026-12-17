@@ -278,11 +278,11 @@ tab_q2_carrier_pp_trips <- function(ct, ident, path) {
 }
 
 
-# Longline and purse seine fishing trips arriving at the port (types fishing and chained, q2_arrivals), per year, gear and fleet, split by
+# Longline and purse seine fishing trips arriving at the port (type fishing, q2_arrivals), per year, gear and fleet, split by
 # whether the vessel met a carrier at sea (published encounter) on the trip that holds its pre-arrival fishing
 fig_q2_ll_carrier_trips <- function(arrivals, enc, path) {
   car <- dplyr::filter(enc, is_published, partner_group == "Carrier")
-  d <- arrivals |> dplyr::filter(is_visit, type %in% c("fishing", "chained"), gear %in% c("Drifting longline", "Tuna purse seine")) |>
+  d <- arrivals |> dplyr::filter(is_visit, type == "fishing", gear %in% c("Drifting longline", "Tuna purse seine")) |>
     dplyr::mutate(met = factor(dplyr::if_else(effort_trip_id %in% car$fleet_trip_id | trip_id %in% car$fleet_trip_id,
                                               "Met a carrier on the trip", "No carrier encounter"),
                                levels = c("No carrier encounter", "Met a carrier on the trip")),

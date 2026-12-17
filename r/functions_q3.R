@@ -4,23 +4,22 @@
 #   q3_us_ps_trip_effort_by_area.csv  their fishing by analysis area (write_trip_files())
 # The trips are classified with the rules of the Pago Pago section (r/functions_q2.R, prep_q2_arrivals), applied to
 # every port: an arrival is any trip end at a named port. A "hop" is a move from a port to the same port in less than
-# hop_max_hours without fishing (not an arrival). A short trip (< hop_max_hours, no fishing) that starts within
-# stop_max_hours of a fishing trip's arrival at another port is "chained": its pre-arrival fishing is the fishing of
-# that previous trip. Port arrivals = fishing and chained trips (the arrivals likely to bring fish).
+# hop_max_hours without fishing (not an arrival). Port arrivals = trips with fishing that end at the port (the
+# arrivals likely to bring fish); a short trip after a stop at another port is not linked to the earlier fishing.
 # A port arrival does not confirm a landing.
 
 # Arrivals of the fleet at every port inside the period, typed as in prep_q2_arrivals, with the port name
-prep_q3_arrivals <- function(trips, period, hop_max_hours = 48, stop_max_hours = 72) {
+prep_q3_arrivals <- function(trips, period, hop_max_hours = 48) {
   trips |>
     dplyr::filter(!is.na(arrival_time)) |>
     dplyr::mutate(is_port_arrival = TRUE,
                   is_port_departure = dplyr::coalesce(departure_anchorage_id == arrival_anchorage_id |
                                                         (!is.na(arrival_port) & departure_port %in% arrival_port), FALSE)) |>
-    prep_q2_arrivals(period, hop_max_hours, stop_max_hours) |>
+    prep_q2_arrivals(period, hop_max_hours) |>
     dplyr::mutate(port = dplyr::if_else(is.na(arrival_port), paste0("Unnamed anchorage (", dplyr::coalesce(arrival_iso3, "?"), ")"),
                                         paste0(arrival_port, " (", arrival_iso3, ")")),
                   is_pp = arrival_port %in% "PAGO PAGO HARBOR",
-                  landing = type %in% c("fishing", "chained"))
+                  landing = type == "fishing")
 }
 
 # Top ports by arrivals after fishing (Pago Pago always kept), as a factor with "Other ports" last
@@ -52,7 +51,7 @@ fig_q3_ports_year <- function(a, path, top = 10) {
     ggplot2::scale_y_continuous(labels = scales::percent, expand = ggplot2::expansion(mult = c(0, 0.02)),
                                 sec.axis = ggplot2::sec_axis(~ . * k, name = "Arrivals (line)")) + gg_year_axis() +
     ggplot2::labs(title = "Where the US purse seiners arrived after fishing",
-                  subtitle = "Share of the arrivals of US-flagged purse seiners at the end of a trip with fishing inside the WCPFC Convention Area (or a short stop after one), per year, by port.\nLine: number of arrivals (right axis)",
+                  subtitle = "Share of the arrivals of US-flagged purse seiners at the end of a trip with fishing inside the WCPFC Convention Area, per year, by port.\nLine: number of arrivals (right axis)",
                   x = NULL, y = "Share of arrivals") + gg_theme(12) + gg_bars_theme() + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 2))
   gg_save(p, path, 13, 7)
 }

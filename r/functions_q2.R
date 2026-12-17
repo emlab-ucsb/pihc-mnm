@@ -4,17 +4,16 @@
 # Trips are classified here, not in SQL (decisions: notes/2026-12-14-q2-pago-pago.md):
 #   hop          Pago Pago -> Pago Pago trip shorter than hop_max_hours with no fishing: a move in or near the harbour,
 #                part of the same stay (not counted as a port visit)
-#   fishing      the trip has fishing (inside WCPFC): the pre-arrival effort is the trip itself
-#   chained      no fishing, shorter than hop_max_hours, from another port where the vessel stopped for at most
-#                stop_max_hours after a trip with fishing (e.g. Apia -> Pago Pago): the pre-arrival effort is that
-#                previous trip
+#   fishing      the trip has fishing (inside WCPFC): the pre-arrival effort is the trip itself. Only arrivals
+#                straight from a fishing trip count: a short trip after a stop at another port is not linked to the
+#                fishing before the stop (no "chained" arrivals; they were 26 non-US arrivals at Pago Pago, none US)
 #   no_fishing   no fishing seen (repositioning from a distant port, fishing outside WCPFC or not seen in AIS)
 # Port visits = arrivals that are not hops. Fishing hours only (AIS positions inside WCPFC).
 
 q2_gear_labels <- c(drifting_longlines = "Drifting longline", tuna_purse_seines = "Tuna purse seine",
                     purse_seines = "Other purse seine")
 q2_fleet_col <- c(US = "#2a6fc4", `Non-US` = "#9aa7b0")
-q2_type_labels <- c(fishing = "Fishing trip", chained = "Short hop after a fishing trip (chained)",
+q2_type_labels <- c(fishing = "Fishing trip",
                     no_fishing = "No fishing seen", hop = "Pago Pago - Pago Pago move (not an arrival)")
 # Exclusive area classes (in drawing order) and colours: monuments reds, American Samoa EEZ browns, other US EEZs
 # light brown, other EEZs orange, high seas purple (as the other report figures)
@@ -34,9 +33,9 @@ read_q2_csv <- function(path) {
 }
 
 # One row per arrival at the port inside the period, with its type and the trip that holds its pre-arrival effort
-# chain = FALSE (Pago Pago, report chapter 2): no chained type; a short trip without fishing after a stop at another
-# port is a trip without fishing, so every arrival with fishing came directly from its fishing
-prep_q2_arrivals <- function(trips, period, hop_max_hours = 48, stop_max_hours = 72, chain = TRUE) {
+# A short trip without fishing after a stop at another port is a trip without fishing, so every arrival with fishing
+# came directly from its fishing
+prep_q2_arrivals <- function(trips, period, hop_max_hours = 48) {
   t0 <- as.POSIXct(period[1], tz = "UTC"); t1 <- as.POSIXct(period[2], tz = "UTC") + 86400
   prev <- dplyr::select(trips, prev_trip_id = trip_id, prev_coverage = coverage, prev_last_fishing_lat = last_fishing_lat,
                         prev_last_fishing_lon = last_fishing_lon)
@@ -53,16 +52,11 @@ prep_q2_arrivals <- function(trips, period, hop_max_hours = 48, stop_max_hours =
       type = dplyr::case_when(
         is_port_departure & duration_hours < hop_max_hours & fish == 0 ~ "hop",
         fish > 0 ~ "fishing",
-        chain & !is_port_departure & duration_hours < hop_max_hours & !is.na(stay_before_hours) &
-          stay_before_hours <= stop_max_hours & dplyr::coalesce(prev_fishing_hours, 0) > 0 ~ "chained",
         TRUE ~ "no_fishing"),
       type_label = factor(q2_type_labels[type], levels = q2_type_labels),
       is_visit = type != "hop",
-      effort_trip_id = dplyr::case_when(type %in% c("fishing", "no_fishing") ~ trip_id, type == "chained" ~ prev_trip_id),
-      effort_coverage = dplyr::if_else(type == "chained", prev_coverage, coverage),
-      last_lat = dplyr::if_else(type == "chained", prev_last_fishing_lat, last_fishing_lat),
-      last_lon = dplyr::if_else(type == "chained", prev_last_fishing_lon, last_fishing_lon),
-      effort_duration_days = dplyr::if_else(type == "chained", prev_duration_hours, duration_hours) / 24)
+      effort_trip_id = trip_id, effort_coverage = coverage, last_lat = last_fishing_lat, last_lon = last_fishing_lon,
+      effort_duration_days = duration_hours / 24)
 }
 
 # Fishing hours per trip in exclusive area classes, from the overlapping layers (only add up within a layer):
@@ -204,10 +198,10 @@ q2_periods <- c(`2015-2019` = 2019, `2020-2023` = 2023, `2024-Sep 2026` = 2026)
 q2_period_of <- function(y) factor(names(q2_periods)[vapply(as.integer(y), function(z) which(z <= q2_periods)[1], 1L)],
                                    levels = names(q2_periods))
 
-# Grid rows (trip x 0.1 deg cell x month) of the trips holding the pre-arrival fishing of an arrival (types fishing and
-# chained), with the arrival's gear and fleet. year / period = when the fishing happened (month of the position).
+# Grid rows (trip x 0.1 deg cell x month) of the trips holding the pre-arrival fishing of an arrival (type fishing),
+# with the arrival's gear and fleet. year / period = when the fishing happened (month of the position).
 q2_grid_prep <- function(grid, arrivals) {
-  a <- arrivals |> dplyr::filter(is_visit, type %in% c("fishing", "chained"), gear != "Other purse seine") |>
+  a <- arrivals |> dplyr::filter(is_visit, type == "fishing", gear != "Other purse seine") |>
     dplyr::distinct(effort_trip_id, gear, fleet) |> dplyr::mutate(gear = droplevels(gear))
   grid |> dplyr::inner_join(a, by = c(trip_id = "effort_trip_id")) |>
     dplyr::mutate(year = substr(month, 1, 4), period = q2_period_of(year), lon = lon_bin, lat = lat_bin, h = fishing_hours)
@@ -283,7 +277,7 @@ fig_q2_grid_map <- function(g, gear_label, areas_all, wcpfc, high_seas, land, pa
     ggplot2::scale_shape_manual(values = c(`Pago Pago` = 24), name = NULL, guide = ggplot2::guide_legend(order = 10, position = "top")) +
     ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
     ggplot2::labs(title = sprintf("%s: where the vessels arriving at Pago Pago (yellow triangle) fished before arriving, %d-Sep %d", gear_label, yrs[1], yrs[2]),
-                  subtitle = sprintf("Apparent fishing hours per %s° cell, all years together, on the trips ending at Pago Pago (or the trip before a short stop at another port), inside WCPFC. Where both fleets fished a cell, the fleet with fewer hours is drawn on top", format(res)),
+                  subtitle = sprintf("Apparent fishing hours per %s° cell, all years together, on the trips ending at Pago Pago, inside WCPFC. Where both fleets fished a cell, the fleet with fewer hours is drawn on top", format(res)),
                   x = NULL, y = NULL) + gg_theme(12) + theme_leg
   # legend grobs: colour bars (right box), boundary key (bottom box) and Pago Pago (top box), stacked and anchored top-left
   gt <- ggplot2::ggplotGrob(build(e))
@@ -350,7 +344,7 @@ tab_q2_rings <- function(effort, pre, path) {
 # US (bottom) and non-US (top), drifting longline (left) and tuna purse seine (right). Labels: US and non-US shares
 # (fishing hours only in years with min_hours or more).
 fig_q2_us_nonus <- function(arrivals, pre, path, min_hours = 100) {
-  v <- dplyr::filter(arrivals, is_visit, type %in% c("fishing", "chained"), gear != "Other purse seine")
+  v <- dplyr::filter(arrivals, is_visit, type == "fishing", gear != "Other purse seine")
   meas <- c("Vessels", "Trips", "Apparent fishing hours")
   d <- dplyr::bind_rows(
     dplyr::summarise(v, h = dplyr::n_distinct(ssvid), .by = c(year, gear, fleet)) |> dplyr::mutate(measure = meas[1]),
