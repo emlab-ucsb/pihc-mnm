@@ -1586,14 +1586,19 @@ fig_bq_pmnm_band <- function(pm_hours, g, areas_all, wcpfc, high_seas, land, pat
 # Study area map (report introduction): the WCPFC Convention Area with US EEZs, other countries' EEZs and high seas,
 # and the monuments coloured by monument, original (dark) and expanded (light) areas by proclamation; inset of the
 # monument region, as tall as the main map, legend in two rows at the bottom
-fig_bq_study_area_map <- function(areas_all, wcpfc, high_seas, land, path) {
+fig_bq_study_area_map <- function(areas_all, wcpfc, high_seas, land, eez_extra, path) {
   crs <- gg_crs(0, -150); dg <- 6378137 * pi / 180
   L <- gg_layers_data(areas_all, wcpfc, high_seas, land, crs)
   old <- suppressMessages(sf::sf_use_s2(FALSE)); on.exit(suppressMessages(sf::sf_use_s2(old)), add = TRUE)
   hs <- suppressWarnings(sf::st_intersection(sf::st_union(sf::st_geometry(L$hs)), sf::st_union(sf::st_geometry(L$wc))))
+  # planar simplify (s2 off) to 0.01 degrees, about 1 km: display only; spherical simplify turns Alaska inside out
+  eez_extra <- suppressWarnings(sf::st_simplify(eez_extra, dTolerance = 0.01))
+  # US EEZs not in the analysis areas (Alaska, Guam, Northern Mariana Islands), clipped to the Convention Area
+  ex <- suppressWarnings(sf::st_intersection(sf::st_union(sf::st_geometry(gg_sf(eez_extra, crs))),
+                                              sf::st_union(sf::st_geometry(L$wc))))
   tint <- function(col, w) grDevices::rgb(t(w * grDevices::col2rgb("white") + (1 - w) * grDevices::col2rgb(col)), maxColorValue = 255)
   pal <- c(blue = "#257de0", orange = "#f47230", aqua = "#00b894")  # dataviz default slots 1-3
-  zones <- c("Other countries' EEZs" = "#dfe4e8", "High seas" = "#f6f8fa", "US EEZs" = "#ead9bd")
+  zones <- c("Other countries' EEZs" = "#dfe4e8", "High seas" = "#f6f8fa", "US EEZs (states, territories, and commonwealth)" = "#ead9bd")
   mons <- c(
     "PIHMNM: 2009 proclamation (0-50 nm)" = pal[["blue"]],
     "PIHMNM: 2014 expansion (50-200 nm)" = tint(pal[["blue"]], 0.6),
@@ -1610,6 +1615,7 @@ fig_bq_study_area_map <- function(areas_all, wcpfc, high_seas, land, path) {
     ggplot2::geom_sf(data = sfz(sf::st_union(sf::st_geometry(L$wc)), names(zones)[1]), ggplot2::aes(fill = cls), colour = NA),
     ggplot2::geom_sf(data = sfz(hs, names(zones)[2]), ggplot2::aes(fill = cls), colour = NA),
     ggplot2::geom_sf(data = sfz(L$eez, names(zones)[3]), ggplot2::aes(fill = cls), colour = gg_col$eez, linewidth = 0.3 * lw),
+    ggplot2::geom_sf(data = sfz(ex, names(zones)[3]), ggplot2::aes(fill = cls), colour = gg_col$eez, linewidth = 0.3 * lw),
     ggplot2::geom_sf(data = m, ggplot2::aes(fill = cls), colour = gg_col$ink, linewidth = 0.3 * lw),
     ggplot2::geom_sf(data = L$land, fill = gg_col$land, colour = gg_col$land_line, linewidth = 0.1),
     ggplot2::geom_sf(data = L$wc, ggplot2::aes(colour = "WCPFC Convention Area"), fill = NA, linewidth = 0.45 * lw),

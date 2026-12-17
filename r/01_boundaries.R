@@ -10,6 +10,7 @@
 # Outputs (repo):
 #   data/boundaries/mnm_old.gpkg  - pre-expansion layout: PRIMNM 2009, RAMNM 2009, Papahanaumokuakea 2006
 #   data/boundaries/mnm_new.gpkg  - current layout: PIHMNM (5 units, 2014 expansion), RAMNM, Papahanaumokuakea 2016
+#   data/boundaries/eez_us_other.gpkg - US EEZs of Alaska, Guam, and the Northern Mariana Islands (map only for now)
 #   data/boundaries/eez.gpkg      - the 7 US Pacific EEZs around the monuments (Hawaii, American Samoa, Johnston,
 #                                   Jarvis, Howland & Baker, Palmyra/Kingman, Wake) (type = "eez"), plus the
 #                                   American Samoa EEZ split into 3 sectors: North, Central, South-east (type = "as_sector")
@@ -256,11 +257,20 @@ local({
   stopifnot(sec$sector_id[suppressMessages(st_within(rose, sec))[[1]]] == "SE")
 })
 
+# ---- Other US EEZs in the WCPFC Convention Area (Alaska, Guam, Northern Mariana Islands) --------------------
+# Same source as the study EEZs. Drawn as US EEZs on the study area map; to be added to the analysis areas at the
+# next full rerun (until then they are counted with the other EEZs)
+eez_us_other <- eez_raw |>
+  filter(mrgid %in% c(8463, 48957, 48980)) |> # Alaska, Guam, Northern Mariana Islands
+  select(mrgid, geoname, territory1)
+stopifnot(nrow(eez_us_other) == 3)
+
 st_write(mnm_old, file.path(out_dir, "mnm_old.gpkg"), layer = "mnm_old", delete_dsn = TRUE, quiet = TRUE)
 st_write(mnm_new, file.path(out_dir, "mnm_new.gpkg"), layer = "mnm_new", delete_dsn = TRUE, quiet = TRUE)
 st_write(eez,     file.path(out_dir, "eez.gpkg"),     layer = "eez",     delete_dsn = TRUE, quiet = TRUE)
 st_write(wcpfc,   file.path(out_dir, "wcpfc.gpkg"),   layer = "wcpfc",   delete_dsn = TRUE, quiet = TRUE)
 st_write(high_seas, file.path(out_dir, "high_seas.gpkg"), layer = "high_seas", delete_dsn = TRUE, quiet = TRUE)
+st_write(eez_us_other, file.path(out_dir, "eez_us_other.gpkg"), layer = "eez_us_other", delete_dsn = TRUE, quiet = TRUE)
 
 print(st_drop_geometry(mnm_old))
 print(st_drop_geometry(mnm_new))

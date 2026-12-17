@@ -9,78 +9,39 @@ targets::tar_load("fig_study_area_map", store = report_store)
 
 ## Context {.unnumbered}
 
-The Pacific Islands Heritage Marine National Monument (PIHMNM) covers about 490,000 square miles of open ocean, coral reefs, islands, and tuna habitat
-around Johnston Atoll, Jarvis Island, Wake Island, Howland and Baker Islands, and Kingman Reef and Palmyra Atoll. Its
-waters out to 50 nautical miles (nm) were protected in 2009, and in 2014 the monument was expanded to the full 200 nm of the US
-Exclusive Economic Zone (EEZ) around Johnston, Jarvis, and Wake. Besides PIHMNM, two other marine national monuments exist in the Western and Central Pacific region, the Rose Atoll Marine National Monument (RAMNM) in American Samoa and Papahānaumokuākea Marine
-National Monument in the Northwestern Hawaiian Islands, expanded in 2016.
+The Pacific Islands Heritage Marine National Monument (PIHMNM) covers about 490,000 square miles of open ocean, coral reefs, islands, and tuna habitat around Johnston Atoll, Jarvis Island, Wake Island, Howland and Baker Islands, and Kingman Reef and Palmyra Atoll. Its waters out to 50 nautical miles (nm) were protected in 2009, and in 2014 the monument was expanded to the full 200 nm of the US Exclusive Economic Zone (EEZ) around Johnston, Jarvis, and Wake. Besides PIHMNM, two other marine national monuments exist in the Western and Central Pacific region, the Rose Atoll Marine National Monument (RAMNM) in American Samoa and Papahānaumokuākea Marine National Monument in the Northwestern Hawaiian Islands, expanded in 2016.
 
 Since 2025, the protection of these expanded waters of the PIHMNM have been under review:
 
-- **April 2025, executive order.** On April 17, 2025, an executive order directed that the PIHMNM waters
-  between 50 and 200 nm around Johnston Atoll, Jarvis Island, and Wake Island be opened to commercial fishing [@WhiteHouse2025]. On April 25, NMFS sent a letter to
-  permit holders allowing longline and purse seine fishing in these reopened areas [@NMFS2025; @USDC2025].
-- **2025 temporary reopening and court ruling.** US longliners from Honolulu started fishing around Johnston
-  Atoll within days [@PIFSC2025]. A lawsuit challenged the reopening in May [@Earthjustice2025], and on August 8, 2025, the
-  federal district court in Honolulu ruled that commercial fishing in the 50-200 nm area had to stop
-  [@USDC2025].
-- **2026, proposals for all the monuments.** In March 2026, the Western Pacific Regional Fishery Management
-  Council (WESPAC) recommended reopening parts of all four Pacific marine national monuments to commercial
-  fishing, including the waters within 50 nm of Johnston, Jarvis, and Wake, within 50 nm in
-  Papahānaumokuākea, and within 12 nm of Rose Atoll [@WPRFMC2026a].
-- **June 2026, proclamation.** On June 11, 2026, a proclamation was issued attempting to open parts of
-  Papahānaumokuākea, Rose Atoll, and the Mariana Trench Marine National Monument to commercial fishing
-  [@WhiteHouse2026]. Fishing there would also need changes to the rules of the national marine sanctuaries,
-  and in August 2026 NOAA's Office of National Marine Sanctuaries began consulting WESPAC on such changes. In
-  September 2026, WESPAC finalized its recommendations for fishing in Papahānaumokuākea [@WPRFMC2026b].
-- **November 2026 to present, proposed rule.** On November 9, 2026, NMFS published a proposed rule to allow
-  commercial fishing in the 50-200 nm areas around Johnston Atoll, Jarvis Island, and Wake Island, with the
-  waters within 50 nm staying closed. The public comment period closed on December 9, 2026 [@NMFS2026]. Until
-  the rule is final, commercial fishing in these areas remains prohibited.
+-   **April 2025, executive order.** On April 17, 2025, an executive order directed that the PIHMNM waters between 50 and 200 nm around Johnston Atoll, Jarvis Island, and Wake Island be opened to commercial fishing [@WhiteHouse2025]. On April 25, NMFS sent a letter to permit holders allowing longline and purse seine fishing in these reopened areas [@NMFS2025; @USDC2025].
+-   **2025 temporary reopening and court ruling.** US longliners from Honolulu started fishing around Johnston Atoll within days [@PIFSC2025]. A lawsuit challenged the reopening in May [@Earthjustice2025], and on August 8, 2025, the federal district court in Honolulu ruled that commercial fishing in the 50-200 nm area had to stop [@USDC2025].
+-   **2026, proposals for all the monuments.** In March 2026, the Western Pacific Regional Fishery Management Council (WESPAC) recommended reopening parts of all four Pacific marine national monuments to commercial fishing, including the waters within 50 nm of Johnston, Jarvis, and Wake, within 50 nm in Papahānaumokuākea, and within 12 nm of Rose Atoll [@WPRFMC2026a].
+-   **June 2026, proclamation.** On June 11, 2026, a proclamation was issued attempting to open parts of Papahānaumokuākea, Rose Atoll, and the Mariana Trench Marine National Monument to commercial fishing [@WhiteHouse2026]. Fishing there would also need changes to the rules of the national marine sanctuaries, and in August 2026 NOAA's Office of National Marine Sanctuaries began consulting WESPAC on such changes. In September 2026, WESPAC finalized its recommendations for fishing in Papahānaumokuākea [@WPRFMC2026b].
+-   **November 2026 to present, proposed rule.** On November 9, 2026, NMFS published a proposed rule to allow commercial fishing in the 50-200 nm areas around Johnston Atoll, Jarvis Island, and Wake Island, with the waters within 50 nm staying closed. The public comment period closed on December 9, 2026 [@NMFS2026]. Until the rule is final, commercial fishing in these areas remains prohibited.
 
-Several reasons have been given for the reopenings. The 2025 proclamation argued that the closures cut US
-fleets off from nearly half of the US EEZ and pushed them onto the high seas to compete with "poorly regulated
-and highly subsidized foreign fleets"; that the private sector economy of American Samoa is over 80% dependent
-on the fishing industry; that the monument does little to protect tunas, which do not stay within its
-boundaries, from overfishing; and that existing fishery laws and managers already protect the monument's
-resources [@WhiteHouse2025]. The 2026 proclamation repeats this last point and adds economic opportunity,
-seafood production, and support for fishing communities [@WhiteHouse2026]. NMFS has also cited the cost of
-the closures to US fishing businesses, including the StarKist tuna cannery in Pago Pago, American Samoa.
+Several reasons have been given for the reopenings. The 2025 proclamation argued that the closures cut US fleets off from nearly half of the US EEZ and pushed them onto the high seas to compete with "poorly regulated and highly subsidized foreign fleets"; that the private sector economy of American Samoa is over 80% dependent on the fishing industry; that the monument does little to protect tunas, which do not stay within its boundaries, from overfishing; and that existing fishery laws and managers already protect the monument's resources [@WhiteHouse2025]. The 2026 proclamation repeats this last point and adds economic opportunity, seafood production, and support for fishing communities [@WhiteHouse2026]. NMFS has also cited the cost of the closures to US fishing businesses, including the StarKist tuna cannery in Pago Pago, American Samoa.
 
-Most of these reasons are claims about how fishing fleets use the monument and surrounding waters,
-claims that public fishing data can test. The Pacific Islands Heritage Coalition (PIHC) asked the Environmental Markets Lab (emLab) at
-UC Santa Barbara for an independent assessment of how much US fleets have used these
-waters and how the monuments relate to the US longline and purse seine fisheries and to the Pago Pago
-cannery. The analysis builds on emLab's
-[earlier work on the Pacific Remote Islands](https://emlab.ucsb.edu/sites/default/files/documents/pri_proposed_sanctuary_report.pdf).
+Most of these reasons are claims about how fishing fleets use the monument and surrounding waters, claims that public fishing data can test. The Pacific Islands Heritage Coalition (PIHC) asked the Environmental Markets Lab (emLab) at UC Santa Barbara for an independent assessment of how much US fleets have used these waters and how the monuments relate to the US longline and purse seine fisheries and to the Pago Pago cannery. The analysis builds on emLab's [earlier work on the Pacific Remote Islands](https://emlab.ucsb.edu/sites/default/files/documents/pri_proposed_sanctuary_report.pdf).
 
 ## Research questions {.unnumbered}
 
-The research questions test some of the claims made for the reopenings. (@tbl-intro-questions).
+The research questions test some of the claims made for the reopenings (@tbl-intro-questions).
 
-| | Research question | Claim | What we explore |
-|:--|:--|:--|:--|
+|   | Research question | Claim | What we explore |
+|:-----------------|:-----------------|:-----------------|:-----------------|
 | 1 | Are the monument waters important fishing grounds for US fleets? | The closures cut US fleets off from their fishing grounds. | US longline and purse seine fishing inside the monuments and in the waters around them, the fishing during the 2025 reopening of the PIHMNM, and the fishing of Hawaiʻi longliners around Papahānaumokuākea before and after its 2016 expansion. |
 | 2 | How much does the fishing before arriving at Pago Pago depend on the monuments? | The closures harm the American Samoa economy and its tuna cannery. | The longline, purse seine, and carrier vessels arriving at Pago Pago, where they fished before arriving, and how much of that fishing was done by non-US vessels. |
 | 3 | Which ports does the US purse seine fleet use? Did this fleet fish around the monuments before arriving at port? | Reopening would bring economic opportunity, seafood production, and support for fishing communities. | The ports where US purse seiners arrive, where they fished before arriving, and whether there is transshipment activity. |
 | 4 | Did US fleets lose their fishing grounds to foreign fleets? | The closures pushed US fleets to compete with foreign fleets on the high seas. | The change in US longline and purse seine fishing since 2016, and the fishing of non-US fleets in the US fishing grounds. |
 
-: Research questions, claims, and analyses {#tbl-intro-questions tbl-colwidths="[4,24,22,50]"}
-
+: Research questions, claims, and analyses {#tbl-intro-questions tbl-colwidths="\[4,24,22,50\]"}
 
 ## Study area {.unnumbered}
 
-The analysis covers the Western and Central Pacific Fisheries Commission (WCPFC) Convention Area
-(@fig-study-area). To place the monuments in a broader Pacific context, fishing inside each monument is compared
-with fishing in:
-
-- buffer rings of 10, 25, and 50 km outside each monument boundary.
-- the remaining of the US EEZs.
-- the American Samoa EEZ, split into three sectors.
-- other countries' EEZs and the high seas in the WCPFC Convention Area.
+The analysis covers the Western and Central Pacific Fisheries Commission (WCPFC) Convention Area (@fig-study-area). To place the monuments in a broader context, fishing inside each monument is compared with fishing in the waters around it and elsewhere in the study area (see [Data and methods](data.qmd#sec-methods-spatial)).
 
 ```{r}
 #| label: fig-study-area
-#| fig-cap: "Study area: the WCPFC Convention Area, with the US EEZs, other countries' EEZs, and the high seas, and the Pacific marine national monuments by proclamation. PIHMNM: 2009 proclamation (0-50 nm around each island) and 2014 expansion (50-200 nm around Johnston, Jarvis, and Wake). Rose Atoll: 2009 proclamation. Papahānaumokuākea: 2006 proclamation and 2016 expansion. Right: the monument region."
+#| fig-cap: "Study area: the WCPFC Convention Area, with the US EEZs of states (Hawaiʻi and Alaska), territories (American Samoa, Guam, and the Pacific Remote Islands), and a commonwealth (the Northern Mariana Islands), other countries' EEZs, and the high seas, and the Pacific marine national monuments by proclamation. PIHMNM: 2009 proclamation (0-50 nm around each island) and 2014 expansion (50-200 nm around Johnston, Jarvis, and Wake). Rose Atoll: 2009 proclamation. Papahānaumokuākea: 2006 proclamation and 2016 expansion. Right: the monument region."
 fig(fig_study_area_map)
 ```

@@ -105,6 +105,10 @@ list(
   tar_target(name = wcpfc_file, "data/boundaries/wcpfc.gpkg", format = "file"),
   tar_target(name = high_seas_sf, sf::st_read(high_seas_file, quiet = TRUE)),
   tar_target(name = wcpfc_sf, sf::st_read(wcpfc_file, quiet = TRUE)),
+  # US EEZs of Alaska, Guam, and the Northern Mariana Islands (Marine Regions WFS, MRGID 8463, 48957, 48980), drawn as
+  # US EEZs on the study area map only; until the planned rerun the analysis counts them with the other EEZs (zones.gpkg)
+  tar_target(name = eez_us_other_file, "data/boundaries/eez_us_other.gpkg", format = "file"),
+  tar_target(name = eez_us_other_sf, sf::st_read(eez_us_other_file, quiet = TRUE)),
   tar_target(name = land, load_land()),
 
   # Q2 Pago Pago: classify the trips, pre-arrival fishing by area, figures -> figures/report/ ----
@@ -285,7 +289,7 @@ list(
   tar_target(app_fig_jarvis, pc_fig(fig_gg_band_unit(q1_data, grid_bins, areas_all, wcpfc_sf, high_seas_sf, land, "JV",
     file.path(report_fig_dir, "fig_B.3_jarvis_band.png"), single_colour = TRUE, gear_bars = TRUE), width = 8.4), format = "file"),
   # Overview section (report 1.1): US fishing by fleet with the monuments, and per unit the hours and vessels per cell
-  tar_target(fig_study_area_map, fig_bq_study_area_map(areas_all, wcpfc_sf, high_seas_sf, land,
+  tar_target(fig_study_area_map, fig_bq_study_area_map(areas_all, wcpfc_sf, high_seas_sf, land, eez_us_other_sf,
     file.path(report_fig_dir, "fig_intro_study_area_map.png")), format = "file"),
   tar_target(fig_where_fleet_map, fig_bq_where_fleet_map(gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
     file.path(report_fig_dir, "fig_1.1_where_fleet_map.png")), format = "file"),
