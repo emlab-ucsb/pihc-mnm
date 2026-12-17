@@ -22,7 +22,7 @@ To see whether other foreign-flagged fleets took up the grounds the US-flagged f
 
 ```{r}
 #| label: fig-fleet-effort
-#| fig-cap: "Apparent fishing hours per year by US and non-US fleets in the US fishing grounds, for each gear. Numbers above the colored bars represent the US share of all apparent fishing hours in the grounds that year. 2015 has incomplete AIS coverage."
+#| fig-cap: "Apparent fishing hours per year by US and non-US fleets in the US fishing grounds, for each gear. Numbers above the colored bars represent the US share of all apparent fishing hours in the grounds that year. 2015 coverage is incomplete because US fishing vessels were not required to carry AIS until March 2016."
 fig("figures/public_comment/fig14_fleet_effort.png")
 ```
 

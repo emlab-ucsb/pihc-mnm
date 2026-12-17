@@ -28,7 +28,7 @@ Whichever port they arrived at, the US purse seiners fished away from the monume
 
 ```{r}
 #| label: fig-q3-ports-year
-#| fig-cap: !expr 'paste0("Arrivals of US purse seiners after a fishing trip per year, January 2015 - September 2026: share by port (bars, left axis) and number of arrivals (line, right axis). Trips with apparent fishing inside the WCPFC Convention Area. 2015 has incomplete AIS coverage. ", q3_other_ports_txt, ".")'
+#| fig-cap: !expr 'paste0("Arrivals of US purse seiners after a fishing trip per year, January 2015 - September 2026: share by port (bars, left axis) and number of arrivals (line, right axis). Trips with apparent fishing inside the WCPFC Convention Area. 2015 coverage is incomplete because US fishing vessels were not required to carry AIS until March 2016. ", q3_other_ports_txt, ".")'
 fig(q3_fig_ports_year)
 ```
 

@@ -13,7 +13,7 @@ targets::tar_load(c("q2_fig_us_nonus", "q2_fig_pre_hours",
 
 The 2025 proclamation and the proposed reopening cite the cost of the monuments to the tuna cannery in Pago Pago, American Samoa. This section looks at which longliners and purse seiners arrive at Pago Pago Harbor, the fisheries evolution since 2015, where they fished before arriving to the port, and how much of that fishing took place near the monuments. It covers US and non-US vessels, to see how much the port reliance on foreign-flagged vessels has changed.
 
-Using every trip of a drifting longliner or tuna purse seiner, of any flag, that ended at Pago Pago Harbor from January 2015 to September 2026, we identified 1,531 arrivals at Pago Pago from fishing trips. We use these trips as representative of potential landings at Pago Pago, although an arrival does not confirm that fish were landed.
+Using every trip of a drifting longliner or tuna purse seiner, of any flag, that ended at Pago Pago Harbor from January 2015 to September 2026, we identified 1,531 arrivals at Pago Pago from fishing trips. We use these trips as representative of potential landings at Pago Pago, although an arrival does not confirm that fish were landed, and it also cannot confirm what type of fish might have been landed, nor how much fish.
 
 ## Vessels, trips, and fishing arriving at Pago Pago {#sec-pago-pago-arrivals}
 
@@ -25,7 +25,7 @@ Purse seine arrivals show the opposite picture. US purse seiners made most of th
 
 ```{r}
 #| label: fig-q2-us-nonus
-#| fig-cap: "Vessels arriving at Pago Pago Harbor from a fishing trip (top), their fishing trips (middle), and the apparent fishing hours on those trips before arriving (bottom), per year, by US and non-US vessels, for drifting longliners (left) and tuna purse seiners (right). Labels: share of US and non-US. Trips with apparent fishing inside the WCPFC Convention Area. 2015 has incomplete AIS coverage."
+#| fig-cap: "Vessels arriving at Pago Pago Harbor from a fishing trip (top), their fishing trips (middle), and the apparent fishing hours on those trips before arriving (bottom), per year, by US and non-US vessels, for drifting longliners (left) and tuna purse seiners (right). Labels: share of US and non-US. Trips with apparent fishing inside the WCPFC Convention Area. 2015 coverage is incomplete because US fishing vessels were not required to carry AIS until March 2016."
 fig(q2_fig_us_nonus)
 ```
 
