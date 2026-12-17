@@ -67,7 +67,7 @@ Transshipment at sea more likely took catch away from Pago Pago. Among the vesse
 
 ```{r}
 #| label: fig-q2-carrier-pp-map
-#| fig-cap: "Encounters at sea on the 4 carrier trips that ended at Pago Pago (triangle), January 2015 - September 2026 (51 encounters inside the WCPFC Convention Area, circles). Colour: fleet of the fishing vessel met (gear, US or non-US). Shading: fishing by those fishing vessels on the same trips, before their last encounter with the carrier, in 0.5 degree cells (darker is more hours)."
+#| fig-cap: "Encounters at sea on the 4 carrier trips that ended at Pago Pago (triangle), January 2015 - September 2026 (51 encounters inside the WCPFC Convention Area, circles). Color: fleet of the fishing vessel met (gear, US or non-US). Shading: fishing by those fishing vessels on the same trips, before their last encounter with the carrier, in 0.5 degree cells (darker is more hours)."
 fig(q2_fig_carrier_pp_map)
 ```
 

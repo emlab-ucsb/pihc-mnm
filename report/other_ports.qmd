@@ -38,7 +38,7 @@ Little of the US purse seiners' catch is likely to have been diverted by carrier
 
 ```{r}
 #| label: fig-q3-enc-map
-#| fig-cap: "Where the US purse seiners met carriers at sea, January 2015 - September 2026: published encounters inside the WCPFC Convention Area (66, circles), coloured by the next port the carrier arrived at. Squares: those ports where inside the map (Pohnpei, Funafuti, Majuro). Bangkok and Songkhla (Thailand) are outside it. Points are spread slightly so that repeated encounters at one spot stay visible. Shading (purse seine colour of @fig-q2-carrier-pp-map): fishing by those purse seiners on the same trips, before their last encounter with a carrier, in 0.5 degree cells (darker is more hours), without the cells of the encounters off Pohnpei and Funafuti."
+#| fig-cap: "Where the US purse seiners met carriers at sea, January 2015 - September 2026: published encounters inside the WCPFC Convention Area (66, circles), colored by the next port the carrier arrived at. Squares: those ports where inside the map (Pohnpei, Funafuti, Majuro). Bangkok and Songkhla (Thailand) are outside it. Points are spread slightly so that repeated encounters at one spot stay visible. Shading (purse seine color of @fig-q2-carrier-pp-map): fishing by those purse seiners on the same trips, before their last encounter with a carrier, in 0.5 degree cells (darker is more hours), without the cells of the encounters off Pohnpei and Funafuti."
 fig(q3_fig_enc_map)
 ```
 
