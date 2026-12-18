@@ -55,16 +55,15 @@ fig(q2_fig_carrier_next_port)
 
 ### Fishing trips arriving at Pago Pago that met a carrier {#sec-app-pago-pago-ll-carriers}
 
-@fig-app-q2-ll-carrier counts only the fishing trips that ended at Pago Pago, US and non-US, longline and purse
+The opposite of what @sec-app-pago-pago-carrier-ports explores can also happen: part of the catch of a vessel arriving at Pago Pago may have left on a carrier before
+it arrived, so its arrival would overstate what it brought to the port. @fig-app-q2-ll-carrier counts only the fishing trips that ended at Pago Pago, US and non-US, longline and purse
 seine, and those that met a carrier on the way. The non-US longliners arriving at Pago Pago increasingly meet
 carriers on the trip that ends there.
 Of the 544 non-US longline fishing trips that ended at Pago Pago, 245 (45%) included at least one encounter with
 a carrier. The share rose from 6% in 2016 and 29 to 50% in 2017-2021 to 46 to 72% in 2022-2026. These trips held
 59% of the non-US longline fishing hours before arriving at Pago Pago (39% in 2015-2019, 60% in 2020-2021, and 72%
-in 2022-2026). Almost all of them were Taiwanese trips (244 of the 467 Taiwanese arrivals), while none of the 54
-Cook Islands arrivals met a carrier. These encounters took place on the high seas, a median of 78 days before the
-vessel arrived at Pago Pago, and 85% of them were followed by the carrier calling at an Asian port, mostly
-Kaohsiung. US longliners arriving at Pago Pago never met a carrier, and purse seiners did on only 3 of their 417
+in 2022-2026). These encounters, almost all with Taiwan-flagged longliners, took place on the high seas, a median of 78 days before
+the longliners arrived at Pago Pago.  In 85% of these encounters the carrier returned to Asia, mostly to Taiwan. US longliners arriving at Pago Pago never met a carrier, and purse seiners did on only 3 of their 417
 trips ending at Pago Pago. For these non-US longline trips, Pago Pago is not the only port linked to the trip. The
 data cannot show what, if anything, was transferred. Carriers can also deliver fuel, bait, or supplies.
 
