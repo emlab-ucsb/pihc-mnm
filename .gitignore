@@ -46,6 +46,3 @@ figures/report/
 tables/report/
 analysis/coverage_check/out/
 analysis/gear_source/out/
-
-# Overleaf upload zip (report/export-overleaf.sh); the overleaf/ folder is tracked, for Overleaf GitHub sync
-overleaf.zip

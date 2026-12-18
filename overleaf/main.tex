@@ -5,8 +5,7 @@
 %
 \documentclass[
   letterpaper,
-  DIV=11,
-  numbers=noendperiod]{scrreprt}
+]{article}
 \usepackage{xcolor}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
@@ -139,11 +138,30 @@
  
 
 
-\setkomafont{disposition}{\normalfont\bfseries} % serif headings, as in the DISPLACE paper
+% DISPLACE review layout: double spacing and line numbers; tables single-spaced
+\usepackage{setspace}
+\doublespacing
+\usepackage[displaymath]{lineno}
+\linenumbers
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\singlespacing}
+% figures and tables numbered within sections (Figure 2.4, Table A.1), as in the HTML pages
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+% table of contents single-spaced, without line numbers
+\pretocmd{\tableofcontents}{\nolinenumbers\singlespacing}{}{}
+\apptocmd{\tableofcontents}{\doublespacing\linenumbers}{}{}
+% DISPLACE title block: title, authors, and affiliation at the top of the first page
+\makeatletter
+\renewcommand{\maketitle}{%
+  \noindent{\Large\bfseries\@title\par}\bigskip
+  \noindent{\def\and{\unskip, }\@author}\par
+  \noindent Environmental Markets Lab (emLab), University of California, Santa Barbara\par
+  \noindent\@date\par\bigskip}
+\makeatother
 % characters Latin Modern does not have: the ʻokina as a left single quote, the superscript minus (×10⁻³)
 \catcode`ʻ=\active \defʻ{‘}
 \catcode`⁻=\active \def⁻{\textsuperscript{\textminus}}
-\KOMAoption{captions}{tableheading}
 \makeatletter
 \@ifpackageloaded{bookmark}{}{\usepackage{bookmark}}
 \makeatother
@@ -215,14 +233,14 @@
 
 \renewcommand*\contentsname{Table of contents}
 {
-\setcounter{tocdepth}{1}
+\setcounter{tocdepth}{2}
 \tableofcontents
 }
 
 \bookmarksetup{startatroot}
 
-\chapter*{Executive summary}\label{executive-summary}
-\addcontentsline{toc}{chapter}{Executive summary}
+\section*{Executive summary}\label{executive-summary}
+\addcontentsline{toc}{section}{Executive summary}
 
 \markboth{Executive summary}{Executive summary}
 
@@ -231,10 +249,10 @@ Santa Barbara (UCSB) prepared this analysis for the Pacific Islands
 Heritage Coalition (PIHC), using AIS data from Global Fishing Watch. Its
 main findings are summarized below.
 
-\subsubsection*{Fishing in and around PIHMNM, RAMNM, and
+\paragraph*{Fishing in and around PIHMNM, RAMNM, and
 Papahānaumokuākea}\label{fishing-in-and-around-pihmnm-ramnm-and-papahux101naumokuux101kea}
-\addcontentsline{toc}{subsubsection}{Fishing in and around PIHMNM,
-RAMNM, and Papahānaumokuākea}
+\addcontentsline{toc}{paragraph}{Fishing in and around PIHMNM, RAMNM,
+and Papahānaumokuākea}
 
 \begin{itemize}
 \tightlist
@@ -275,9 +293,9 @@ RAMNM, and Papahānaumokuākea}
   not confirmed violations.
 \end{itemize}
 
-\subsubsection*{Pago Pago Harbor, other ports, and
+\paragraph*{Pago Pago Harbor, other ports, and
 transshipment}\label{pago-pago-harbor-other-ports-and-transshipment}
-\addcontentsline{toc}{subsubsection}{Pago Pago Harbor, other ports, and
+\addcontentsline{toc}{paragraph}{Pago Pago Harbor, other ports, and
 transshipment}
 
 \begin{itemize}
@@ -306,10 +324,10 @@ transshipment}
   other ports rather than adding fishing to Pago Pago arrivals.
 \end{itemize}
 
-\subsubsection*{Trends in the US fleets and competition with other
+\paragraph*{Trends in the US fleets and competition with other
 fleets}\label{trends-in-the-us-fleets-and-competition-with-other-fleets}
-\addcontentsline{toc}{subsubsection}{Trends in the US fleets and
-competition with other fleets}
+\addcontentsline{toc}{paragraph}{Trends in the US fleets and competition
+with other fleets}
 
 \begin{itemize}
 \tightlist
@@ -331,10 +349,10 @@ competition with other fleets}
 
 \bookmarksetup{startatroot}
 
-\chapter{Introduction}\label{sec-intro}
+\section{Introduction}\label{sec-intro}
 
-\section*{Context}\label{context}
-\addcontentsline{toc}{section}{Context}
+\subsection*{Context}\label{context}
+\addcontentsline{toc}{subsection}{Context}
 
 \markright{Context}
 
@@ -418,8 +436,8 @@ fisheries and to the Pago Pago cannery. The analysis builds on emLab's
 \href{https://emlab.ucsb.edu/sites/default/files/documents/pri_proposed_sanctuary_report.pdf}{earlier
 work on the Pacific Remote Islands}.
 
-\section*{Research questions}\label{research-questions}
-\addcontentsline{toc}{section}{Research questions}
+\subsection*{Research questions}\label{research-questions}
+\addcontentsline{toc}{subsection}{Research questions}
 
 \markright{Research questions}
 
@@ -479,8 +497,8 @@ seas. & The change in US longline and purse seine fishing since 2016,
 and the fishing of non-US fleets in the US fishing grounds. \\
 \end{longtable}
 
-\section*{Study area}\label{study-area}
-\addcontentsline{toc}{section}{Study area}
+\subsection*{Study area}\label{study-area}
+\addcontentsline{toc}{subsection}{Study area}
 
 \markright{Study area}
 
@@ -510,8 +528,8 @@ monument region.}
 
 \end{figure}%
 
-\section*{Report structure}\label{report-structure}
-\addcontentsline{toc}{section}{Report structure}
+\subsection*{Report structure}\label{report-structure}
+\addcontentsline{toc}{subsection}{Report structure}
 
 \markright{Report structure}
 
@@ -530,7 +548,7 @@ in the \href{appendix_units.qmd}{appendices}.
 
 \bookmarksetup{startatroot}
 
-\chapter{Fishing in and around PIHMNM, RAMNM, and
+\section{Fishing in and around PIHMNM, RAMNM, and
 Papahānaumokuākea}\label{sec-part-monuments}
 
 This section covers US fishing in and around the monuments from January
@@ -546,7 +564,7 @@ Papahānaumokuākea (Section~\ref{sec-pmnm}), fishing just outside the
 boundaries (Section~\ref{sec-boundaries}), and apparent fishing inside
 closed areas (Section~\ref{sec-closed}).
 
-\section{US fishing in and around the monuments}\label{sec-overview}
+\subsection{US fishing in and around the monuments}\label{sec-overview}
 
 The two US fleets fish in different parts of the WCPFC Convention Area,
 and only some of the monuments lie next to their grounds
@@ -595,7 +613,7 @@ vessels, and transits in and around each monument area (Johnston,
 Jarvis, Wake, Howland and Baker, Kingman and Palmyra, Rose Atoll, and
 Papahānaumokuākea).
 
-\section{PIHMNM 2025 Reopening}\label{sec-reopening}
+\subsection{PIHMNM 2025 Reopening}\label{sec-reopening}
 
 This section focuses on fishing activity inside the temporary reopening
 of the 50-200 nm bands of the Pacific Islands Heritage Marine National
@@ -792,7 +810,7 @@ fishing by GFW's model. The AIS figures in this section can be
 interpreted therefore as a lower bound of the fishing during the
 reopening.
 
-\section{Hawaiʻi longliners and Papahānaumokuākea}\label{sec-pmnm}
+\subsection{Hawaiʻi longliners and Papahānaumokuākea}\label{sec-pmnm}
 
 This section looks at where the Hawaiʻi longline fleet fished in
 relation to Papahānaumokuākea. Of all fleets, only longliners operating
@@ -853,7 +871,7 @@ longliners fished less across more than half of their grounds and
 increased part of their effort in some areas, mainly to waters south and
 south-west of Hawaiʻi (Section~\ref{sec-trends}).
 
-\section{Interest in the monuments: fishing at the
+\subsection{Interest in the monuments: fishing at the
 boundaries}\label{sec-boundaries}
 
 GFW data start in 2015, after the 2014 expansion of the Pacific Islands
@@ -944,7 +962,7 @@ reflect how drifting longlines fish. A single set can extend for tens of
 kilometers and drift with the currents, so vessels may keep a margin to
 avoid gear entering protected waters.
 
-\section{Apparent fishing inside closed areas}\label{sec-closed}
+\subsection{Apparent fishing inside closed areas}\label{sec-closed}
 
 Besides the 2025 reopening, the AIS data show apparent fishing effort by
 US-flagged vessels inside monument areas at times when they were closed
@@ -1108,7 +1126,7 @@ their trips are listed in Appendix~\ref{sec-app-closed-trips}.
 
 \bookmarksetup{startatroot}
 
-\chapter{Pago Pago Harbor: vessels arriving and where they
+\section{Pago Pago Harbor: vessels arriving and where they
 fished}\label{sec-pago-pago}
 
 The 2025 proclamation and the proposed reopening cite the cost of the
@@ -1127,7 +1145,7 @@ although an arrival does not confirm that fish were landed, and it also
 cannot confirm what type of fish might have been landed, nor how much
 fish.
 
-\section{Vessels, trips, and fishing arriving at Pago
+\subsection{Vessels, trips, and fishing arriving at Pago
 Pago}\label{sec-pago-pago-arrivals}
 
 How much Pago Pago relies on foreign vessels rather than US vessels
@@ -1198,7 +1216,7 @@ decline reflects a contraction of the purse seine fleets as a whole, not
 an effect of the monuments (to which the foreign fleets are indifferent)
 or of competition between fleets (Section~\ref{sec-trends}).
 
-\section{Where vessels fished before
+\subsection{Where vessels fished before
 arriving}\label{sec-pago-pago-where}
 
 US longliners arriving at Pago Pago fish close to port. Almost all of
@@ -1282,7 +1300,7 @@ American Samoa EEZ).}
 
 \end{figure}%
 
-\section{Fish carriers}\label{sec-pago-pago-carriers}
+\subsection{Fish carriers}\label{sec-pago-pago-carriers}
 
 Fish carriers are refrigerated cargo vessels that collect catch from
 fishing vessels and take it to port. The transfer of catch from one
@@ -1358,7 +1376,7 @@ data.
 
 \bookmarksetup{startatroot}
 
-\chapter{Other ports and potential transshipment of the US purse seine
+\section{Other ports and potential transshipment of the US purse seine
 fleet}\label{sec-other-ports}
 
 This section looks at the ports other than Pago Pago from which the US
@@ -1368,7 +1386,7 @@ and September 2026, we detected 992 port arrivals by the US purse seine
 fleet following trips with apparent fishing, involving 39 vessels and 26
 ports.
 
-\section{Use of Pago Pago and other
+\subsection{Use of Pago Pago and other
 ports}\label{use-of-pago-pago-and-other-ports}
 
 As seen in Section~\ref{sec-pago-pago}, the activity of the US purse
@@ -1415,7 +1433,7 @@ Manila (Philippines), Panama (Panama) and Puerto Madero (Mexico).}
 
 \end{figure}%
 
-\section{Transshipment}\label{sec-other-ports-encounters}
+\subsection{Transshipment}\label{sec-other-ports-encounters}
 
 Little of the US purse seiners' catch is likely to have been diverted by
 carriers. Carriers met mostly non-US longliners
@@ -1488,7 +1506,7 @@ diverted almost none of their catch to other ports.
 
 \bookmarksetup{startatroot}
 
-\chapter{Trends in the US fleets and competition with other
+\section{Trends in the US fleets and competition with other
 fleets}\label{sec-trends}
 
 US-flagged fishing activity in the WCPFC Convention Area has declined
@@ -1638,7 +1656,7 @@ effort rose.}
 
 \bookmarksetup{startatroot}
 
-\chapter{Data and methods}\label{sec-data}
+\section{Data and methods}\label{sec-data}
 
 This section explains where the data come from, how fishing was
 measured, the assumptions behind each analysis, and what the results can
@@ -1650,8 +1668,8 @@ with the boundaries of the monuments, the Exclusive Economic Zones
 (EEZs), and the high seas, and followed the vessels' trips to the ports
 where they arrived.
 
-\section*{Data sources}\label{data-sources}
-\addcontentsline{toc}{section}{Data sources}
+\subsection*{Data sources}\label{data-sources}
+\addcontentsline{toc}{subsection}{Data sources}
 
 \markright{Data sources}
 
@@ -1703,8 +1721,8 @@ Fishing in US waters, other countries' waters, and the high seas \\
 WCPFC Convention Area & FAO (FAO 2026) & Limits of the study area \\
 \end{longtable}
 
-\section*{Apparent fishing effort}\label{apparent-fishing-effort}
-\addcontentsline{toc}{section}{Apparent fishing effort}
+\subsection*{Apparent fishing effort}\label{apparent-fishing-effort}
+\addcontentsline{toc}{subsection}{Apparent fishing effort}
 
 \markright{Apparent fishing effort}
 
@@ -1728,8 +1746,8 @@ overlapping tracks under the same vessel identity. We also left out
 vessels with an unreliable identity. This resulted in about 950 million
 positions considered for the analysis.
 
-\section*{Fleet definition}\label{fleet-definition}
-\addcontentsline{toc}{section}{Fleet definition}
+\subsection*{Fleet definition}\label{fleet-definition}
+\addcontentsline{toc}{subsection}{Fleet definition}
 
 \markright{Fleet definition}
 
@@ -1751,8 +1769,8 @@ included with the purse seiners. When required, vessel names and
 identity were taken from GFW's registry-matched identity tables (Park et
 al. 2023).
 
-\section*{Study period}\label{study-period}
-\addcontentsline{toc}{section}{Study period}
+\subsection*{Study period}\label{study-period}
+\addcontentsline{toc}{subsection}{Study period}
 
 \markright{Study period}
 
@@ -1813,8 +1831,8 @@ Total & 69,818,784 & 10,573,533 & 727,296,081 & 143,192,224 \\
 
 \emph{* Incomplete AIS coverage.}
 
-\section*{Study area and analysis areas}\label{sec-methods-spatial}
-\addcontentsline{toc}{section}{Study area and analysis areas}
+\subsection*{Study area and analysis areas}\label{sec-methods-spatial}
+\addcontentsline{toc}{subsection}{Study area and analysis areas}
 
 \markright{Study area and analysis areas}
 
@@ -1887,8 +1905,8 @@ follows:
   26, 2016.
 \end{itemize}
 
-\section*{Reported values}\label{reported-values}
-\addcontentsline{toc}{section}{Reported values}
+\subsection*{Reported values}\label{reported-values}
+\addcontentsline{toc}{subsection}{Reported values}
 
 \markright{Reported values}
 
@@ -1943,14 +1961,15 @@ positions. \\
 Maps add up fishing hours in square cells of 0.1°, of 0.5° or 1° where
 indicated.
 
-\section*{Analysis}\label{analysis}
-\addcontentsline{toc}{section}{Analysis}
+\subsection*{Analysis}\label{analysis}
+\addcontentsline{toc}{subsection}{Analysis}
 
 \markright{Analysis}
 
-\subsection*{Fishing in and around the
+\subsubsection*{Fishing in and around the
 monuments}\label{fishing-in-and-around-the-monuments}
-\addcontentsline{toc}{subsection}{Fishing in and around the monuments}
+\addcontentsline{toc}{subsubsection}{Fishing in and around the
+monuments}
 
 \textbf{The PIHMNM 2025 reopening}
 (Section~\ref{sec-reopening})\textbf{:} We measured US fishing inside
@@ -1986,9 +2005,9 @@ fleet uses to cross these waters, and whether the vessels were moving at
 conservative fishing speed (\hyperref[sec-app-closed-speed]{Appendix
 D.1}).
 
-\subsection*{Ports and fishing before
+\subsubsection*{Ports and fishing before
 arriving}\label{ports-and-fishing-before-arriving}
-\addcontentsline{toc}{subsection}{Ports and fishing before arriving}
+\addcontentsline{toc}{subsubsection}{Ports and fishing before arriving}
 
 These analyses are in Section~\ref{sec-pago-pago} (Pago Pago) and
 Section~\ref{sec-other-ports} (other ports). For Pago Pago we used every
@@ -2006,9 +2025,9 @@ landed. Fishing before arrival refers to the apparent fishing on the
 trip that ended at the port. We also checked AIS coverage of the trips
 to distinguish real declines from gaps in the data.
 
-\subsection*{Encounters with fish
+\subsubsection*{Encounters with fish
 carriers}\label{sec-methods-encounters}
-\addcontentsline{toc}{subsection}{Encounters with fish carriers}
+\addcontentsline{toc}{subsubsection}{Encounters with fish carriers}
 
 These analyses are in Section~\ref{sec-pago-pago-carriers} (Pago Pago)
 and Section~\ref{sec-other-ports-encounters} (US purse seiners). Fish
@@ -2030,9 +2049,9 @@ to its last encounter with a carrier. This assumes that everything
 fished before an encounter was handed over, so the result is an upper
 bound.
 
-\subsection*{Trends and competition with other
+\subsubsection*{Trends and competition with other
 fleets}\label{trends-and-competition-with-other-fleets}
-\addcontentsline{toc}{subsection}{Trends and competition with other
+\addcontentsline{toc}{subsubsection}{Trends and competition with other
 fleets}
 
 This analysis is in Section~\ref{sec-trends}. We compared US and non-US
@@ -2043,8 +2062,8 @@ hours a year on average in either period. We excluded the seasonal
 fishery east of New Zealand, which we considered not relevant to the
 monuments (\hyperref[sec-app-units-nz]{Appendix A.3}).
 
-\section*{Limitations}\label{limitations}
-\addcontentsline{toc}{section}{Limitations}
+\subsection*{Limitations}\label{limitations}
+\addcontentsline{toc}{subsection}{Limitations}
 
 \markright{Limitations}
 
@@ -2090,8 +2109,9 @@ monuments (\hyperref[sec-app-units-nz]{Appendix A.3}).
   separate their effects from those of the monuments.
 \end{itemize}
 
-\section*{Data and code availability}\label{data-and-code-availability}
-\addcontentsline{toc}{section}{Data and code availability}
+\subsection*{Data and code
+availability}\label{data-and-code-availability}
+\addcontentsline{toc}{subsection}{Data and code availability}
 
 \markright{Data and code availability}
 
@@ -2106,8 +2126,8 @@ on request.
 
 \bookmarksetup{startatroot}
 
-\chapter*{References}\label{references}
-\addcontentsline{toc}{chapter}{References}
+\section*{References}\label{references}
+\addcontentsline{toc}{section}{References}
 
 \markboth{References}{References}
 
@@ -2241,10 +2261,10 @@ Pacific.''}
 \addcontentsline{toc}{part}{Appendices}
 \appendix
 
-\chapter{Monument units: fishing, vessels, and
+\section{Monument units: fishing, vessels, and
 transits}\label{sec-app-units}
 
-\section{Summary by zone}\label{sec-app-units-zones}
+\subsection{Summary by zone}\label{sec-app-units-zones}
 
 The tables below summarize US fishing and transits by zone for each
 gear. Each monument is one row, with all its areas together and
@@ -2368,7 +2388,7 @@ WCPFC Convention Area & 226,318 & 100.00 & 40 & 100.0 & 346,917 \\
 
 \end{longtable}
 
-\section{Monument stats}\label{sec-app-units-maps}
+\subsection{Monument stats}\label{sec-app-units-maps}
 
 Figure~\ref{fig-app-u-units} maps US fishing hours, vessels, and
 transits around each monument unit. The paragraphs below it summarize,
@@ -2465,7 +2485,7 @@ them faster than 4 knots), covering 76,585 km at a mean speed of 7.0
 knots while moving, on 334 trips by 115 vessels, nearly all in the 2016
 expansion.
 
-\section{US longline fishing east of New
+\subsection{US longline fishing east of New
 Zealand}\label{sec-app-units-nz}
 
 Away from Hawaiʻi and American Samoa, US drifting longliners also
@@ -2499,10 +2519,11 @@ coverage).}
 
 \end{figure}%
 
-\chapter{The 2025 reopening: supporting
+\section{The 2025 reopening: supporting
 materials}\label{sec-app-reopening}
 
-\section{US fishing in the reopened areas}\label{sec-app-reopening-area}
+\subsection{US fishing in the reopened
+areas}\label{sec-app-reopening-area}
 
 From April 25 to August 8, 2025, US vessels fished 1,165 hours inside
 the reopened 50-200 nm areas (Johnston, Jarvis, and Wake), all with
@@ -2581,7 +2602,7 @@ two periods can be compared.}
 
 \end{figure}%
 
-\section{Vessels and trips of the
+\subsection{Vessels and trips of the
 reopening}\label{sec-app-reopening-list}
 
 The supplementary file shows the trips of US vessels that fished inside
@@ -2592,10 +2613,10 @@ gap over 12 hours, and a speed below 5.5 knots (longliners) or 5 knots
 (purse seiners), a lower bound that leaves out positions that could be
 transit.
 
-\chapter{Papahānaumokuākea and the Hawaiʻi longline
+\section{Papahānaumokuākea and the Hawaiʻi longline
 fleet}\label{sec-app-pmnm-fleet}
 
-\section{Defining the Hawaiʻi longline
+\subsection{Defining the Hawaiʻi longline
 fleet}\label{sec-app-hawaii-fleet}
 
 The Hawaiʻi longline fleet is defined by its trips from and back to
@@ -2674,10 +2695,10 @@ WCPFC Convention Area & 53,196 & 100.00 & 54 & 2,141,412 & 100.00 & 191
 
 \end{longtable}
 
-\chapter{Apparent fishing inside closed areas: supporting
+\section{Apparent fishing inside closed areas: supporting
 materials}\label{sec-app-closed-list}
 
-\section{Conservative apparent fishing estimate by
+\subsection{Conservative apparent fishing estimate by
 speed}\label{sec-app-closed-speed}
 
 Some of the apparent fishing positions inside the closed areas could
@@ -2714,7 +2735,7 @@ reading.}
 
 \end{figure}%
 
-\section{Vessels and trips}\label{sec-app-closed-trips}
+\subsection{Vessels and trips}\label{sec-app-closed-trips}
 
 The supplementary file shows the trips of US vessels with apparent
 fishing inside a monument area while it was closed
@@ -2723,10 +2744,11 @@ CSV}). Conservative hours keep only positions with a known speed, no AIS
 gap over 12 hours, and a speed below 5.5 knots (longliners) or 5 knots
 (purse seiners).
 
-\chapter{Pago Pago Harbor: supporting
+\section{Pago Pago Harbor: supporting
 materials}\label{sec-app-pago-pago}
 
-\section{Vessels arriving at Pago Pago}\label{sec-app-pago-pago-rings}
+\subsection{Vessels arriving at Pago
+Pago}\label{sec-app-pago-pago-rings}
 
 Figure~\ref{fig-app-q2-flags} shows the flags of the non-US vessels
 arriving at Pago Pago, and Table~\ref{tbl-app-q2-rings} how much of the
@@ -2790,7 +2812,7 @@ All monuments & 8.42\% & 0.32\% & 2.27\% & 2.86\% \\
 
 \end{longtable}
 
-\section{Fish carriers}\label{sec-app-pago-pago-carriers}
+\subsection{Fish carriers}\label{sec-app-pago-pago-carriers}
 
 Transshipment to fish carriers can work both ways for Pago Pago: a
 carrier can bring catch to the port from fishing vessels that never go
@@ -2803,7 +2825,7 @@ Appendix~\ref{sec-app-pago-pago-ll-carriers} looks at the fishing trips
 that ended at Pago Pago, to see how much of their catch may have been
 transferred to a carrier before they arrived.
 
-\subsection{Where the carriers that met the fleet
+\subsubsection{Where the carriers that met the fleet
 went}\label{sec-app-pago-pago-carrier-ports}
 
 Arrivals of fishing vessels (Section~\ref{sec-pago-pago-arrivals}) are
@@ -2897,7 +2919,7 @@ CHN 1, KOR 1, VUT 1) & 19 & 2026-01-03 and 2026-01-26 & 8 \\
 
 \endgroup
 
-\subsection{Fishing trips arriving at Pago Pago that met a
+\subsubsection{Fishing trips arriving at Pago Pago that met a
 carrier}\label{sec-app-pago-pago-ll-carriers}
 
 The opposite of what Appendix~\ref{sec-app-pago-pago-carrier-ports}
@@ -2935,10 +2957,10 @@ share of trips with a carrier encounter.}
 
 \end{figure}%
 
-\chapter{The US purse seine fleet: supporting
+\section{The US purse seine fleet: supporting
 materials}\label{sec-app-carriers}
 
-\section{US purse seiners' fishing before
+\subsection{US purse seiners' fishing before
 arriving}\label{sec-app-q3-zones}
 
 Table~\ref{tbl-app-q3-zones} shows where the US purse seiners fished on
@@ -2983,7 +3005,7 @@ Inside a monument & 66 & 0.03 \\
 
 \end{longtable}
 
-\section{US purse seiners' transshipment}\label{sec-app-q3-enc}
+\subsection{US purse seiners' transshipment}\label{sec-app-q3-enc}
 
 Table~\ref{tbl-app-q3-enc} lists, per year, the encounters between US
 purse seiners and carriers mapped in Figure~\ref{fig-q3-enc-map}

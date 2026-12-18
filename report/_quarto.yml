@@ -1,7 +1,10 @@
 project:
   type: book
-  # links to appendix sections (sec-app-*) read "Appendix A.x", not "Section A.x"
-  post-render: appendix-xref.R
+  post-render:
+    # links to appendix sections (sec-app-*) read "Appendix A.x", not "Section A.x"
+    - appendix-xref.R
+    # LaTeX version of the book moved to ../overleaf/main.tex, which Overleaf compiles into the PDF
+    - overleaf.R
   # docs/ on main is what GitHub Pages serves (https://emlab-ucsb.github.io/pihc-mnm/)
   output-dir: ../docs
   # Supplementary vessel and trip lists, copied into report/supplementary/ by appendix_b.qmd
@@ -23,8 +26,6 @@ book:
       affiliation: *emlab
   date: last-modified
   date-format: "[Last Updated on] MMMM DD, YYYY"
-  # PDF download button in the sidebar
-  downloads: [pdf]
   # left sidebar: the Appendices group starts folded (chapters are top-level items, so they are not affected)
   sidebar:
     collapse-level: 1
@@ -65,10 +66,12 @@ format:
     number-depth: 3
     fig-cap-location: bottom
     tbl-cap-location: top
-  # PDF of the whole book (linked from the HTML sidebar), styled like the emLab DISPLACE paper:
-  # Latin Modern, 1 in margins, booktabs tables, links without coloured boxes
-  pdf:
-    documentclass: scrreprt
+  # LaTeX source of the whole book for Overleaf (overleaf/main.tex, see overleaf.R; compile with XeLaTeX),
+  # laid out like the emLab DISPLACE paper: article class (chapters become sections, no title page),
+  # Latin Modern, 1 in margins, double spacing, line numbers, booktabs tables, links without coloured boxes
+  latex:
+    documentclass: article
+    top-level-division: section
     papersize: letter
     geometry: margin=1in
     colorlinks: false
@@ -87,7 +90,27 @@ format:
         at: pre-ast
     include-in-header:
       text: |
-        \setkomafont{disposition}{\normalfont\bfseries} % serif headings, as in the DISPLACE paper
+        % DISPLACE review layout: double spacing and line numbers; tables single-spaced
+        \usepackage{setspace}
+        \doublespacing
+        \usepackage[displaymath]{lineno}
+        \linenumbers
+        \usepackage{etoolbox}
+        \AtBeginEnvironment{longtable}{\singlespacing}
+        % figures and tables numbered within sections (Figure 2.4, Table A.1), as in the HTML pages
+        \counterwithin{figure}{section}
+        \counterwithin{table}{section}
+        % table of contents single-spaced, without line numbers
+        \pretocmd{\tableofcontents}{\nolinenumbers\singlespacing}{}{}
+        \apptocmd{\tableofcontents}{\doublespacing\linenumbers}{}{}
+        % DISPLACE title block: title, authors, and affiliation at the top of the first page
+        \makeatletter
+        \renewcommand{\maketitle}{%
+          \noindent{\Large\bfseries\@title\par}\bigskip
+          \noindent{\def\and{\unskip, }\@author}\par
+          \noindent Environmental Markets Lab (emLab), University of California, Santa Barbara\par
+          \noindent\@date\par\bigskip}
+        \makeatother
         % characters Latin Modern does not have: the ʻokina as a left single quote, the superscript minus (×10⁻³)
         \catcode`ʻ=\active \defʻ{‘}
         \catcode`⁻=\active \def⁻{\textsuperscript{\textminus}}
