@@ -46,3 +46,6 @@ figures/report/
 tables/report/
 analysis/coverage_check/out/
 analysis/gear_source/out/
+
+# copy of docs/site_libs that Quarto leaves in report/ when it also renders the latex format
+report/site_libs/

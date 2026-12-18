@@ -145,6 +145,24 @@
 \linenumbers
 \usepackage{etoolbox}
 \AtBeginEnvironment{longtable}{\singlespacing}
+% figures with the text instead of alone on a page: floats up to 90% of a page may go at the
+% top or bottom of a text page (LaTeX's default, 70%, sends the large maps to pages of their own);
+% a page of figures only when they fill 70% of it (lower than the 90% above, or a tall figure gets
+% stuck and holds back every later one)
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.7}
+% figures at most 70% of the page high (pandoc's default is the full page), so a figure and its
+% caption fit on a page with some text
+\makeatletter
+\renewcommand*\pandocbounded[1]{%
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{0.7\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}\else\usebox{\pandoc@box}\fi}
+\makeatother
 % figures and tables numbered within sections (Figure 2.4, Table A.1), as in the HTML pages
 \counterwithin{figure}{section}
 \counterwithin{table}{section}
@@ -159,9 +177,15 @@
   \noindent Environmental Markets Lab (emLab), University of California, Santa Barbara\par
   \noindent\@date\par\bigskip}
 \makeatother
-% characters Latin Modern does not have: the ʻokina as a left single quote, the superscript minus (×10⁻³)
-\catcode`ʻ=\active \defʻ{‘}
-\catcode`⁻=\active \def⁻{\textsuperscript{\textminus}}
+% characters Latin Modern does not have: the ʻokina (U+02BB) as a left single quote, the superscript
+% minus (U+207B, in ×10⁻³) as a superscript minus sign; with pdfLaTeX (Overleaf's default) or XeLaTeX
+\ifPDFTeX
+  \DeclareUnicodeCharacter{02BB}{\textquoteleft}
+  \DeclareUnicodeCharacter{207B}{\textsuperscript{\textminus}}
+\else
+  \catcode"02BB=\active \begingroup\lccode`~="02BB \lowercase{\endgroup\def~}{\textquoteleft}
+  \catcode"207B=\active \begingroup\lccode`~="207B \lowercase{\endgroup\def~}{\textsuperscript{\textminus}}
+\fi
 \makeatletter
 \@ifpackageloaded{bookmark}{}{\usepackage{bookmark}}
 \makeatother
