@@ -35,11 +35,11 @@ From April 25 to August 8, 2025, US vessels fished `r hh(f$band_w_h)` hours insi
 fig(fig01_band_month)
 ```
 
-In relative terms, the reopened area took only a small part of the US fleet's fishing (@fig-app-share-where). During the reopening, `r pc(f$share_w)` of all US fishing hours in the WCPFC Convention Area (both gears) took place inside the PIHMNM. The share was highest in May 2025, at `r pc(f$share_may25)`, and in every other month of 2015-2026 it was at most `r pc(f$share_max_outside)`. The `r nn(f$band_w_v)` vessels that fished inside were `r pc(100 * f$band_w_v / f$fleet_w_ll, 0)` of the `r nn(f$fleet_w_ll)` US drifting longliners fishing in the Convention Area during the reopening. Within the reopened area, Johnston took `r pc(100 * f$jo_w_h / f$band_w_h, 0)` of the hours (`r hh(f$jo_w_h)`), almost all in the south-east of its 50-200 nm area, next to grounds the longline fleet already fished. At Jarvis, `r nn(f$jv_w_v)` longliner fished `r hh(f$jv_w_h)` hours at the northern edge of the area, and at Wake there were `r hh(f$wk_w_h)` hours of US fishing.
+In relative terms, the reopened areas took only a small part of the US fleet's fishing (@fig-app-share-where). During the reopening, `r pc(f$share_w)` of all US fishing hours in the WCPFC Convention Area (both gears) took place inside the PIHMNM. The share was highest in May 2025, at `r pc(f$share_may25)`, and in every other month of 2015-2026 it was at most `r pc(f$share_max_outside)`. The `r nn(f$band_w_v)` vessels that fished inside were `r pc(100 * f$band_w_v / f$fleet_w_ll, 0)` of the `r nn(f$fleet_w_ll)` US drifting longliners fishing in the Convention Area during the reopening. Within the reopened areas, Johnston took `r pc(100 * f$jo_w_h / f$band_w_h, 0)` of the hours (`r hh(f$jo_w_h)`), almost all in the south-east of its 50-200 nm area, next to grounds the longline fleet already fished. At Jarvis, `r nn(f$jv_w_v)` longliner fished `r hh(f$jv_w_h)` hours at the northern edge of the area, and at Wake there were `r hh(f$wk_w_h)` hours of US fishing.
 
 ```{r}
 #| label: fig-app-share-where
-#| fig-cap: "Left: share of US fishing hours inside PIHMNM, per month (both gears, out of all US fishing hours in the WCPFC Convention Area). Right: US fishing hours, vessels, and trips inside each part of the reopened area during the reopening."
+#| fig-cap: "Left: share of US fishing hours inside PIHMNM, per month (both gears, out of all US fishing hours in the WCPFC Convention Area). Right: US fishing hours, vessels, and trips inside each of the reopened areas during the reopening."
 fig(fig02a_share_where)
 ```
 
@@ -58,7 +58,7 @@ The trips of US vessels that fished inside the PIHMNM during the 2025 reopening 
 ```{r}
 #| label: tbl-app-reopening-list
 #| classes: nowrap-table
-#| tbl-cap: "US vessels and trips with fishing inside the PIHMNM 50-200 nm area during the 2025 reopening. Fishing hours inside and outside the area on the same trip, and AIS coverage of the trip."
+#| tbl-cap: "US vessels and trips with fishing inside the PIHMNM 50-200 nm areas during the 2025 reopening. Fishing hours inside and outside the area on the same trip, and AIS coverage of the trip."
 x <- supp_table(supp("reopening_2025_vessels_trips.csv"))
 knitr::kable(x, row.names = FALSE, digits = 1, align = vessel_align(x))
 ```
