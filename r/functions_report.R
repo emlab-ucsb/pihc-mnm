@@ -908,7 +908,7 @@ fig_bq_closed_fishing_overview <- function(grid, monument_fishing, areas_all, wc
 
 # ---- Ping-level checks of the fishing inside the monuments while closed ----------------------------------------
 # (data/bq/closed_fishing_pings_us.csv.gz, sql/closed_area_pings.sql: every position of
-# each vessel from 24 h before to 24 h after its closed-area fishing on a trip)
+# each vessel around its closed-area fishing on a trip; the figures use only the closed-area fishing positions)
 
 read_closed_fishing_pings_csv <- function(path) {
   readr::read_csv(path, show_col_types = FALSE, col_types = readr::cols(
@@ -952,64 +952,40 @@ fig_bq_closed_fishing_distance <- function(p, path) {
   gg_save(p, path, 10, 6.2, dpi = 180)
 }
 
-# Speed of the fishing while closed vs the same vessels' other positions in the same windows (fishing outside the
-# closed areas, and moving without fishing), by gear: hours per 0.5-knot speed bin, as a share of each group's hours.
-# Transit wrongly classified as fishing would show fishing positions at transit speeds.
-# density = TRUE (report version): hours-weighted density curves (bandwidth 0.3 kn) instead of 0.5-knot steps, no
-# median lines, shorter labels and the legend on one line
-fig_bq_closed_fishing_speed <- function(p, path, density = FALSE) {
-  d <- p |>
+# Speed of the fishing inside the closed areas vs the whole US fleet of each gear (fleet: sql/fleet_speeds_us.sql, hours
+# per class, fishing / not fishing and 0.5-knot bin over all US positions), as hours-weighted density curves (bandwidth
+# 0.3 kn; fleet bins drawn at the bin middle). Transit wrongly classified as fishing would show fishing positions at
+# transit speeds. Green: the speeds of the conservative reading (longline < 5.5 kn, purse seine < 5 kn).
+fig_bq_closed_fishing_speed <- function(p, fleet, path) {
+  gear_of <- function(x) ifelse(grepl("longline", x), "Drifting longline", "Tuna purse seine")
+  lv <- c("Fishing inside the closed area", "Fishing, whole US fleet", "Not fishing, moving, whole US fleet")
+  inside <- closed_fishing_only(p) |>
     dplyr::filter(!is.na(speed_knots), hours > 0, hours <= 12) |>
-    dplyr::mutate(group = dplyr::case_when(
-      is_fishing & area_status %in% "closed" ~ "Fishing inside the closed area",
-      is_fishing ~ "Fishing elsewhere (same vessels, +/- 24 h)",
-      speed_knots >= 1 ~ "Not fishing, moving (same vessels, +/- 24 h)",
-      TRUE ~ NA_character_),
-      gear = ifelse(grepl("longline", vessel_class), "Drifting longline", "Tuna purse seine")) |>
-    dplyr::filter(!is.na(group)) |>
-    dplyr::mutate(group = factor(group, levels = c("Fishing inside the closed area", "Fishing elsewhere (same vessels, +/- 24 h)",
-                                                   "Not fishing, moving (same vessels, +/- 24 h)")),
-                  bin = pmin(floor(speed_knots * 2) / 2, 15))
-  s <- d |> dplyr::group_by(gear, group, bin) |> dplyr::summarise(h = sum(hours), .groups = "drop") |>
-    dplyr::group_by(gear, group) |> dplyr::mutate(share = 100 * h / sum(h)) |> dplyr::ungroup()
-  med <- d |> dplyr::group_by(gear, group) |>
-    dplyr::summarise(m = stats::median(speed_knots), h = sum(hours), .groups = "drop")
-  cols <- c(`Fishing inside the closed area` = gg_blues[5], `Fishing elsewhere (same vessels, +/- 24 h)` = "#9aa7b0",
-            `Not fishing, moving (same vessels, +/- 24 h)` = "#8e6bb4")
-  # speeds below which these vessels rarely transit (green band): fishing inside the closed areas there is hard to
-  # explain as misclassified transit
+    dplyr::transmute(gear = gear_of(vessel_class), group = lv[1], speed_knots, hours)
+  ref <- fleet |>
+    dplyr::filter(vessel_class %in% c("drifting_longlines", "tuna_purse_seines"), is_fishing | speed_bin >= 1) |>
+    dplyr::transmute(gear = gear_of(vessel_class), group = ifelse(is_fishing, lv[2], lv[3]), speed_knots = speed_bin + 0.25, hours)
+  d <- dplyr::bind_rows(inside, ref) |> dplyr::mutate(group = factor(group, levels = lv), speed = pmin(speed_knots, 15))
+  cols <- stats::setNames(c(gg_blues[5], "#9aa7b0", "#8e6bb4"), lv)
   band <- data.frame(gear = c("Drifting longline", "Tuna purse seine"), cut = c(5.5, 5))
-  ins <- dplyr::filter(d, group == "Fishing inside the closed area") |> dplyr::left_join(band, by = "gear")
-  lab <- ins |> dplyr::group_by(gear) |>
+  lab <- inside |> dplyr::left_join(band, by = "gear") |> dplyr::group_by(gear) |>
     dplyr::summarise(l = sprintf("Fishing inside below %s kn: %s of %s h (%s%%)", cut[1], round(sum(hours[speed_knots < cut])),
                                  round(sum(hours)), round(100 * sum(hours[speed_knots < cut]) / sum(hours))), .groups = "drop")
-  if (density) {
-    short <- c("Fishing inside the closed area", "Fishing elsewhere", "Not fishing, moving")
-    d$group <- factor(short[as.integer(d$group)], levels = short)
-    names(cols) <- short
-  }
-  p <- ggplot2::ggplot(s, ggplot2::aes(bin + 0.25, share, colour = group)) +
-    ggplot2::geom_rect(data = band, ggplot2::aes(xmin = 0, xmax = cut, ymin = -Inf, ymax = Inf), fill = "#d9f0d3",
-                       alpha = 0.8, inherit.aes = FALSE) +
-    ggplot2::geom_text(data = lab, ggplot2::aes(x = 15, y = Inf, label = l), hjust = 1, vjust = 1.5, size = 3.6,
-                       colour = "#1e6b2b", inherit.aes = FALSE) +
-    (if (density) ggplot2::geom_density(data = dplyr::mutate(d, speed = pmin(speed_knots, 15)),
-                                        ggplot2::aes(x = speed, y = ggplot2::after_stat(density) * 100, weight = hours, colour = group),
-                                        bw = 0.3, bounds = c(0, 15), linewidth = 0.9, inherit.aes = FALSE, key_glyph = "path")
-     else list(ggplot2::geom_step(ggplot2::aes(x = bin), linewidth = 0.9, direction = "hv"),
-               ggplot2::geom_vline(data = med, ggplot2::aes(xintercept = m, colour = group), linetype = "22", linewidth = 0.6,
-                                   show.legend = FALSE))) +
+  p <- ggplot2::ggplot(d) +
+    ggplot2::geom_rect(data = band, ggplot2::aes(xmin = 0, xmax = cut, ymin = -Inf, ymax = Inf), fill = "#d9f0d3", alpha = 0.8) +
+    ggplot2::geom_text(data = lab, ggplot2::aes(x = 15, y = Inf, label = l), hjust = 1, vjust = 1.5, size = 3.6, colour = "#1e6b2b") +
+    ggplot2::geom_density(ggplot2::aes(x = speed, y = ggplot2::after_stat(density) * 100, weight = hours, colour = group),
+                          bw = 0.3, bounds = c(0, 15), linewidth = 0.9, key_glyph = "path") +
     ggplot2::facet_wrap(~ gear, ncol = 1, scales = "free_y") +
-    ggplot2::scale_colour_manual(values = cols, name = NULL,
-                                 guide = if (density) ggplot2::guide_legend(nrow = 1) else ggplot2::guide_legend(ncol = if (gg_titles()) 3 else 1)) +
+    ggplot2::scale_colour_manual(values = cols, name = NULL, guide = ggplot2::guide_legend(nrow = 1)) +
     ggplot2::scale_x_continuous(breaks = seq(0, 15, 2.5), labels = function(x) ifelse(x == 15, "15+", x),
                                 expand = ggplot2::expansion(c(0, 0.01))) +
     ggplot2::scale_y_continuous(labels = function(x) paste0(x, "%"), expand = ggplot2::expansion(c(0, 0.08))) +
-    ggplot2::labs(title = "Speed of the fishing inside closed areas vs the same vessels' other activity",
-                  subtitle = paste("Share of each group's hours per 0.5-knot speed bin, positions from 24 h before to 24 h after each",
-                                   "closed-area fishing episode (AIS, GFW fishing model). Dashed lines: medians.",
-                                   "Green: speeds below which these vessels rarely transit (longline 5.5 kn, purse seine 5 kn).", sep = "\n"),
-                  x = "Speed (knots)", y = if (density) "Share of hours per knot" else "Share of hours") +
+    ggplot2::labs(title = "Speed of the fishing inside closed areas vs the whole US fleet",
+                  subtitle = paste("Hours-weighted density of speeds: fishing positions inside the closed areas, and all US positions of",
+                                   "the same gear while fishing and while moving without fishing (AIS, GFW fishing model).",
+                                   "Green: speeds of the conservative reading (longline 5.5 kn, purse seine 5 kn).", sep = "\n"),
+                  x = "Speed (knots)", y = "Share of hours per knot") +
     gg_theme(12) + ggplot2::theme(legend.position = "bottom", panel.grid.minor = ggplot2::element_blank())
   gg_save(p, path, 10, 8, dpi = 180)
 }

@@ -401,6 +401,21 @@ list(
     ),
     format = "file"
   ),
+  # Speed distribution of the whole US fleet (hours per class, fishing / not fishing and 0.5-knot bin): the reference
+  # speeds for the conservative estimate of the fishing inside closed areas (report Appendix D.1)
+  tar_file_read(
+    name = fleet_speeds_us_csv,
+    command = "sql/fleet_speeds_us.sql",
+    read = download_query_to_csv(
+      sql = readr::read_file(!!.x) |>
+        glue::glue(bq_project = bq_project, bq_dataset = bq_dataset,
+                   positions_table = positions_bq$tableReference$tableId,
+                   fleet_years_table = fleet_years_bq$tableReference$tableId,
+                   fishing_score_threshold = fishing_score_threshold),
+      path = file.path(out_dir, "fleet_speeds_us.csv"), billing_project = billing_project, max_gb = max_gb_scans
+    ),
+    format = "file"
+  ),
   tar_file_read(
     name = monument_fishing_trips_csv,
     command = "sql/monument_fishing_trips.sql",

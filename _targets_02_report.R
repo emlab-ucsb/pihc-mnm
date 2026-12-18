@@ -65,6 +65,7 @@ list(
   tar_target(name = band_daily_csv, file.path(data_dir, "band_daily_2025.csv"), format = "file"),
   tar_target(name = monument_fishing_us_csv, file.path(data_dir, "monument_fishing_us.csv"), format = "file"),
   tar_target(name = closed_fishing_pings_us_csv, file.path(data_dir, "closed_fishing_pings_us.csv.gz"), format = "file"),
+  tar_target(name = fleet_speeds_us_csv, file.path(data_dir, "fleet_speeds_us.csv"), format = "file"),
   tar_target(name = transits_by_area_us_csv, file.path(data_dir, "transits_by_area_us.csv"), format = "file"),
   tar_target(name = transits_by_zone_us_csv, file.path(data_dir, "transits_by_zone_us.csv"), format = "file"),
   tar_target(name = transit_grid_us_csv, file.path(data_dir, "transit_grid_us.csv.gz"), format = "file"),
@@ -253,6 +254,7 @@ list(
   # Ping-level tracks around the fishing inside the monuments while closed: every position of each vessel from 24 h
   # before to 24 h after its closed-area fishing on a trip, with the signed distance to the monument boundary
   tar_target(name = closed_fishing_pings, read_closed_fishing_pings_csv(closed_fishing_pings_us_csv)),
+  tar_target(name = fleet_speeds_us, readr::read_csv(fleet_speeds_us_csv, show_col_types = FALSE)),
   tar_target(name = monument_fishing, build_monument_fishing(read_monument_fishing_csv(monument_fishing_us_csv),
                                                              transits_raw, vessel_identity)),
   tar_target(name = unit_areas, report_unit_areas(areas_all)),
@@ -289,8 +291,8 @@ list(
     wcpfc_sf, high_seas_sf, land, file.path(pc_dir, "fig10_closed_fishing_transit.png"), transit = transit_grid,
     transit_continuous = TRUE, transit_log = FALSE), width = 7), format = "file"),
   # Report version (appendix D): density curves instead of steps
-  tar_target(fig_closed_speed_report, pc_fig(fig_bq_closed_fishing_speed(closed_fishing_pings,
-    file.path(report_fig_dir, "fig_D.1_closed_fishing_speed.png"), density = TRUE), width = 7), format = "file"),
+  tar_target(fig_closed_speed_report, pc_fig(fig_bq_closed_fishing_speed(closed_fishing_pings, fleet_speeds_us,
+    file.path(report_fig_dir, "fig_D.1_closed_fishing_speed.png")), width = 7), format = "file"),
   tar_target(pc_fig12_closed_speed_map, pc_fig(fig_bq_closed_fishing_speed_map(closed_fishing_pings, areas_all, wcpfc_sf,
     high_seas_sf, land, file.path(pc_dir, "fig12_closed_fishing_speed_map.png")), width = 7.5), format = "file"),
   tar_target(pc_fig13_fleet_vessels, pc_fig(fig_gg_fleet(q1_data, gear_bins, areas_all, wcpfc_sf, high_seas_sf, land,
