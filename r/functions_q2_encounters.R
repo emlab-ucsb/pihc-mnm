@@ -245,8 +245,8 @@ fig_q2_carrier_pp_map <- function(enc, ident, areas_all, wcpfc, high_seas, land,
                                guide = ggplot2::guide_legend(override.aes = list(size = 3.5), order = 1, nrow = 1)) +
     ggplot2::geom_label(data = lab, ggplot2::aes(x, y, label = label), vjust = 1.25, size = 3.1, linewidth = 0.2,
                         fill = scales::alpha("white", 0.85), colour = gg_col$ink, lineheight = 0.95) +
-    ggplot2::annotate("point", x = pp[1, 1], y = pp[1, 2], shape = 24, size = 3.4, fill = "black", colour = "white") +
-    ggplot2::annotate("text", x = pp[1, 1], y = pp[1, 2], label = "Pago Pago", vjust = -1.1, size = 3.3, fontface = "bold", colour = gg_col$ink) +
+    ggplot2::annotate("point", x = pp[1, 1], y = pp[1, 2], shape = 24, size = 4, fill = "#ffd60a", colour = "black", stroke = 0.8) +
+    ggplot2::annotate("text", x = pp[1, 1], y = pp[1, 2], label = "Pago Pago", vjust = -1.5, size = 3.3, fontface = "bold", colour = gg_col$ink) +
     ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
     ggplot2::labs(title = "Encounters at sea on the carrier trips that ended at Pago Pago",
                   subtitle = sprintf("Published encounters between a carrier and a longliner or purse seiner inside WCPFC on the %d carrier trips that ended at Pago Pago,\nJanuary 2015 - September 2026 (%d encounters, circles), by the fleet of the fishing vessel met. None met a US vessel.%s", dplyr::n_distinct(d$partner_trip_id), nrow(d),

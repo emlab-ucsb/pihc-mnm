@@ -176,8 +176,8 @@ fig_q3_us_ps_enc_map <- function(x, areas_all, wcpfc, high_seas, land, path, por
                         fill = scales::alpha("white", 0.85), colour = gg_col$ink, lineheight = 0.95) +
     ggplot2::geom_point(data = mk, ggplot2::aes(x, y), shape = 22, size = 3.6, fill = pal[mk$key], colour = "white", stroke = 0.8) +
     ggplot2::geom_text(data = mk, ggplot2::aes(x, y, label = port), vjust = -1, size = 3.2, fontface = "bold", colour = gg_col$ink) +
-    ggplot2::annotate("point", x = pp[1, 1], y = pp[1, 2], shape = 24, size = 3.4, fill = "black", colour = "white") +
-    ggplot2::annotate("text", x = pp[1, 1], y = pp[1, 2], label = "Pago Pago", vjust = -1.1, size = 3.3, fontface = "bold", colour = gg_col$ink) +
+    ggplot2::annotate("point", x = pp[1, 1], y = pp[1, 2], shape = 24, size = 4, fill = "#ffd60a", colour = "black", stroke = 0.8) +
+    ggplot2::annotate("text", x = pp[1, 1], y = pp[1, 2], label = "Pago Pago", vjust = -1.5, size = 3.3, fontface = "bold", colour = gg_col$ink) +
     ggplot2::coord_sf(crs = crs, xlim = e$x, ylim = e$y, expand = FALSE) +
     ggplot2::labs(title = "Where the US purse seiners met carriers at sea",
                   subtitle = sprintf("Published encounters between a carrier and a US purse seiner, January 2015 - September 2026 (%d encounters, %d purse seiners, %d carriers), all inside\nother countries' EEZs. Colour: the next port the carrier arrived at (squares: those ports, if inside the map).\nPoints are spread slightly so that repeated encounters at one spot stay visible%s",
