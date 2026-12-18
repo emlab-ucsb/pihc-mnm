@@ -69,11 +69,9 @@ zone_tbl("longline")
 zone_tbl("purse_seine")
 ```
 
-## Monument units {#sec-app-units-maps}
+## Monument stats {#sec-app-units-maps}
 
-@fig-app-u-units maps US fishing hours, vessels, and transits around each monument unit. The paragraphs below it summarize, for
-each unit, fishing inside the monument during and outside the periods when it was open, and US transits through
-it.
+@fig-app-u-units maps US fishing hours, vessels, and transits around each monument unit. The paragraphs below it summarize, for each unit, fishing inside the monument during and outside the periods when it was open, and US transits through it.
 
 ```{r}
 #| label: fig-app-u-units
@@ -81,38 +79,19 @@ it.
 fig(fig_units_hv)
 ```
 
-**A) Johnston Atoll.** During the 2025 reopening, `r nn(f$jo_w_v)` US drifting longliners fished `r hh(f$jo_w_h)`
-hours inside the 50-200 nm area on `r nn(f$jo_trips)` trips (@sec-reopening). While the area was closed (January 2015 -
-March 2025) there were `r closed_txt("JO")`, never more than `r hh(f$jo_closed_max_h)` hours in a month
-(@sec-app-closed-trips), and none after the court order of August 8, 2025. No purse seiner fished inside the monument.
-`r transit_txt("JO")`, almost all in the 50-200 nm area.
+**A) Johnston Atoll.** During the 2025 reopening, `r nn(f$jo_w_v)` US drifting longliners fished `r hh(f$jo_w_h)` hours inside the 50-200 nm area on `r nn(f$jo_trips)` trips (@sec-reopening). While the area was closed (January 2015 - March 2025) there were `r closed_txt("JO")`, never more than `r hh(f$jo_closed_max_h)` hours in a month (@sec-app-closed-trips), and none after the court order of August 8, 2025. No purse seiner fished inside the monument. `r transit_txt("JO")`, almost all in the 50-200 nm area.
 
-**B) Jarvis Island.** During the reopening, a single drifting longliner fished `r hh(f$jv_w_h)` hours inside the
-50-200 nm area on one trip from Honolulu. While closed there were `r closed_txt("JV")`, at most
-`r hh(f$jv_closed_max_h)` hours in a month (@sec-app-closed-trips), all by tuna purse seiners, which also made
-`r pc(f$jv_buf_ps_share, 0)` of the US fishing hours just outside the boundary. `r transit_txt("JV")`.
+**B) Jarvis Island.** During the reopening, a single drifting longliner fished `r hh(f$jv_w_h)` hours inside the 50-200 nm area on one trip from Honolulu. While closed there were `r closed_txt("JV")`, at most `r hh(f$jv_closed_max_h)` hours in a month (@sec-app-closed-trips), all by tuna purse seiners, which also made `r pc(f$jv_buf_ps_share, 0)` of the US fishing hours just outside the boundary. `r transit_txt("JV")`.
 
-**C) Wake Island.** No US vessel fished inside the monument or within about 800 km of it, including during the 2025
-reopening, and none crossed it: the only US non-fishing presence was
-`r hh(unit_tables$WK$transit[["Non-fishing hours"]][1])` hours of one vessel in the 25-50 km buffer area.
+**C) Wake Island.** No US vessel fished inside the monument or within about 800 km of it, including during the 2025 reopening, and none crossed it. The only US non-fishing presence was `r hh(unit_tables$WK$transit[["Non-fishing hours"]][1])` hours of one vessel in the 25-50 km buffer area.
 
-**D) Howland and Baker.** There was no US fishing inside the monument (the 0-50 nm core, closed since 2009). US
-fishing in this EEZ was by purse seiners in the open 50-200 nm area (@tbl-app-u-zones-ps). `r transit_txt("HB")`.
+**D) Howland and Baker.** There was no US fishing inside the monument (the 0-50 nm core, closed since 2009). US fishing in this EEZ was by purse seiners in the open 50-200 nm area (@tbl-app-u-zones-ps). `r transit_txt("HB")`.
 
-**E) Kingman and Palmyra.** There was no US fishing inside the monument (the 0-50 nm core, closed since 2009) either.
-Both longliners and purse seiners fished in the open 50-200 nm area (@tbl-app-u-zones-ll, @tbl-app-u-zones-ps).
-`r transit_txt("PK")`.
+**E) Kingman and Palmyra.** There was no US fishing inside the monument (the 0-50 nm core, closed since 2009) either. Both longliners and purse seiners fished in the open 50-200 nm area (@tbl-app-u-zones-ll, @tbl-app-u-zones-ps). `r transit_txt("PK")`.
 
-**F) Rose Atoll.** The monument was closed to commercial fishing throughout, yet there were `r closed_txt("RA")`,
-never more than `r hh(f$ra_mon_max_year_h)` hours a year (@sec-app-closed-trips). Around it, the
-`r sector_name[[f$as_top_sector]]` sector had most US fishing in the American Samoa EEZ
-(`r pc(f$as_top_sector_share, 0)` of the sectors' hours, both gears), and US fishing rose with distance from the
-boundary (@fig-buffer-units). `r transit_txt("RA")`.
+**F) Rose Atoll.** The monument was closed to commercial fishing throughout, yet there were `r closed_txt("RA")`, never more than `r hh(f$ra_mon_max_year_h)` hours a year (@sec-app-closed-trips). Around it, the `r sector_name[[f$as_top_sector]]` sector had most US fishing in the American Samoa EEZ (`r pc(f$as_top_sector_share, 0)` of the sectors' hours, both gears), and US fishing rose with distance from the boundary (@fig-buffer-units). `r transit_txt("RA")`.
 
-**G) Papahānaumokuākea.** US longliners fished `r hh(f$pm_exp_before_h)` hours from January 2015 to August 2016 in
-the waters that became the 2016 expansion (@sec-pmnm). After it there were `r closed_txt("PM")`, the most of any
-monument (@sec-closed, @sec-app-closed-trips), all by drifting longliners. `r transit_txt("PM")`, nearly
-all in the 2016 expansion.
+**G) Papahānaumokuākea.** US longliners fished `r hh(f$pm_exp_before_h)` hours from January 2015 to August 2016 in the waters that became the 2016 expansion (@sec-pmnm). After it there were `r closed_txt("PM")`, the most of any monument (@sec-closed, @sec-app-closed-trips), all by drifting longliners. `r transit_txt("PM")`, nearly all in the 2016 expansion.
 
 ## US longline fishing east of New Zealand {#sec-app-units-nz}
 
