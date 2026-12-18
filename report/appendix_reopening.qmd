@@ -53,7 +53,7 @@ fig(app_fig_jarvis)
 
 ## Vessels and trips of the reopening {#sec-app-reopening-list}
 
-The trips of US vessels that fished inside the PIHMNM during the 2025 reopening (the public comment's supplementary list, [download CSV](supplementary/reopening_2025_vessels_trips.csv)). Conservative hours keep only positions with a known speed, no AIS gap over 12 hours, and a speed below 5.5 knots (longliners) or 5 knots (purse seiners), a lower bound that leaves out positions that could be transit.
+@tbl-app-reopening-list shows the trips of US vessels that fished inside the PIHMNM during the 2025 reopening ([download CSV](supplementary/reopening_2025_vessels_trips.csv)). Conservative hours keep only positions with a known speed, no AIS gap over 12 hours, and a speed below 5.5 knots (longliners) or 5 knots (purse seiners), a lower bound that leaves out positions that could be transit.
 
 ```{r}
 #| label: tbl-app-reopening-list
