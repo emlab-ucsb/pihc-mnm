@@ -1,4 +1,4 @@
-# The US purse seine fleet: fishing before arriving and encounters with carriers {#sec-app-carriers}
+# The US purse seine fleet: supporting materials {#sec-app-carriers}
 
 ```{r}
 #| label: setup-app-carriers

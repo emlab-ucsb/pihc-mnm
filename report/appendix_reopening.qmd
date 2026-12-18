@@ -1,4 +1,4 @@
-# The 2025 reopening: supporting figures and trip list {#sec-app-reopening}
+# The 2025 reopening: supporting materials {#sec-app-reopening}
 
 ```{r}
 #| label: setup-app-reopening

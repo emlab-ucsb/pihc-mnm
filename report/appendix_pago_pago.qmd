@@ -1,4 +1,4 @@
-# Pago Pago Harbor: supporting figures {#sec-app-pago-pago}
+# Pago Pago Harbor: supporting materials {#sec-app-pago-pago}
 
 ```{r}
 #| label: setup-app-pago-pago

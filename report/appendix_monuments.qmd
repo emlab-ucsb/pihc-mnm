@@ -1,4 +1,4 @@
-# Apparent fishing inside closed areas: speed check and vessel list {#sec-app-closed-list}
+# Apparent fishing inside closed areas: supporting materials {#sec-app-closed-list}
 
 ```{r}
 #| label: setup-app-monuments
@@ -22,9 +22,6 @@ supp_table <- function(x) {
   x
 }
 ```
-
-This appendix gives the speed check and the list of vessels and trips behind the apparent fishing inside closed
-areas (@sec-closed).
 
 ## Speed check {#sec-app-closed-speed}
 
