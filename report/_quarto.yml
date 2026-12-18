@@ -23,6 +23,8 @@ book:
       affiliation: *emlab
   date: last-modified
   date-format: "[Last Updated on] MMMM DD, YYYY"
+  # PDF download button in the sidebar
+  downloads: [pdf]
   # left sidebar: the Appendices group starts folded (chapters are top-level items, so they are not affected)
   sidebar:
     collapse-level: 1
@@ -63,6 +65,32 @@ format:
     number-depth: 3
     fig-cap-location: bottom
     tbl-cap-location: top
+  # PDF of the whole book (linked from the HTML sidebar), styled like the emLab DISPLACE paper:
+  # Latin Modern, 1 in margins, booktabs tables, links without coloured boxes
+  pdf:
+    documentclass: scrreprt
+    papersize: letter
+    geometry: margin=1in
+    colorlinks: false
+    toc: true
+    toc-depth: 2
+    number-depth: 3
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    # maps as PNG: as vector PDFs, the AIS rasters make a very large file
+    fig-format: png
+    fig-dpi: 300
+    # appendix cross-references, vessel lists left out (CSV links only)
+    filters:
+      # pre-ast: before Quarto turns the #tbl- divs into its own table nodes
+      - path: pdf.lua
+        at: pre-ast
+    include-in-header:
+      text: |
+        \setkomafont{disposition}{\normalfont\bfseries} % serif headings, as in the DISPLACE paper
+        % characters Latin Modern does not have: the ʻokina as a left single quote, the superscript minus (×10⁻³)
+        \catcode`ʻ=\active \defʻ{‘}
+        \catcode`⁻=\active \def⁻{\textsuperscript{\textminus}}
 execute:
   echo: false
   warning: false
