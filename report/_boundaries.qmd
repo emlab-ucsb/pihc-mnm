@@ -54,5 +54,5 @@ also consistent with a NOAA data report that found no signs of spillover from th
 Hawaiʻi deep-set longline fishery [@NOAA2026spillover], which would leave little incentive to fish the line.
 Part of
 the low intensity next to the boundaries may also reflect how drifting longlines fish. A single set can extend
-for tens of kilometres and drift with the currents, so vessels may keep a margin to avoid gear entering
+for tens of kilometers and drift with the currents, so vessels may keep a margin to avoid gear entering
 protected waters.

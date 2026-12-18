@@ -30,7 +30,7 @@ All the data on vessels come from GFW, and the boundaries from public sources (@
 
 ## Apparent fishing effort {.unnumbered}
 
-GFW collects AIS data and classifies each position as fishing or not fishing with a machine learning model that recognises how vessels move when they fish [@Kroodsma2018]. We used version 5 of these data, released in October 2026, which is more cautious than earlier versions about what counts as fishing [@GFW2026v5]. The model performs well, with an F1-score of 0.93 for drifting longlines and 0.79 for purse seines [@Kroodsma2018]. The fishing activity from GFW datasets is described as "apparent fishing" because it is inferred from a vessel's movements and not observed. It can include related activities, such as searching for fish or preparing the gear [@Turner2025]. Such fishing effort is measured in fishing hours, where each position classified as fishing counts for the time since the vessel's previous position.
+GFW collects AIS data and classifies each position as fishing or not fishing with a machine learning model that recognizes how vessels move when they fish [@Kroodsma2018]. We used version 5 of these data, released in October 2026, which is more cautious than earlier versions about what counts as fishing [@GFW2026v5]. The model performs well, with an F1-score of 0.93 for drifting longlines and 0.79 for purse seines [@Kroodsma2018]. The fishing activity from GFW datasets is described as "apparent fishing" because it is inferred from a vessel's movements and not observed. It can include related activities, such as searching for fish or preparing the gear [@Turner2025]. Such fishing effort is measured in fishing hours, where each position classified as fishing counts for the time since the vessel's previous position.
 
 Before the analysis we removed positions that are likely errors: those on land, those that imply speeds larger that the vessels can reach, and overlapping tracks under the same vessel identity. We also left out vessels with an unreliable identity. This resulted in about 950 million positions considered for the analysis.
 
@@ -46,7 +46,7 @@ The study period runs from January 1, 2015 to September 30, 2026 (@tbl-coverage)
 
 ```{r}
 #| label: tbl-coverage
-#| tbl-cap: "AIS positions analysed per year, for US and non-US drifting longliners and purse seiners in the WCPFC Convention Area. Non-US vessels include those with no known flag."
+#| tbl-cap: "AIS positions analyzed per year, for US and non-US drifting longliners and purse seiners in the WCPFC Convention Area. Non-US vessels include those with no known flag."
 # two header rows (kable() only makes one): US / non-US, then gear
 k <- knitr::kable(positions_table, format = "html", align = "lrrrr",
                   col.names = c("Year", rep(c("Longliners", "Purse seiners"), 2)))
@@ -89,7 +89,7 @@ Because some monument boundaries and fishing rules changed at different times, w
 | Fishing hours per day (h per day per cell) | Fishing hours in a map cell divided by the number of days, to compare periods of different lengths. |
 | Vessels (number) | Different vessels with apparent fishing in an area and period. A vessel that fished in two areas counts in both, so vessels do not add up across areas. |
 | Trip (number) | A voyage from one port to the next. Only trips with apparent fishing count as fishing trips. |
-| Transit hours (h) | Time on a trip not classified as fishing, such as travelling, searching, or drifting. Time in port and AIS gaps of more than 12 hours are left out. |
+| Transit hours (h) | Time on a trip not classified as fishing, such as traveling, searching, or drifting. Time in port and AIS gaps of more than 12 hours are left out. |
 | AIS coverage of a trip (%) | Share of the trip's duration with AIS positions. |
 
 : Measures used in the results {#tbl-metrics tbl-colwidths="\[25,75\]"}
@@ -104,7 +104,7 @@ Maps add up fishing hours in square cells of 0.1°, of 0.5° or 1° where indica
 
 **Papahānaumokuākea** (@sec-pmnm)**:** We defined the Hawaiʻi longline fleet as the US longliners on fishing trips that start and end at a port in Hawaiʻi ([Appendix C.1](appendix_pmnm.qmd#sec-app-hawaii-fleet)), and compared where they fished on trips that left before and after the 2016 expansion.
 
-**Fishing at the boundaries** (@sec-boundaries)**:** We compared fishing intensity in three rings outside each monument, 0-10, 10-25, and 25-50 km from the boundary. If the closed waters were valuable fishing grounds or spillover from the monuments ocurred, we would expect fishing to concentrate next to the boundary. Monuments with too little fishing around them to compare the rings could not be analysed individually.
+**Fishing at the boundaries** (@sec-boundaries)**:** We compared fishing intensity in three rings outside each monument, 0-10, 10-25, and 25-50 km from the boundary. If the closed waters were valuable fishing grounds or spillover from the monuments ocurred, we would expect fishing to concentrate next to the boundary. Monuments with too little fishing around them to compare the rings could not be analyzed individually.
 
 **Fishing inside closed areas** (@sec-closed)**:** We listed every US position classified as fishing inside a monument area while it was closed, with its vessel and trip. Because a vessel crossing the monument could be wrongly classified as fishing, we made three checks: how far inside the boundary the fishing took place, whether it follows the routes the US fleet uses to cross these waters, and whether the vessels were moving at conservative fishing speed ([Appendix D.1](appendix_monuments.qmd#sec-app-closed-speed)).
 

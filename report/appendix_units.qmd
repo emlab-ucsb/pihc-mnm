@@ -55,7 +55,7 @@ deg <- function(x, ns) sprintf("%.0f°%s", abs(x), ns)
 
 ## Summary by zone {#sec-app-units-zones}
 
-The tables below summarise US fishing and transits by zone for each gear. Each monument is one row, with all its areas together and including the periods when it was open to fishing. The EEZs that contain a monument (the Hawaiʻi EEZ, the American Samoa south-east sector, and the Howland and Baker and Kingman and Palmyra EEZs) are given without it. Other EEZs are all the EEZs in the Convention Area that are not US EEZs.
+The tables below summarize US fishing and transits by zone for each gear. Each monument is one row, with all its areas together and including the periods when it was open to fishing. The EEZs that contain a monument (the Hawaiʻi EEZ, the American Samoa south-east sector, and the Howland and Baker and Kingman and Palmyra EEZs) are given without it. Other EEZs are all the EEZs in the Convention Area that are not US EEZs.
 
 ```{r}
 #| label: tbl-app-u-zones-ll
@@ -71,7 +71,7 @@ zone_tbl("purse_seine")
 
 ## Monument units {#sec-app-units-maps}
 
-@fig-app-u-units maps US fishing hours, vessels, and transits around each monument unit. The paragraphs below it summarise, for
+@fig-app-u-units maps US fishing hours, vessels, and transits around each monument unit. The paragraphs below it summarize, for
 each unit, fishing inside the monument during and outside the periods when it was open, and US transits through
 it.
 

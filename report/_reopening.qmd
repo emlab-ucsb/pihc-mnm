@@ -48,7 +48,7 @@ These longer distances do not necessarily mean that fishing in the reopened area
 
 ```{r}
 #| label: fig-reopening-trips
-#| fig-cap: "2025 trips that fished in the Johnston area during the April 25 - August 8 reopening period (teal), the same vessels' other trips during the same dates in 2025 (grey), and their trips during the same dates in 2016-2024 (blue). Distance, farthest point, and apparent fishing hours use only trips with AIS positions for at least half of their duration. The last panel shows the share of each reopening trip's apparent fishing hours that took place inside the reopened area, for the first wave (dark teal) and later trips (light teal)."
+#| fig-cap: "2025 trips that fished in the Johnston area during the April 25 - August 8 reopening period (teal), the same vessels' other trips during the same dates in 2025 (gray), and their trips during the same dates in 2016-2024 (blue). Distance, farthest point, and apparent fishing hours use only trips with AIS positions for at least half of their duration. The last panel shows the share of each reopening trip's apparent fishing hours that took place inside the reopened area, for the first wave (dark teal) and later trips (light teal)."
 fig("figures/report/fig_1.6_reopening_trips.png")
 ```
 

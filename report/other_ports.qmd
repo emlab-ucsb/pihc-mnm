@@ -54,6 +54,6 @@ fig(q3_fig_enc_map)
 
 ```{r}
 #| label: fig-q3-hours-route
-#| fig-cap: "Fishing hours of the US purse seiners inside the WCPFC Convention Area per year, by where the catch from those hours could have gone: kept on board until the purse seiner arrived at port (grey), or possibly transferred to a carrier met at sea (red). On the trips with an encounter, the fishing before an encounter is counted with the carrier, in the year of the carrier's arrival (fishing between two encounters goes to the carrier of the later one), and only the fishing after the last encounter stays with the purse seiner. The red part is an upper bound, since an encounter does not confirm a transshipment. Legend: share of all hours."
+#| fig-cap: "Fishing hours of the US purse seiners inside the WCPFC Convention Area per year, by where the catch from those hours could have gone: kept on board until the purse seiner arrived at port (gray), or possibly transferred to a carrier met at sea (red). On the trips with an encounter, the fishing before an encounter is counted with the carrier, in the year of the carrier's arrival (fishing between two encounters goes to the carrier of the later one), and only the fishing after the last encounter stays with the purse seiner. The red part is an upper bound, since an encounter does not confirm a transshipment. Legend: share of all hours."
 fig(q3_fig_hours_route)
 ```
