@@ -8,7 +8,16 @@ targets::tar_load(c("q2_fig_flags", "q2_fig_ll_carrier_trips",
                     "q2_tab_rings", "q2_fig_carrier_next_port"), store = report_store)
 ```
 
-## Fishing near the monuments before arriving {#sec-app-pago-pago-rings}
+## Vessels arriving at Pago Pago {#sec-app-pago-pago-rings}
+
+@fig-app-q2-flags shows the flags of the non-US vessels arriving at Pago Pago, and @tbl-app-q2-rings how much of the
+fishing of all arriving vessels before they arrived took place within 50 km of each monument.
+
+```{r}
+#| label: fig-app-q2-flags
+#| fig-cap: "Non-US fishing vessels arriving at Pago Pago Harbor per year, by flag (ISO3 code), drifting longliners and tuna purse seiners."
+fig(q2_fig_flags)
+```
 
 ```{r}
 #| label: tbl-app-q2-rings
@@ -16,14 +25,6 @@ targets::tar_load(c("q2_fig_flags", "q2_fig_ll_carrier_trips",
 tb <- readr::read_csv(here::here(q2_tab_rings), show_col_types = FALSE, col_types = readr::cols(.default = "c"))
 names(tb) <- sub("Drifting longline ", "Longline ", sub("Tuna purse seine ", "Purse seine ", names(tb)))
 knitr::kable(tb, row.names = FALSE, align = c("l", "r", "r", "r", "r"))
-```
-
-## Non-US vessels arriving, by flag
-
-```{r}
-#| label: fig-app-q2-flags
-#| fig-cap: "Non-US fishing vessels arriving at Pago Pago Harbor per year, by flag (ISO3 code), drifting longliners and tuna purse seiners."
-fig(q2_fig_flags)
 ```
 
 ## Fish carriers {#sec-app-pago-pago-carriers}
