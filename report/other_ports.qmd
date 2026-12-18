@@ -57,3 +57,8 @@ fig(q3_fig_enc_map)
 #| fig-cap: "Fishing hours of the US purse seiners inside the WCPFC Convention Area per year, by where the catch from those hours could have gone: kept on board until the purse seiner arrived at port (gray), or possibly transferred to a carrier met at sea (red). On the trips with an encounter, the fishing before an encounter is counted with the carrier, in the year of the carrier's arrival (fishing between two encounters goes to the carrier of the later one), and only the fishing after the last encounter stays with the purse seiner. The red part is an upper bound, since an encounter does not confirm a transshipment. Legend: share of all hours."
 fig(q3_fig_hours_route)
 ```
+
+These results indicate that US purse seine activity has not shifted from Pago Pago to other ports. On the contrary,
+despite the sharp decline of the fleet, which reflects a general contraction of the purse seine fleets that also
+affects non-US purse seiners (@sec-trends), Pago Pago has remained the main port of operations for the few US purse seiners left, and transshipment has diverted
+almost none of their catch to other ports.
