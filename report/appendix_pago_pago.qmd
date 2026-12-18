@@ -38,9 +38,14 @@ may have left on a carrier before they arrived.
 
 ### Where the carriers that met the fleet went {#sec-app-pago-pago-carrier-ports}
 
-@fig-app-q2-carrier-next-port shows the port where each carrier trip that met the study fleet (any US or non-US
-longliner or purse seiner in the WCPFC Convention Area, whether or not it arrives at Pago Pago) ended, by the
-fleet met.
+Arrivals of fishing vessels (@sec-pago-pago-arrivals) are only one way catch reaches Pago Pago and its cannery. Catch
+can also arrive on a carrier that met fishing vessels at sea (@sec-pago-pago-carriers). If much of it did, the
+arrivals alone would understate how much the port depends on these fleets. To check how much,
+@fig-app-q2-carrier-next-port follows every carrier that met a longliner or purse seiner anywhere
+in the WCPFC Convention Area, US or non-US, wherever those vessels later went, and shows the port where the carrier
+went next. The panels split the carrier trips by the fleet they met. There is no panel for US
+longliners because no carrier met one in the study period. Only 4 of the 947 carrier trips (0.4%) ended at Pago Pago, none of them after
+meeting a US vessel, so carriers add very little to the catch reaching the port.
 
 ```{r}
 #| label: fig-app-q2-carrier-next-port
