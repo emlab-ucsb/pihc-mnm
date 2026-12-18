@@ -1,0 +1,17 @@
+# Word version of the report, rendered only on demand (not by a plain quarto render):
+#   quarto render --profile word --to docx
+# word.R (post-render) then moves it out of ../docs/ to ../pihc_mnm.docx, so it is not published.
+format:
+  docx:
+    # styles (Arial, colours, spacing, page) copied from the "PIHMNM public comment" Google Doc
+    reference-doc: reference.docx
+    # no table of contents: Google Docs imports Word's TOC field empty (Insert > Table of contents there)
+    toc: false
+    number-depth: 3
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    # appendix cross-references, vessel lists left out (CSV links only), as in the PDF
+    filters:
+      # pre-ast: before Quarto turns the #tbl- divs into its own table nodes
+      - path: print.lua
+        at: pre-ast

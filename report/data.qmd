@@ -46,8 +46,8 @@ The study period runs from January 1, 2015 to September 30, 2026 (@tbl-coverage)
 ```{r}
 #| label: tbl-coverage
 #| tbl-cap: "AIS positions analyzed per year, for US and non-US drifting longliners and purse seiners in the WCPFC Convention Area. Non-US vessels include those with no known flag."
-# PDF: one header row (the two-row header below is raw HTML)
-if (knitr::is_latex_output()) {
+# PDF and Word: one header row (the two-row header below is raw HTML)
+if (!knitr::is_html_output()) {
   knitr::kable(positions_table, align = "lrrrr",
                col.names = c("Year", "US longliners", "US purse seiners", "Non-US longliners", "Non-US purse seiners"))
 } else {

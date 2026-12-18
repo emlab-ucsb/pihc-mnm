@@ -49,3 +49,6 @@ analysis/gear_source/out/
 
 # copy of docs/site_libs that Quarto leaves in report/ when it also renders the latex format
 report/site_libs/
+
+# Word version of the report (quarto render --profile word --to docx in report/), regenerated on demand
+pihc_mnm.docx

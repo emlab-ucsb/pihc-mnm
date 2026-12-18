@@ -5,6 +5,8 @@ project:
     - appendix-xref.R
     # LaTeX version of the book moved to ../overleaf/main.tex, which Overleaf compiles into the PDF
     - overleaf.R
+    # Word version (only with --profile word, see _quarto-word.yml) moved to ../pihc_mnm.docx
+    - word.R
   # docs/ on main is what GitHub Pages serves (https://emlab-ucsb.github.io/pihc-mnm/)
   output-dir: ../docs
   # Supplementary vessel and trip lists, copied into report/supplementary/ by appendix_b.qmd
@@ -86,7 +88,7 @@ format:
     # appendix cross-references, vessel lists left out (CSV links only)
     filters:
       # pre-ast: before Quarto turns the #tbl- divs into its own table nodes
-      - path: pdf.lua
+      - path: print.lua
         at: pre-ast
     include-in-header:
       text: |

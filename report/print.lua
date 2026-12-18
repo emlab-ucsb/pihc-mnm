@@ -1,16 +1,39 @@
--- PDF only (see _quarto.yml, format pdf). Does nothing in the HTML pages.
-if not quarto.doc.is_format("latex") then return {} end
+-- PDF (format latex, see _quarto.yml) and Word (format docx, see _quarto-word.yml) only.
+-- Does nothing in the HTML pages.
+local latex = quarto.doc.is_format("latex")
+if not latex and not quarto.doc.is_format("docx") then return {} end
 
 -- Links to appendix sections (labels sec-app-*) read "Appendix A.x" instead of "Section A.x".
 -- The HTML pages get the same fix in appendix-xref.R (post-render). This filter runs before Quarto's
--- cross-references, so it writes the LaTeX reference itself.
--- Vessel and trip lists (tbl-app-*-list) are left out of the PDF, which only links their CSV; the
--- sentence that introduces each one ("@tbl-app-closed-list shows the trips ...") names the CSV instead.
+-- cross-references: in LaTeX it writes the reference itself, in Word it keeps only the number
+-- ([-@sec-app-x]) after the word Appendix.
+-- Vessel and trip lists (tbl-app-*-list) are left out of the PDF and Word, which only link their CSV;
+-- the sentence that introduces each one ("@tbl-app-closed-list shows the trips ...") names the CSV instead.
 function Cite(el)
   if #el.citations ~= 1 then return nil end
   local id = el.citations[1].id
-  if id:match("^sec%-app%-") then return pandoc.RawInline("latex", "Appendix~\\ref{" .. id .. "}") end
+  if id:match("^sec%-app%-") then
+    if latex then return pandoc.RawInline("latex", "Appendix~\\ref{" .. id .. "}") end
+    el.citations[1].mode = "SuppressAuthor"
+    return { pandoc.Str("Appendix"), pandoc.Space(), el }
+  end
   if id:match("^tbl%-app%-.*%-list$") then return pandoc.Str("The supplementary file") end
+end
+
+-- Word: images at most 8 in high. Pandoc fits them to the 6.5 in text width only, so a tall figure
+-- (Figure A.1, 2250 x 5399 px) would run past the page. (The PDF caps them in \pandocbounded.)
+function Image(img)
+  if latex then return nil end
+  local f = io.open(img.src, "rb")
+  if not f then return nil end
+  local s = pandoc.image.size(f:read("a"))
+  f:close()
+  local dpi = (s.dpi_horz and s.dpi_horz > 0) and s.dpi_horz or 96
+  if math.min(s.width / dpi, 6.5) * s.height / s.width > 8 then
+    img.attributes.width = nil
+    img.attributes.height = "8in"
+    return img
+  end
 end
 
 -- The CSV links, relative in the HTML pages, point to the published site.
@@ -45,11 +68,12 @@ local function fit_columns(tb, cap)
 end
 
 -- The vessel and trip lists themselves (see Cite). The other wide tables (classes: nowrap-table,
--- which scroll sideways in HTML) get columns sized to their content, in smaller type.
+-- which scroll sideways in HTML) get columns sized to their content, in smaller type in the PDF.
 function Div(el)
   if el.identifier:match("^tbl%-app%-.*%-list$") then return {} end
   if el.classes:includes("nowrap-table") then
     el = el:walk({ Table = function(tb) return fit_columns(tb, 14) end })
+    if not latex then return el end
     return { pandoc.RawBlock("latex", "\\begingroup\\footnotesize\\setlength{\\tabcolsep}{3pt}"), el,
              pandoc.RawBlock("latex", "\\endgroup") }
   end
