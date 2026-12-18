@@ -25,7 +25,7 @@ supp_table <- function(x) {
 
 ## Conservative apparent fishing estimate by speed {#sec-app-closed-speed}
 
-Some of the positions classified as fishing inside the closed areas could be vessels just transiting through them, wrongly classified as fishing. To test this, we
+Some of the apparent fishing positions inside the closed areas could come from vessels just transiting through them, wrongly classified as fishing. To test this, we
 compared the speeds of those positions with the speeds of the same vessels in the 24 hours before and after each
 episode, both while fishing elsewhere and while transiting (@fig-app-closed-speed). These vessels rarely transit below
 5.5 knots (longliners) or 5 knots (purse seiners), so fishing positions slower than that are unlikely to be
