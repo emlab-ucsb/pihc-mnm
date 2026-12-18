@@ -39,8 +39,7 @@ fig(fig_closed_speed_report)
 
 ## Vessels and trips {#sec-app-closed-trips}
 
-The trips of US vessels with apparent fishing inside a monument area while it was closed (the public comment's
-supplementary list, [download CSV](supplementary/closed_area_fishing_vessels_trips.csv)). Conservative hours
+@tbl-app-closed-list shows the trips of US vessels with apparent fishing inside a monument area while it was closed ([download CSV](supplementary/closed_area_fishing_vessels_trips.csv)). Conservative hours
 keep only positions with a known speed, no AIS gap over 12 hours, and a speed below 5.5 knots (longliners) or 5
 knots (purse seiners).
 
