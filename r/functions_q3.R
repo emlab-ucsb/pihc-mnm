@@ -193,7 +193,7 @@ fig_q3_us_ps_enc_map <- function(x, areas_all, wcpfc, high_seas, land, path, por
 # Encounters per year (and total) with the fishing hours that could have left on the carriers (q3_hours_route,
 # year of the carrier's arrival)
 tab_q3_us_ps_enc <- function(x, hr, path) {
-  cnt <- function(v) { t <- sort(table(v), decreasing = TRUE); paste(sprintf("%s %d", names(t), as.integer(t)), collapse = ", ") }
+  cnt <- function(v) { t <- sort(table(v), decreasing = TRUE); paste(sprintf("%s (%d)", sub(" \\(([A-Z]{3})\\)$", ", \\1", names(t)), as.integer(t)), collapse = "; ") }
   f <- function(d) d |> dplyr::summarise(
     Encounters = dplyr::n(),
     `Purse seiners` = dplyr::n_distinct(fleet_ssvid),

@@ -7,11 +7,11 @@ source(here::here("report", "_common.R"))
 targets::tar_load(c("q3_tab_enc", "q3_tab_zones"), store = report_store)
 ```
 
-## Fishing before arriving {#sec-app-q3-zones}
+## US purse seiners' fishing before arriving {#sec-app-q3-zones}
 
-@tbl-app-q3-zones shows where the US purse seiners fished on their trips before arriving at any port. Other
-countries' EEZs, the high seas, and the US EEZs add up to all these hours. The US EEZ rows below the total and the
-0-50 km rings break down part of those zones, so they are not added to the total.
+@tbl-app-q3-zones shows where the US purse seiners fished on their trips before arriving at any port. Other countries' EEZs, the high seas, and the US EEZs add up to all these hours (the total, in bold). The rows after
+the total give more detail on part of those hours: the US EEZs split into the American Samoa EEZ, the other US EEZs,
+and the monuments inside them, and the fishing within 50 km of each monument.
 
 ```{r}
 #| label: tbl-app-q3-zones
@@ -27,7 +27,12 @@ tb[us + 1, ] <- paste0("**", tb[us + 1, ], "**")
 knitr::kable(tb, row.names = FALSE, align = c("l", "r", "r"))
 ```
 
-## Encounters with carriers {#sec-app-q3-enc}
+## US purse seiners' transshipment {#sec-app-q3-enc}
+
+@tbl-app-q3-enc lists, per year, the encounters between US purse seiners and carriers mapped in @fig-q3-enc-map
+(@sec-other-ports-encounters), detailing where they took place, how many carrier trips they involved, the ports where those
+carriers went next, and the purse seiners' fishing hours before the encounters, whose catch could have been
+transferred to the carriers.
 
 ```{r}
 #| label: tbl-app-q3-enc
