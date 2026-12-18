@@ -23,15 +23,14 @@ supp_table <- function(x) {
 }
 ```
 
-## Speed check {#sec-app-closed-speed}
+## Conservative apparent fishing estimate by speed {#sec-app-closed-speed}
 
-The speed check compares the speeds of the apparent fishing inside the closed areas with the speeds of the same
-vessels' other activity in the 24 hours before and after each closed-area fishing episode: their fishing elsewhere,
-and their positions not classified as fishing while moving (transit) (@fig-app-closed-speed). The green shaded area
-marks the speeds below which these vessels rarely transit, 5.5 knots for longliners and 5 knots for purse seiners.
-Fishing positions at these speeds are hard to explain as transit wrongly classified as fishing, so the conservative
-reading of the closed-area fishing keeps only them: 67% of the longline hours and 98% of the purse seine hours inside
-the closed areas.
+Some of the positions classified as fishing inside the closed areas could be vessels just transiting through them, wrongly classified as fishing. To test this, we
+compared the speeds of those positions with the speeds of the same vessels in the 24 hours before and after each
+episode, both while fishing elsewhere and while transiting (@fig-app-closed-speed). These vessels rarely transit below
+5.5 knots (longliners) or 5 knots (purse seiners), so fishing positions slower than that are unlikely to be
+misclassified transit. Keeping only those positions gives a conservative estimate of the fishing inside the closed
+areas, which keeps 67% of its longline hours and 98% of its purse seine hours (@sec-closed).
 
 ```{r}
 #| label: fig-app-closed-speed
