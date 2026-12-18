@@ -6,7 +6,6 @@
 source(here::here("report", "_common.R"))
 targets::tar_load(c("q2_fig_us_nonus", "q2_fig_pre_hours",
                     "q2_fig_grid_map_ll", "q2_fig_grid_map_ps",
-                    "q2_tab_carrier_pp_trips",
                     "q2_fig_carrier_pp_map"),
                   store = report_store)
 ```
@@ -65,15 +64,6 @@ Fish carriers are refrigerated cargo vessels that collect catch from fishing ves
 #| label: fig-q2-carrier-pp-map
 #| fig-cap: "Encounters at sea on the 4 carrier trips that ended at Pago Pago (triangle), January 2015 - September 2026 (51 encounters inside the WCPFC Convention Area, circles). Color: fleet of the fishing vessel met (gear, US or non-US). Shading: fishing by those fishing vessels on the same trips, before their last encounter with the carrier, in 0.5 degree cells (darker is more hours)."
 fig(q2_fig_carrier_pp_map)
-```
-
-```{r}
-#| label: tbl-q2-carrier-pp-trips
-#| classes: nowrap-table
-#| tbl-cap: "Carrier trips that met the fleet at sea and ended at Pago Pago Harbor, January 2015 - September 2026. Carrier name and flag from vessel registries at the time of arrival."
-tb <- readr::read_csv(here::here(q2_tab_carrier_pp_trips), show_col_types = FALSE, col_types = readr::cols(.default = "c")) |>
-  dplyr::select(-MMSI, -Where)
-knitr::kable(tb, row.names = FALSE, align = vessel_align(tb))
 ```
 
 Transshipment at sea more likely took catch away from Pago Pago. Among the vessels arriving at Pago Pago described in @sec-pago-pago-arrivals and @sec-pago-pago-where, non-US longliners often met carriers on the trip that ended there: over the period, 45% of their trips ending at Pago Pago included at least one encounter with a carrier, a share that rose from 6% in 2016 to 46 to 72% a year in 2022-2026 (@fig-app-q2-ll-carrier), and these trips held on average 59% of their fishing hours before arriving. This suggests that part of the catch of these trips may have left on a carrier going to other ports before the fishing vessels arrived at Pago Pago. US longliners arriving at Pago Pago never met a carrier, and purse seiners almost never did, on only 3 trips, all in 2021 and 1 of them by a US purse seiner (@fig-app-q2-ll-carrier). The encounters of the US purse seine fleet with carriers, at any port, are described in @sec-other-ports-encounters.

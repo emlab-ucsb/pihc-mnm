@@ -5,7 +5,8 @@
 #| include: false
 source(here::here("report", "_common.R"))
 targets::tar_load(c("q2_fig_flags", "q2_fig_ll_carrier_trips",
-                    "q2_tab_rings", "q2_fig_carrier_next_port"), store = report_store)
+                    "q2_tab_rings", "q2_fig_carrier_next_port",
+                    "q2_tab_carrier_pp_trips"), store = report_store)
 ```
 
 ## Vessels arriving at Pago Pago {#sec-app-pago-pago-rings}
@@ -44,13 +45,25 @@ arrivals alone would understate how much the port depends on these fleets. To ch
 @fig-app-q2-carrier-next-port follows every carrier that met a longliner or purse seiner anywhere
 in the WCPFC Convention Area, US or non-US, wherever those vessels later went, and shows the port where the carrier
 went next. The panels split the carrier trips by the fleet they met. There is no panel for US
-longliners because no carrier met one in the study period. Only 4 of the 947 carrier trips (0.4%) ended at Pago Pago, none of them after
+longliners because no carrier met one in the study period. Only 4 of the 947 carrier trips (0.4%) ended at Pago Pago (@tbl-q2-carrier-pp-trips), none of them after
 meeting a US vessel, so carriers add very little to the catch reaching the port.
 
 ```{r}
 #| label: fig-app-q2-carrier-next-port
 #| fig-cap: "Port where each carrier trip with at least one encounter with the fleet ended, January 2015 - September 2026, by the fleet met (top 10 ports, Pago Pago in red). A trip that met two fleets counts in both panels. No carrier met a US longliner, so there is no panel for them."
 fig(q2_fig_carrier_next_port)
+```
+
+@tbl-q2-carrier-pp-trips details the 4 carrier trips that ended at Pago Pago, the red bars in
+@fig-app-q2-carrier-next-port.
+
+```{r}
+#| label: tbl-q2-carrier-pp-trips
+#| classes: nowrap-table
+#| tbl-cap: "Carrier trips that met the fleet at sea and ended at Pago Pago Harbor, January 2015 - September 2026. Carrier name and flag from vessel registries at the time of arrival."
+tb <- readr::read_csv(here::here(q2_tab_carrier_pp_trips), show_col_types = FALSE, col_types = readr::cols(.default = "c")) |>
+  dplyr::select(-MMSI, -Where)
+knitr::kable(tb, row.names = FALSE, align = vessel_align(tb))
 ```
 
 ### Fishing trips arriving at Pago Pago that met a carrier {#sec-app-pago-pago-ll-carriers}
