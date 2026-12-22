@@ -31,22 +31,60 @@ new section on the AIS coverage decline has its own note:
   - If they are excluded, use the same registry rule for non-US longliners, or explain why not. Only 54% of those match
     their registry gear.
 
+- [ ] **New appendix with all the trips of the US fleets?** Describe every trip, whether or not fishing was detected and
+  whether or not it was in the study area. The report only counts trips with apparent fishing in the study area.
+  - Why: it would show what the current rule leaves out. Example: 47 US purse seine arrivals in Latin America in 2024-2026,
+    of which the report counts about 11.
+  - Possible content, by fleet and year: number of trips and vessels, departure and arrival ports, trip length, AIS coverage,
+    and trips split into fishing detected in the study area, seen there without fishing, and never seen there.
+  - Data: `data/bq/trips.csv.gz` already has all these trips, with ports, length and coverage. It has no fishing or
+    positions outside the study area, so showing where those trips fished needs BigQuery (dry run first).
+  - Decide: purse seiners only or both gears, whether to include non-US vessels, and the minimum trip length (the checks
+    used 5 days).
+  - A trip never seen in the study area may have been elsewhere or may have had no AIS signal. The appendix must say so.
+  - Related: the AIS coverage section ([2026-12-22-ais-coverage-decline.md](2026-12-22-ais-coverage-decline.md)).
+
 ## Report fixes
 
-- [ ] **"Over 99%" of longline hours in the US grounds** (finding 6, `report/fleet_trends.qmd:21`). It is about 96% of
-  all US longline hours. The 99% only counts hours inside a box (160°E-150°W, 25°S-45°N) that the report does not
-  mention. Correct the number and describe the box in `report/data.qmd:126`.
-- [ ] **"Did not divert their operations to other ports"** (finding 2, `report/index.qmd:25`). Latin American ports went
-  from 8% (2015-2019) to 30% (2024-2026) of US purse seine arrivals, counting all trips of more than 5 days. Their number
-  stayed at about 13 to 18 a year while the rest fell. Soften the sentence, or limit it to the western Pacific.
-- [ ] **Closed-area hours** (finding 7, `report/_closed_areas.qmd:11`, `report/index.qmd:19`). 79 of the 1,027 hours come
-  from four long gaps (over 12 hours) of one vessel. Add a footnote.
+- [ ] **"Over 99%" of longline hours in the US grounds** (finding 6, `report/fleet_trends.qmd:21`). **On hold** (2026-12-22):
+  leave the text as it is, because we might recalculate everything without the vessels fishing east of New Zealand (see
+  "To discuss").
+  - The 99% leaves out the fishing east of New Zealand. With it, the share is about 96%.
+  - If the vessels are excluded: recalculate the share, and check whether the box in `r/functions_report.R:1088`
+    (160°E-150°W, 25°S-45°N) is still needed.
+  - If they are kept: add "excluding the fishery east of New Zealand" to the sentence, and give the box limits in
+    `report/data.qmd:126`.
+- [x] **"Did not divert their operations to other ports"** (finding 2, `report/index.qmd:25`). Done 2026-12-22: the sentence
+  now says "Among trips with apparent fishing in the study area". On those trips, arrivals in Latin America were 35 of 679
+  (5%) in 2015-2019, 36 of 262 (14%) in 2020-2023 and 11 of 51 (22%) in 2024-2026: a larger share, but fewer arrivals.
+  The 30% in finding 2 counts all trips of more than 5 days. In 2024-2026, 22 of those 47 arrivals had no position in the
+  study area, so many were probably fishing in the eastern Pacific.
+- [x] **Closed-area hours** (finding 7, `report/_closed_areas.qmd`). Done 2026-12-22, no footnote needed. 79 of the 1,027
+  hours come from four positions of one longliner after gaps of 16 to 22 hours, but the conservative estimate already drops
+  positions after gaps over 12 hours. The text now says so.
 - [ ] **"14 times less" at the boundaries** (finding 10, `report/index.qmd:18`). Correct overall, but it varies from about
   10 to 36 by monument. Optional.
 
 ## To check
 
-- [ ] **F1-scores of 0.93 and 0.79** (finding 8, `report/data.qmd:33` and `:132`). Not verified, and they would describe
-  the 2018 model, not v5. Check the supplement of Kroodsma et al. 2018, then say which model they refer to.
-- [ ] **Vessel filters** (finding 9, `report/data.qmd:35`). The methods do not explain the filters on engine power and
-  design speed, noisy vessels, and class by year. How many vessels they drop is unknown and needs BigQuery (dry run first).
+- [ ] **F1-scores of 0.93 and 0.79** (finding 8, `report/data.qmd:33` and `:132`, `report/_closed_areas.qmd:52`).
+  **Pending: GFW should give us a reference in January** for the performance of the v5 model.
+  - GFW shared the v5 scores by gear internally. They are not published, so do not put them in the report, `docs/` or this
+    repository until GFW says how to cite them.
+  - The report now cites the 2018 paper, which describes the older model. The v5 scores are lower for both gears, so the
+    text overstates the performance of the model we used.
+  - When the reference arrives: replace the scores in the three places. Use the tuna purse seine score, not the one for
+    other purse seines.
+  - Then check whether "robust measure" in `report/_closed_areas.qmd:86` still holds for the 66 purse seine hours around
+    Jarvis, because v5 is less precise for tuna purse seines than for longlines.
+  - If there is no reference by the time the report is final: remove the numbers and say that v5 scores by gear are not
+    published yet.
+- [ ] **Vessel filters** (finding 9, `report/data.qmd:35`).
+  - Done 2026-12-22: the methods now mention all the filters. The gear class by year does not explain the US decline (0 to 5
+    longliners left out a year since 2017, none in 2025; section 7.4b of the coverage note).
+  - Still to check with BigQuery (vessel table only, dry run first): how many vessels are dropped for having no engine power
+    or design speed, US and non-US, and how many non-US vessels lose their class each year. It matters most for the
+    decline of non-US longliners in the US grounds.
+  - Before any rebuild of the positions table: GFW's vessel table now has 368059350 (Lady Christinna / Survivor) as "fishing",
+    not drifting longliner. A rebuild would drop it, and with it 5.4% of the US longline hours in the American Samoa EEZ.
+    Decide whether to keep it by hand.

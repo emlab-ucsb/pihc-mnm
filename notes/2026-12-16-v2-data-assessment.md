@@ -393,6 +393,11 @@ have less complete records, and would then bias the US and non-US comparisons.
 **Suggested fix.** Quantify by fleet and year. Drop the engine power condition unless it is needed. Add a sentence to
 `data.qmd:35`.
 
+**Update, 2026-12-22.** The identity filter was already in `data.qmd:35`, and the other two are there now. The class filter does
+not affect the US decline: it leaves out 44 of 2,101 US vessel-years (2%), and no US vessel in 2025, so it does not make
+finding 1 worse. See section 7.4b of `2026-12-22-ais-coverage-decline.md`. Still unknown: the engine power and design speed
+filter, and all filters for non-US vessels.
+
 ### Finding 10. The boundary gradient is robust, but "14 times" hides large differences between monuments
 
 **Where:** `report/_boundaries.qmd:21-26,51-58`, `report/index.qmd:18`.

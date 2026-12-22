@@ -381,6 +381,40 @@ fishing north of 5°N between 180° and 150°W. A reception problem only around 
 See section 5. The raw messages were not read. GFW could have received positions that it never put into a track. This is
 unlikely to explain a loss of this size, but it was not tested.
 
+### 7.4b Vessels losing their gear class: ruled out for the US fleets
+
+GFW gives each vessel a gear class for each year, and a vessel only counts in the years when that class is a drifting
+longliner or purse seiner. A vessel with few signals could lose its class and disappear from the count. For the US fleets
+this does not happen more in recent years (`step10_class_by_year.R`, local data). US vessels left out per year:
+
+| Year | Longliners left out | of | Purse seiners left out | of |
+|---|---|---|---|---|
+| 2015 | 5 | 19 | 3 | 23 |
+| 2016 | 4 | 125 | 3 | 30 |
+| 2017 | 5 | 156 | 1 | 35 |
+| 2018 | 2 | 167 | 1 | 33 |
+| 2019 | 2 | 175 | 1 | 28 |
+| 2020 | 2 | 167 | 1 | 24 |
+| 2021 | 2 | 172 | 0 | 20 |
+| 2022 | 2 | 170 | 0 | 18 |
+| 2023 | 3 | 172 | 0 | 14 |
+| 2024 | 5 | 172 | 0 | 15 |
+| 2025 | 0 | 169 | 0 | 16 |
+| 2026 | 2 | 168 | 0 | 13 |
+
+Of 2,101 vessel-years (262 vessels), 44 (2%) are left out, all with the class "inactive" and none with another gear. In
+2025 there are none. "Inactive" can mean no activity or no AIS signal, and we cannot tell which.
+
+Not covered: US vessels that never had one of our classes in any year, and all non-US vessels. The non-US check needs a small
+BigQuery query on `product_vessel_info_summary`, and matters most for non-US longliners, whose decline is not explained
+by coverage.
+
+These classes come from GFW's table as read on 2026-12-18, not from the day our positions table was built. They match the
+class in our table for all US vessel-years with fishing, except for one vessel: 368059350 (Lady Christinna / Survivor, American
+Samoa). Our table has it as a drifting longliner and GFW's table now says "fishing". It is not in the 262 vessels above. It has
+15,565 fishing hours, of which 15,254 are in the American Samoa EEZ (5.4% of US longline hours there). Rebuilding the
+positions table with the current GFW table would drop it.
+
 ### 7.5 Fishing outside the study area: not the cause
 
 It is part of "Other" in section 5, which fell for US longliners (14% in 2019, 6% in 2025) and rose a little for US purse
@@ -543,6 +577,7 @@ Counting all port visits is an exception to the project rule of using only trips
 | `step8_match_disabling.R` | Matches silences with likely disabling | Segments, trip list, disabling events |
 | `step9_where.R` | Where the signal is lost, and spatial bias | `out/step9_silence_ends_us.csv` (4.6 GB query), `data/bq/` files |
 | `step6_grounds.R` | Non-US longliners in the US grounds | Trip list, `data/bq/effort_grid_1deg_year_fleets.csv.gz` |
+| `step10_class_by_year.R` | US vessels with no usable gear class, by year (section 7.4b) | `analysis/gear_source/out/a_summary.csv` |
 
 The SQL of steps 5 to 9 was run directly and is in section 13. The `out/` folder holds vessel identifiers (MMSI) and about
 50 MB of data, and it is in `.gitignore`, so it stays local.

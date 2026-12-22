@@ -63,7 +63,7 @@ detected, transit over the whole period was only about one to five times the fis
 fishing hours in Papahānaumokuākea fell in cells with no transit at all. Misclassified transit would be a small
 fraction of the transit in the same cells, not of similar size, and would likely appear wherever vessels
 transit the most. As a further check, we looked at the speed distributions at which the US longline and purse seine fleets transit
-(@fig-app-closed-speed) and excluded all fishing positions at those speeds. Even with this more conservative
+(@fig-app-closed-speed) and excluded all fishing positions at those speeds or after an AIS gap of more than 12 hours, since we cannot know where the vessel was or what it was doing during such a long gap. Even with this more conservative
 reading, about two thirds of the apparent fishing hours remain (@fig-closed-speed-map). Misclassified transit
 is therefore an unlikely explanation for most of this fishing activity.
 

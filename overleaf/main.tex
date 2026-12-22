@@ -339,9 +339,10 @@ transshipment}
   Atoll, which lies inside the American Samoa waters where they fish. US
   longliners fished near no other monument.
 \item
-  \textbf{Pago Pago remains the main port of the US purse seiners.} US
-  purse seiners did not divert their operations to other ports, but
-  their decline reflects a general contraction of the purse seine fleet.
+  \textbf{Pago Pago remains the main port of the US purse seiners.}
+  Among trips with apparent fishing in the study area, US purse seiners
+  did not divert their operations to other ports, but their decline
+  reflects a general contraction of the purse seine fleet.
 \item
   \textbf{Little transshipment.} Encounters between fish carriers and
   the US fleets are minimal, and transshipment mostly takes catch to
@@ -1088,8 +1089,10 @@ of the transit in the same cells, not of similar size, and would likely
 appear wherever vessels transit the most. As a further check, we looked
 at the speed distributions at which the US longline and purse seine
 fleets transit (Figure~\ref{fig-app-closed-speed}) and excluded all
-fishing positions at those speeds. Even with this more conservative
-reading, about two thirds of the apparent fishing hours remain
+fishing positions at those speeds or after an AIS gap of more than 12
+hours, since we cannot know where the vessel was or what it was doing
+during such a long gap. Even with this more conservative reading, about
+two thirds of the apparent fishing hours remain
 (Figure~\ref{fig-closed-speed-map}). Misclassified transit is therefore
 an unlikely explanation for most of this fishing activity.
 
@@ -1767,8 +1770,10 @@ position.
 Before the analysis we removed positions that are likely errors: those
 on land, those that imply speeds larger that the vessels can reach, and
 overlapping tracks under the same vessel identity. We also left out
-vessels with an unreliable identity. This resulted in about 950 million
-positions considered for the analysis.
+vessels with an unreliable identity and vessels with no engine power or
+design speed in the GFW data, and counted each vessel only in the years
+when GFW classified it as a longliner or purse seiner. This resulted in
+about 950 million positions considered for the analysis.
 
 \subsection*{Fleet definition}\label{fleet-definition}
 \addcontentsline{toc}{subsection}{Fleet definition}
