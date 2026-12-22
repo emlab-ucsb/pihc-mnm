@@ -62,8 +62,10 @@ new section on the AIS coverage decline has its own note:
 - [x] **Closed-area hours** (finding 7, `report/_closed_areas.qmd`). Done 2026-12-22, no footnote needed. 79 of the 1,027
   hours come from four positions of one longliner after gaps of 16 to 22 hours, but the conservative estimate already drops
   positions after gaps over 12 hours. The text now says so.
-- [ ] **"14 times less" at the boundaries** (finding 10, `report/index.qmd:18`). Correct overall, but it varies from about
-  10 to 36 by monument. Optional.
+- [x] **"14 times less" at the boundaries** (finding 10, `report/_boundaries.qmd:24`). Done 2026-12-22: the text now gives
+  the contrast by monument. The main findings only add "on average" (user decision). US longline
+  hours per 1,000 km² per year, 2016-2026, at 0-10 km and 25-50 km: Rose Atoll 2.1 and 75.6 (36 times), Johnston 2.1 and
+  20.0 (10 times), Papahānaumokuākea 0.9 and 9.1 (10 times).
 
 ## To check
 

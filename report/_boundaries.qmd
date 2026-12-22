@@ -21,7 +21,8 @@ closed waters represent fishing grounds the fleet values. To test this, we measu
 Taking all seven monument units together (Johnston, Jarvis, Wake, Howland and Baker, Kingman and Palmyra, Rose Atoll,
 and Papahānaumokuākea), we found no sign of fishing the line (@fig-buffer-all). For drifting longlines, fishing intensity increased with distance from the
 boundary in every year from January 2016 to September 2026. On average, fishing right next to the boundary was
-about 14 times less intense than 25 to 50 km away. US purse seine fishing within 50 km of the boundaries was
+about 14 times less intense than 25 to 50 km away. The contrast was sharpest around Rose Atoll (about 36 times), which lies
+inside the American Samoa fishing grounds, and about 10 times around Johnston and Papahānaumokuākea. US purse seine fishing within 50 km of the boundaries was
 much lower (about 29 times lower than longline fishing on average), with a weaker gradient, but again lowest
 next to the boundary in most years.
 
