@@ -44,6 +44,21 @@ new section on the AIS coverage decline has its own note:
   - A trip never seen in the study area may have been elsewhere or may have had no AIS signal. The appendix must say so.
   - Related: the AIS coverage section ([2026-12-22-ais-coverage-decline.md](2026-12-22-ais-coverage-decline.md)).
 
+- [ ] **Count boats instead of MMSIs?** (finding 11) Decide whether to recalculate and present the vessel counts by actual boat.
+  The report counts each AIS identifier (MMSI) as one vessel, but some boats changed theirs over the years.
+  - US longliners with fishing, 2015-2026: 223 MMSIs are between 202 and 205 boats, so the total is 8 to 9% too high.
+  - Yearly counts hardly change, joining only the clear cases: 2018 159 to 155, 2019 161 to 158, 2021 157 to 154, 2025 no
+    change. Fishing hours do not change at all.
+  - How we know: 17 groups of MMSIs share the same US registration number and are never at sea at the same time. Example:
+    Mighty Joe (985031), old MMSI last seen on August 13, 2017, new one first seen on August 22, 2017.
+  - Doubtful, because both MMSIs were at sea at the same time: Sapphire III, Lady Ann Margaret and Kim Thu. Lady Christinna
+    and Survivor are two different boats that used the same MMSI, one after the other.
+  - 24 of the 223 MMSIs have no registry record, so they cannot be checked. Purse seiners and non-US vessels are not
+    checked either. Counting boats for the US fleet only would make the comparison with other fleets uneven.
+  - No BigQuery needed for the US longliners: the list of MMSIs per boat comes from `analysis/decline_check/step11_same_boat.R`.
+  - Options: (a) recalculate the counts by boat; (b) keep MMSIs and add a sentence in the methods; (c) leave as it is.
+  - If the vessels fishing east of New Zealand are excluded, decide both together: Nancy M is one of the boats with two MMSIs.
+
 ## Report fixes
 
 - [ ] **"Over 99%" of longline hours in the US grounds** (finding 6, `report/fleet_trends.qmd:21`). **On hold** (2026-12-22):

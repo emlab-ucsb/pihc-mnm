@@ -420,10 +420,12 @@ explanation, and it is missing from `index.qmd:18`.
 ### Finding 11. Minor points
 
 - **Trip length limit.** `_targets_01_data_pull.R:67` allows 1,095 days, as ocean-ghg does. That suits all vessel types
-  together, but for these fleets 58 US trips exceed a year, including purse seine trips to Pago Pago of 616 and 384
+  together, but for these fleets 24 US trips exceed a year (58 with all flags), including purse seine trips to Pago Pago of 616 and 384
   days. These are almost certainly missed port visits. Flag them, or use a shorter limit for fishing vessels.
 - **MMSIs as vessels.** 20 ship names appear under two or more MMSIs, so counts over the whole period may be up to about
   20 too high (225 longliners). Annual counts are less exposed.
+  *Update, 2026-12-22:* by US registration number, the 223 MMSIs of US longliners with fishing are 202 to 205 boats, and yearly
+  counts are at most 4 too high (`analysis/decline_check/step11_same_boat.R`). To discuss: `todo-january-2027.md`.
 - **Guam, CNMI and Alaska.** The downloads show no US fishing in these EEZs, so counting them as US waters would not
   change any US figure. `data.qmd:72` and `appendix_units.qmd:58` could mention Alaska. For non-US fleets they are
   still inside "other countries' EEZs".
